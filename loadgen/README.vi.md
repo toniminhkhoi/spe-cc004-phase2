@@ -11,6 +11,7 @@ Bộ tạo tải HTTP open-loop với luồng đến Poisson, lấy mẫu % CPU 
 | `loadgen.py` | Chạy **một** mức tải, ghi kết quả thô |
 | `sweep.py` | Chạy nhiều mức λ × số lần lặp theo file cấu hình JSON |
 | `summarize.py` | Tóm tắt một hoặc nhiều lần chạy, kiểm tra luồng đến |
+| `check_timer.py` | Đo xem `asyncio.sleep` thật sự ngủ bao lâu trên máy này (chạy trên máy đo) |
 | `dev_server.py` | Server giả để thử script. **Không phải** service được đo |
 | `sweep.example.json` | Cấu hình mẫu để chạy thử với `dev_server.py` (các số trong đó không phải quyết định thí nghiệm) |
 
@@ -127,6 +128,14 @@ Kiểm tra trên máy của nhóm (Windows 11, Python 3.11, 22/11/2026, với `d
 |---|---|---|---|
 | 0 | 0,960 | 1,185 | 22,0 ms |
 | 20 | 0,960 | 0,961 | 3,4 ms |
+
+Kiểm tra chính lệnh ngủ (`python check_timer.py --sleep-ms 1 5 10 --samples 200`, cùng máy, cùng ngày):
+
+| Hẹn ngủ | Windows 11, Python 3.11 (mean / p99) | WSL2 Ubuntu 24.04, Python 3.12 (mean / p99) |
+|---|---|---|
+| 1 ms | 15,70 / 16,59 ms | 1,11 / 1,15 ms |
+| 5 ms | 15,60 / 16,64 ms | 5,13 / 5,21 ms |
+| 10 ms | 15,67 / 16,62 ms | 10,14 / 10,21 ms |
 
 Giá trị `--spin-ms` phải chọn và kiểm tra lại trên máy đo bằng `summarize.py`.
 

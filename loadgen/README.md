@@ -11,6 +11,7 @@ Open-loop HTTP load generator with Poisson arrivals, CPU sampling of the service
 | `loadgen.py` | Runs **one** load level and writes the raw results |
 | `sweep.py` | Runs several λ levels × repetitions from a JSON config |
 | `summarize.py` | Prints a summary of one or more runs, checks the arrival process |
+| `check_timer.py` | Measures how long `asyncio.sleep` really takes on this machine (run it on the measurement machine) |
 | `dev_server.py` | Test server for checking the scripts. **Not** one of the measured services |
 | `sweep.example.json` | Example config for a smoke test against `dev_server.py` (values are not experiment decisions) |
 
@@ -127,6 +128,14 @@ Check on our machine (Windows 11, Python 3.11, 22/11/2026, against `dev_server.p
 |---|---|---|---|
 | 0 | 0.960 | 1.185 | 22.0 ms |
 | 20 | 0.960 | 0.961 | 3.4 ms |
+
+Same check for the sleep itself (`python check_timer.py --sleep-ms 1 5 10 --samples 200`, same machine and date):
+
+| Requested | Windows 11, Python 3.11 (mean / p99) | WSL2 Ubuntu 24.04, Python 3.12 (mean / p99) |
+|---|---|---|
+| 1 ms | 15.70 / 16.59 ms | 1.11 / 1.15 ms |
+| 5 ms | 15.60 / 16.64 ms | 5.13 / 5.21 ms |
+| 10 ms | 15.67 / 16.62 ms | 10.14 / 10.21 ms |
 
 The value of `--spin-ms` must be chosen and checked on the measurement machine with `summarize.py`.
 
