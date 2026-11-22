@@ -1,0 +1,56 @@
+# ===== Hệ điều hành / editor =====
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*~
+
+# ===== Node.js / Bun =====
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.npm/
+dist/
+
+# ===== Python =====
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.ipynb_checkpoints/
+.pytest_cache/
+.mypy_cache/
+
+# ===== Java / Maven / Gradle =====
+target/
+build/
+.gradle/
+*.class
+*.jar
+!**/gradle/wrapper/gradle-wrapper.jar
+!**/.mvn/wrapper/maven-wrapper.jar
+hs_err_pid*
+
+# ===== Log =====
+*.log
+
+# ===== Biến môi trường / bí mật =====
+.env
+.env.*
+!.env.example
+
+# ===== Dữ liệu đo =====
+# Số đo thô không commit (dung lượng lớn). Chỉ giữ .gitkeep.
+data/raw/*
+!data/raw/.gitkeep
+*.tmp
+
+# ===== File nén (đề bài, mã nguồn BkiTevSim gốc...) =====
+*.zip
