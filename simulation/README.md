@@ -4,7 +4,7 @@
 
 Queueing models for the 3 mechanisms, using parameters measured on the real system.
 
-> Waiting for the lecturer: BkiTevSim or another tool. If BkiTevSim is used, extract its source into `simulation/bkitevsim/` (private repository, group use only).
+> The simulation tool is BkiTevSim. Extract its source into `simulation/bkitevsim/` (private repository, group use only).
 
 ## Model hypotheses (must be argued and checked by the group)
 

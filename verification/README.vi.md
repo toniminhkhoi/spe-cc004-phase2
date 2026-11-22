@@ -6,7 +6,7 @@ Kiểm tra **code mô phỏng đúng** ("build the system right"): kết quả m
 
 ## Việc cần làm
 
-- Script tính giá trị lý thuyết (M/M/1, M/M/c, M/M/∞; thêm các mô hình khác nếu thầy yêu cầu đủ 6).
+- Script tính giá trị lý thuyết cho đủ 6 mô hình: M/M/1, M/M/1/K, M/M/∞, M/M/n/n, M/M/c, M/M/c/K.
 - Chạy mô phỏng của Phần 5 với cùng tham số, nhiều lần lặp, tính khoảng tin cậy.
 - So sánh: giá trị lý thuyết có nằm trong khoảng tin cậy của mô phỏng không.
 - Tiêu chí "khớp" phải ghi rõ cách chọn và lý do.

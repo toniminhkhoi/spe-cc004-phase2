@@ -6,7 +6,7 @@ Checks that the **simulation code is correct** ("build the system right"): simul
 
 ## Tasks
 
-- Script that computes theoretical values (M/M/1, M/M/c, M/M/∞; add the other models if the lecturer requires all 6).
+- Script that computes theoretical values for all 6 models: M/M/1, M/M/1/K, M/M/∞, M/M/n/n, M/M/c, M/M/c/K.
 - Run the Part 5 simulation with the same parameters, with several repetitions, and compute confidence intervals.
 - Compare: does the theoretical value fall inside the simulation's confidence interval?
 - The criterion for "match" must state how it was chosen and why.

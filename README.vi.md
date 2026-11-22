@@ -71,8 +71,8 @@ Công cụ mô phỏng phải được **verify** (so với công thức lý thu
 - Ai làm phần nào **tự viết phần đó** trong báo cáo và user manual, bằng lời của mình.
 - Không thêm khái niệm ngoài đề nếu không thật sự cần.
 
-## Các câu hỏi đang chờ thầy trả lời
+## Các câu hỏi đã chốt (nhóm quyết định)
 
-- [ ] Dùng BkiTevSim hay được dùng công cụ mô phỏng khác?
-- [ ] Có cần hiện thực đủ 6 mô hình hàng đợi (Mục 2.1 đề gốc) không?
-- [ ] Hồ sơ nộp có giữ như Mục 6.2 đề gốc không?
+- [x] Công cụ mô phỏng: dùng **BkiTevSim**.
+- [x] Hiện thực **đủ 6 mô hình hàng đợi** (Mục 2.1 đề gốc).
+- [x] Hồ sơ nộp Phase 2 **giữ như Mục 6.2** đề gốc.

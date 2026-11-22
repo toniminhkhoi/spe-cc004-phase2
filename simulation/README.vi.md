@@ -4,7 +4,7 @@
 
 Mô hình hàng đợi cho 3 cơ chế, dùng thông số đo được từ hệ thống thật.
 
-> Chờ thầy trả lời: dùng BkiTevSim hay công cụ khác. Nếu dùng BkiTevSim, giải nén mã nguồn vào `simulation/bkitevsim/` (repo private, chỉ dùng trong nhóm).
+> Công cụ mô phỏng là BkiTevSim. Giải nén mã nguồn vào `simulation/bkitevsim/` (repo private, chỉ dùng trong nhóm).
 
 ## Giả thuyết mô hình (phải tự lập luận và kiểm chứng)
 

@@ -71,8 +71,8 @@ The simulation tool must be **verified** (against theoretical formulas) and **va
 - Whoever does a part **writes that part** of the report and the user manual, in their own words.
 - Do not add concepts outside the assignment unless they are really needed.
 
-## Questions waiting for the lecturer's answer
+## Open questions (decided by the group)
 
-- [ ] Do we use BkiTevSim, or may we use another simulation tool?
-- [ ] Do we need to implement all 6 queueing models (Section 2.1 of the original assignment)?
-- [ ] Does the Phase 2 submission keep the contents of Section 6.2 of the original assignment?
+- [x] Simulation tool: use **BkiTevSim**.
+- [x] Implement **all 6 queueing models** (Section 2.1 of the original assignment).
+- [x] The Phase 2 submission **keeps the contents of Section 6.2** of the original assignment.

@@ -2,9 +2,9 @@
 
 **English:** [README.md](README.md)
 
-Hồ sơ nộp: `Spe-Ass-final-<GroupName>.zip` (chờ thầy xác nhận có giữ như Mục 6.2 đề gốc không).
+Hồ sơ nộp: `Spe-Ass-final-<GroupName>.zip`.
 
-Các phần dự kiến (theo Mục 6.2 đề gốc):
+Các phần cần có (theo Mục 6.2 đề gốc):
 
 - [ ] Bài Phase 1
 - [ ] Sơ đồ kiến trúc và class diagram
