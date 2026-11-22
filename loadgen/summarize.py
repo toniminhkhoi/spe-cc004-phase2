@@ -11,8 +11,9 @@ Only requests with phase=measure are used. For each run it reports:
   cpu                    mean cpu_pct per target over samples inside the measurement window
 
 Usage:
-  python summarize.py RUN_PREFIX [RUN_PREFIX ...] [--csv OUT.csv]
-where RUN_PREFIX is the path without the suffix, e.g. ../data/raw/test_r50_rep1
+  python summarize.py PATH [PATH ...] [--csv OUT.csv]
+PATH can be a directory (all runs in it), a run prefix such as
+../data/raw/mech1/x/mech1_x_r50_rep1, or any output file of a run.
 """
 
 from __future__ import annotations
@@ -95,13 +96,32 @@ def summarize(prefix: str) -> dict:
     return out
 
 
+SUFFIXES = ("_meta.json", "_requests.csv", "_cpu.csv")
+
+
+def expand(paths: list[str]) -> list[str]:
+    """Accept run prefixes, output files of a run, or directories of runs."""
+    prefixes: list[str] = []
+    for p in paths:
+        path = Path(p)
+        if path.is_dir():
+            found = [str(m)[: -len("_meta.json")] for m in sorted(path.glob("*_meta.json"))]
+        else:
+            found = [next((p[: -len(s)] for s in SUFFIXES if p.endswith(s)), p)]
+        prefixes += [f for f in found if f not in prefixes]
+    return prefixes
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("prefixes", nargs="+")
+    ap.add_argument("paths", nargs="+", help="run prefixes, run output files, or directories")
     ap.add_argument("--csv", help="also write the summaries to this CSV file")
     args = ap.parse_args()
 
-    results = [summarize(pfx) for pfx in args.prefixes]
+    prefixes = expand(args.paths)
+    if not prefixes:
+        raise SystemExit("no runs found")
+    results = [summarize(pfx) for pfx in prefixes]
     for r in results:
         print(f"\n== {r['run']} ==")
         for k, v in r.items():

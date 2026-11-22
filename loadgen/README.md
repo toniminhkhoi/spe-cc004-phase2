@@ -4,6 +4,8 @@
 
 Open-loop HTTP load generator with Poisson arrivals, CPU sampling of the service process, a sweep runner over several load levels, and a quick summary script.
 
+**Parts 1–3: follow [MEASURING.md](MEASURING.md) to measure your service.**
+
 | File | Purpose |
 |---|---|
 | `loadgen.py` | Runs **one** load level and writes the raw results |
@@ -103,8 +105,10 @@ Written to `--out-dir`, normally under `data/raw/` (not committed to git).
 ## Checking a run
 
 ```bash
-python summarize.py ../data/raw/RUN_DIR/RUN_NAME [more prefixes...] [--csv summary.csv]
+python summarize.py ../data/raw/RUN_DIR [more paths...] [--csv summary.csv]
 ```
+
+A path can be a directory (all runs in it), a run prefix, or any output file of a run.
 
 Only `measure` requests are used. It prints counts (sent, ok = HTTP 2xx, failed), throughput, latency mean / p50 / p90 / p99 / max (nearest-rank), CPU means, and:
 

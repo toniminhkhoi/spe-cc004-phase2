@@ -2,6 +2,8 @@
 
 **Tiếng Việt:** [README.vi.md](README.vi.md)
 
+Measure the service by following [loadgen/MEASURING.md](../../loadgen/MEASURING.md).
+
 Platform: Bun.js (Workers) or free-threaded Python ≥ 3.13 _(to be decided)_.
 
 ## Checking the mechanism

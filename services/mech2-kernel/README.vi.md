@@ -2,6 +2,8 @@
 
 **English:** [README.md](README.md)
 
+Đo service theo hướng dẫn [loadgen/MEASURING.vi.md](../../loadgen/MEASURING.vi.md).
+
 Nền tảng: Bun.js (Workers) hoặc Python ≥ 3.13 free-threaded _(chờ chốt)_.
 
 ## Kiểm tra cơ chế

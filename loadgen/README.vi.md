@@ -4,6 +4,8 @@
 
 Bộ tạo tải HTTP open-loop với luồng đến Poisson, lấy mẫu % CPU của tiến trình service, script chạy nhiều mức tải, và script tóm tắt nhanh kết quả.
 
+**Phần 1–3: làm theo [MEASURING.vi.md](MEASURING.vi.md) để đo service của mình.**
+
 | File | Dùng để |
 |---|---|
 | `loadgen.py` | Chạy **một** mức tải, ghi kết quả thô |
@@ -103,8 +105,10 @@ Ghi vào `--out-dir`, thường đặt trong `data/raw/` (không commit lên git
 ## Kiểm tra một lần chạy
 
 ```bash
-python summarize.py ../data/raw/RUN_DIR/RUN_NAME [thêm tiền tố...] [--csv summary.csv]
+python summarize.py ../data/raw/RUN_DIR [thêm đường dẫn...] [--csv summary.csv]
 ```
+
+Đường dẫn có thể là một thư mục (mọi lần chạy trong đó), tiền tố của một lần chạy, hoặc bất kỳ file kết quả nào của lần chạy.
 
 Chỉ dùng các request `measure`. Script in ra số lượng (sent; ok = HTTP 2xx; failed), thông lượng, thời gian phản hồi mean / p50 / p90 / p99 / max (cách nearest-rank), % CPU trung bình, và:
 
