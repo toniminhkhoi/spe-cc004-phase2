@@ -2,29 +2,133 @@
 
 **English:** [README.md](README.md)
 
-**Nên làm trước**, vì Phần 1–3 cần để đo.
+Bộ tạo tải HTTP open-loop với luồng đến Poisson, lấy mẫu % CPU của tiến trình service, script chạy nhiều mức tải, và script tóm tắt nhanh kết quả.
 
-## Yêu cầu
-
-- **Open-loop**: gửi theo tốc độ λ cố định, không đợi phản hồi mới gửi tiếp. Không dùng `wrk` mặc định (closed-loop).
-- Khoảng cách giữa hai request ngẫu nhiên theo **phân phối mũ** (luồng đến Poisson).
-- Chạy nhiều mức λ, mỗi mức lặp nhiều lần; bỏ giai đoạn khởi động.
-- Ghi lại cho mỗi request: thời điểm gửi, thời điểm nhận, mã trả về.
-- Ghi % CPU của tiến trình service trong lúc đo.
-- Bộ tạo tải không tranh CPU với service (ghi rõ cách tách lõi hoặc tách máy).
-
-Công cụ: k6 (`constant-arrival-rate`) hoặc script tự viết _(chờ chốt)_. Cần kiểm tra công cụ chọn có tạo được khoảng cách giữa các request theo phân phối mũ không, hay chỉ gửi đều.
-
-## Tham số
-
-| Tham số | Ý nghĩa |
+| File | Dùng để |
 |---|---|
-| _(URL, λ, thời gian đo, thời gian warm-up, số lần lặp, seed...)_ | |
+| `loadgen.py` | Chạy **một** mức tải, ghi kết quả thô |
+| `sweep.py` | Chạy nhiều mức λ × số lần lặp theo file cấu hình JSON |
+| `summarize.py` | Tóm tắt một hoặc nhiều lần chạy, kiểm tra luồng đến |
+| `dev_server.py` | Server giả để thử script. **Không phải** service được đo |
+| `sweep.example.json` | Cấu hình mẫu để chạy thử với `dev_server.py` (các số trong đó không phải quyết định thí nghiệm) |
 
-## Định dạng file kết quả
+## Cách hoạt động
 
-_(mô tả các cột CSV; file ghi vào `data/raw/`)_
+- Request thứ *i* được hẹn gửi lúc T<sub>i</sub> = T<sub>i-1</sub> + X<sub>i</sub>, với X<sub>i</sub> lấy ngẫu nhiên theo phân phối mũ tham số λ (`--rate`). Như vậy luồng đến là Poisson.
+- Mỗi request được gửi đúng thời điểm hẹn, **không chờ** phản hồi của các request trước (open-loop). Không giới hạn số kết nối mở.
+- Một lần chạy chia làm giai đoạn khởi động `[0, warmup)` và cửa sổ đo `[warmup, warmup + duration)`. Mỗi request được gắn nhãn giai đoạn để lúc phân tích bỏ phần khởi động.
+- Gửi xong request cuối, bộ tạo tải chờ mọi request xong hoặc hết `--timeout`.
+- Seed ngẫu nhiên luôn được ghi lại, nên chạy lại được với đúng các thời điểm đến cũ.
 
-## Chạy
+## Cài đặt
 
-_(lệnh chạy)_
+Python 3.10 trở lên.
+
+```bash
+cd loadgen
+python -m venv .venv
+# Windows: .venv\Scripts\activate      Linux/macOS: source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+## Chạy một mức tải
+
+```bash
+python loadgen.py --url http://HOST:PORT/work --rate LAMBDA --duration D --warmup W \
+    --timeout T --out-dir ../data/raw/RUN_DIR --tag RUN_NAME \
+    --service-pid SERVICE_PID --cpu-interval S --seed N
+```
+
+| Tham số | Ý nghĩa | Bắt buộc |
+|---|---|---|
+| `--url` | URL cần gửi | có |
+| `--rate` | λ, số request mỗi giây | có |
+| `--duration` | Độ dài cửa sổ đo, giây | có |
+| `--warmup` | Độ dài giai đoạn khởi động trước cửa sổ đo, giây (0 = không có) | có |
+| `--timeout` | Thời gian chờ tối đa mỗi request, giây. Quá thời gian này thì ghi là lỗi | có |
+| `--out-dir`, `--tag` | Thư mục kết quả và tiền tố tên file | có |
+| `--seed` | Seed ngẫu nhiên. Bỏ trống thì tự sinh và ghi vào `_meta.json` | không |
+| `--arrivals` | `poisson` (mặc định) hoặc `deterministic` (cách đều 1/λ, để gỡ lỗi) | không |
+| `--service-pid` | PID tiến trình service cần đo CPU. Lặp lại được | không |
+| `--cpu-interval` | Chu kỳ lấy mẫu CPU, giây. Cần có để ghi CPU | không |
+| `--pin-cpus` | Gắn bộ tạo tải vào các lõi này, ví dụ `6,7` (Linux, Windows) | không |
+| `--spin-ms` | Xem [Độ chính xác khi gửi](#độ-chính-xác-khi-gửi) | không (mặc định 0) |
+| `--save-body` | Lưu 200 ký tự đầu của phản hồi (ví dụ để kiểm tra tên thread) | không |
+
+Tìm PID của service: Linux `pgrep -f <tên>`, Windows `Get-Process <tên>` trong PowerShell.
+
+## Chạy nhiều mức tải
+
+Chép `sweep.example.json`, điền các giá trị nhóm đã chốt, rồi:
+
+```bash
+python sweep.py my_sweep.json --dry-run          # chỉ in kế hoạch chạy
+python sweep.py my_sweep.json --service-pid PID  # chạy thật
+```
+
+- Mỗi cặp (mức λ, lần lặp) là một lần chạy. Lần chạy thứ *i* dùng seed `base_seed + i`.
+- `"shuffle": true` chạy các mức theo thứ tự ngẫu nhiên (có seed), để máy nóng dần hay việc chạy nền không trùng với chiều tăng λ.
+- `pause` là thời gian nghỉ giữa hai lần chạy để service xử lý hết request còn tồn.
+- Tên kết quả: `<name>_r<rate>_rep<k>` (dấu chấm trong rate đổi thành `p`, ví dụ `r12p5`).
+
+## File kết quả
+
+Ghi vào `--out-dir`, thường đặt trong `data/raw/` (không commit lên git).
+
+**`<tag>_requests.csv`**: mỗi request một dòng. Mọi thời điểm tính bằng giây kể từ lúc bắt đầu chạy (đồng hồ độ phân giải cao).
+
+| Cột | Ý nghĩa |
+|---|---|
+| `req_id` | Số thứ tự |
+| `phase` | `warmup` hoặc `measure` |
+| `scheduled_s` | Thời điểm hẹn gửi |
+| `sent_s` | Thời điểm thật sự giao request cho HTTP client |
+| `done_s` | Thời điểm nhận đủ phản hồi, hoặc lúc gặp lỗi |
+| `latency_s` | `done_s - sent_s` (thời gian phản hồi phía client) |
+| `status` | Mã HTTP, để trống nếu lỗi |
+| `error` | Trống, `timeout`, hoặc loại lỗi kết nối |
+| `body` | Nội dung phản hồi, chỉ có khi dùng `--save-body` |
+
+**`<tag>_cpu.csv`**: mỗi lần lấy mẫu, mỗi đối tượng một dòng.
+
+| Cột | Ý nghĩa |
+|---|---|
+| `t_s` | Thời điểm lấy mẫu |
+| `target` | PID của service, `loadgen` (chính bộ tạo tải) hoặc `system` |
+| `cpu_pct` | Với tiến trình: % CPU cộng trên các lõi (2 lõi bận hết = 200). Với `system`: trung bình trên mọi lõi (0–100) |
+| `num_threads`, `rss_bytes` | Số thread và bộ nhớ đang dùng của tiến trình |
+
+**`<tag>_meta.json`**: mọi tham số, seed đã dùng, thời điểm bắt đầu và thông tin máy (hệ điều hành, số lõi, RAM, phiên bản thư viện).
+
+## Kiểm tra một lần chạy
+
+```bash
+python summarize.py ../data/raw/RUN_DIR/RUN_NAME [thêm tiền tố...] [--csv summary.csv]
+```
+
+Chỉ dùng các request `measure`. Script in ra số lượng (sent; ok = HTTP 2xx; failed), thông lượng, thời gian phản hồi mean / p50 / p90 / p99 / max (cách nearest-rank), % CPU trung bình, và:
+
+- `gap_sched_*`, `gap_sent_*`: trung bình và hệ số biến thiên (CV = độ lệch chuẩn / trung bình) của khoảng cách giữa các thời điểm hẹn gửi và gửi thật. Với luồng Poisson, khoảng cách trung bình phải gần 1/λ và CV gần 1.
+- `lag_*`: `sent_s - scheduled_s`, request rời bộ tạo tải trễ bao lâu.
+
+Nếu `gap_sent_cv` lệch xa `gap_sched_cv`, hoặc `lag_p99` lớn so với thời gian phục vụ, nghĩa là bộ tạo tải không giữ đúng lịch, không nên dùng lần chạy đó.
+
+## Độ chính xác khi gửi
+
+Bộ hẹn giờ của hệ điều hành dùng cho `asyncio.sleep` có thể thô (trên Windows thường khoảng 15,6 ms). Khi đó request bị gửi theo cụm thay vì đúng thời điểm hẹn. `--spin-ms X` cho bộ tạo tải ngủ tới X ms trước thời điểm gửi, rồi canh bằng đồng hồ độ phân giải cao. Đổi lại, bộ tạo tải tốn tối đa một lõi CPU.
+
+Kiểm tra trên máy của nhóm (Windows 11, Python 3.11, 22/11/2026, với `dev_server.py`, λ = 100):
+
+| `--spin-ms` | `gap_sched_cv` | `gap_sent_cv` | `lag_p99` |
+|---|---|---|---|
+| 0 | 0,960 | 1,185 | 22,0 ms |
+| 20 | 0,960 | 0,961 | 3,4 ms |
+
+Giá trị `--spin-ms` phải chọn và kiểm tra lại trên máy đo bằng `summarize.py`.
+
+## Quy tắc khi đo thật
+
+- Cùng máy, cùng cấu hình bộ tạo tải, cùng số lõi cho service ở cả 3 cơ chế.
+- Bộ tạo tải không dùng chung lõi với service: dùng `--pin-cpus` và giới hạn service vào các lõi khác (`taskset` trên Linux, `start /affinity` trên Windows), hoặc chạy bộ tạo tải trên máy khác. Xem `cpu_loadgen` và `cpu_system` trong bản tóm tắt.
+- Trên Windows, vấn đề bộ hẹn giờ cũng ảnh hưởng tới **lệnh sleep bất đồng bộ bên trong service** (phần chờ I/O giả lập). Nên đo trên Linux, hoặc đo thời gian sleep thật rồi dùng giá trị đó trong mô hình.
+- `latency_s` đo ở phía client, nên gồm cả thời gian mạng và độ trễ bên trong bộ tạo tải.
