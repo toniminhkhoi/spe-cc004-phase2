@@ -74,6 +74,33 @@ def build_parser() -> argparse.ArgumentParser:
     return p
 
 
+def raise_fd_limit() -> list[int] | None:
+    """Raise this process's open-file limit to the hard limit (Linux/macOS).
+
+    Every open connection uses one file descriptor. With the common default
+    soft limit (1024), an overloaded run can run out of descriptors and the
+    failures would come from the limit, not from the service.
+    Returns [soft, hard] after the change, or None where not supported (Windows).
+    """
+    try:
+        import resource
+    except ImportError:
+        return None
+    soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
+    if soft < hard:
+        resource.setrlimit(resource.RLIMIT_NOFILE, (hard, hard))
+    return list(resource.getrlimit(resource.RLIMIT_NOFILE))
+
+
+def service_fd_limit(pid: int) -> list[int] | None:
+    """Open-file limit [soft, hard] of another process, or None if not readable."""
+    try:
+        lim = psutil.Process(pid).rlimit(psutil.RLIMIT_NOFILE)
+        return list(lim)
+    except (AttributeError, psutil.Error, OSError):
+        return None
+
+
 def pin_self(cores: str | None) -> list[int] | None:
     if not cores:
         return None
@@ -125,6 +152,12 @@ async def run(args: argparse.Namespace) -> dict:
     seed = args.seed if args.seed is not None else random.SystemRandom().randrange(2**31)
     rng = random.Random(seed)
     pinned = pin_self(args.pin_cpus)
+    fd_limit = raise_fd_limit()
+    service_fd_limits = {str(pid): service_fd_limit(pid) for pid in args.service_pid}
+    for pid, lim in service_fd_limits.items():
+        if lim is not None and lim[0] <= 1024:
+            print(f"WARNING: service PID {pid} may open at most {lim[0]} files/connections. "
+                  f"Under overload it can fail for this reason. Start it after: ulimit -n $(ulimit -Hn)")
     end_send = args.warmup + args.duration
     spin_s = args.spin_ms / 1000.0
 
@@ -219,6 +252,8 @@ async def run(args: argparse.Namespace) -> dict:
         "params": {k: v for k, v in vars(args).items()},
         "seed_used": seed,
         "pinned_cpus": pinned,
+        "loadgen_fd_limit": fd_limit,
+        "service_fd_limits": service_fd_limits,
         "started_at_utc": started_at,
         "send_finished_s": send_finished,
         "drain_finished_s": drain_finished,

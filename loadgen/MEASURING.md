@@ -23,8 +23,9 @@ Values written as `<...>` are decided in the design meeting and recorded in `doc
 
 ## 2. Start the service on its cores
 
-Linux:
+Linux / WSL2:
 ```bash
+ulimit -n $(ulimit -Hn)              # allow many open connections (default 1024 is too low under overload)
 taskset -c <service cores> <command that starts your service>
 pgrep -f <name of your service>        # PID
 ```
@@ -50,7 +51,8 @@ python loadgen.py --url http://127.0.0.1:<port>/work --rate <a low rate> --durat
     --cpu-interval <cpu interval> --spin-ms <spin ms> --save-body
 python summarize.py ../data/raw/<mech>/smoke/smoke
 ```
-Check: `failed` = 0, the `body` column shows the expected thread names, `cpu_pid<PID>` is not empty.
+Replace every `<...>` with the real value, e.g. `--service-pid 23989`.
+Check: no `WARNING` about the open-file limit, `failed` = 0, the `body` column shows the expected thread names, `cpu_pid<PID>` is not empty.
 
 ## 4. Sweep config
 

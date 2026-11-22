@@ -171,4 +171,5 @@ The value of `--spin-ms` must be chosen and checked on the measurement machine w
 - Same machine, same load generator settings, same number of service cores for all 3 mechanisms.
 - The generator must not share CPU cores with the service: use `--pin-cpus` and limit the service to other cores (`taskset` on Linux, `start /affinity` on Windows), or run the generator on another machine. Check `cpu_loadgen` and `cpu_system` in the summary.
 - The same timer issue affects **asynchronous sleeps inside the services** (the simulated I/O wait) on Windows. Prefer Linux for measurements, or measure the real sleep time and use that value in the model.
+- Each open connection uses one file descriptor. On Linux the default limit is often 1024 per process, so an overloaded service fails because of the limit, not because of queueing. Start the service after `ulimit -n $(ulimit -Hn)`. `loadgen.py` raises its own limit, warns if the service's limit is 1024 or lower, and records both in `_meta.json`.
 - `latency_s` is measured by the client, so it includes network time and any delay inside the generator.

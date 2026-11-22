@@ -171,4 +171,5 @@ Giá trị `--spin-ms` phải chọn và kiểm tra lại trên máy đo bằng 
 - Cùng máy, cùng cấu hình bộ tạo tải, cùng số lõi cho service ở cả 3 cơ chế.
 - Bộ tạo tải không dùng chung lõi với service: dùng `--pin-cpus` và giới hạn service vào các lõi khác (`taskset` trên Linux, `start /affinity` trên Windows), hoặc chạy bộ tạo tải trên máy khác. Xem `cpu_loadgen` và `cpu_system` trong bản tóm tắt.
 - Trên Windows, vấn đề bộ hẹn giờ cũng ảnh hưởng tới **lệnh sleep bất đồng bộ bên trong service** (phần chờ I/O giả lập). Nên đo trên Linux, hoặc đo thời gian sleep thật rồi dùng giá trị đó trong mô hình.
+- Mỗi kết nối đang mở chiếm một file descriptor. Trên Linux, giới hạn mặc định thường là 1024 cho mỗi tiến trình, nên khi quá tải, service bị lỗi vì giới hạn này chứ không phải vì hàng đợi. Chạy service sau lệnh `ulimit -n $(ulimit -Hn)`. `loadgen.py` tự nâng giới hạn của nó, cảnh báo nếu giới hạn của service từ 1024 trở xuống, và ghi cả hai vào `_meta.json`.
 - `latency_s` đo ở phía client, nên gồm cả thời gian mạng và độ trễ bên trong bộ tạo tải.

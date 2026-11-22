@@ -23,8 +23,9 @@ Các giá trị ghi dạng `<...>` do buổi họp thiết kế chốt và ghi t
 
 ## 2. Chạy service trên lõi của nó
 
-Linux:
+Linux / WSL2:
 ```bash
+ulimit -n $(ulimit -Hn)              # cho phép mở nhiều kết nối (mặc định 1024 là quá ít khi quá tải)
 taskset -c <lõi service> <lệnh chạy service>
 pgrep -f <tên service>        # PID
 ```
@@ -50,7 +51,8 @@ python loadgen.py --url http://127.0.0.1:<port>/work --rate <mức thấp> --dur
     --cpu-interval <chu kỳ CPU> --spin-ms <spin ms> --save-body
 python summarize.py ../data/raw/<mech>/smoke/smoke
 ```
-Kiểm tra: `failed` = 0, cột `body` có đúng tên thread mong đợi, `cpu_pid<PID>` có số liệu.
+Thay mọi `<...>` bằng giá trị thật, ví dụ `--service-pid 23989`.
+Kiểm tra: không có dòng `WARNING` về giới hạn mở file, `failed` = 0, cột `body` có đúng tên thread mong đợi, `cpu_pid<PID>` có số liệu.
 
 ## 4. File cấu hình sweep
 
