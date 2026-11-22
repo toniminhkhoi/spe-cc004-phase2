@@ -15,6 +15,7 @@ Các giá trị ghi dạng `<...>` do buổi họp thiết kế chốt và ghi t
 
 ## 1. Chuẩn bị máy
 
+- Chạy trên Linux hoặc WSL2, không chạy trên Windows. Cách cài: [README.vi.md, Chạy trên WSL2](README.vi.md#chạy-trên-wsl2-ubuntu).
 - Dùng đúng máy đo đã chốt. Tắt các chương trình nặng (trình duyệt, IDE đang index, cập nhật hệ thống).
 - Laptop: cắm sạc và dùng cùng một chế độ nguồn cho mọi lần đo.
 - Chốt cách chia lõi một lần và dùng cho cả 3 cơ chế:

@@ -34,6 +34,33 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
+## Chạy trên WSL2 (Ubuntu)
+
+Đo thật thì chạy trên Linux hoặc WSL2, không chạy trên Windows (xem [Độ chính xác khi gửi](#độ-chính-xác-khi-gửi)).
+
+**Cài đặt một lần** (trong terminal Ubuntu):
+```bash
+sudo apt update && sudo apt install -y python3.12-venv python3-pip
+cd ~
+git clone https://github.com/toniminhkhoi/spe-cc004-phase2.git
+cd spe-cc004-phase2/loadgen
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+```
+Để repo trong thư mục nhà của Linux (`~`), không để trong `/mnt/c` hay `/mnt/f`: truy cập file ở đó chậm, và sẽ dùng chung `.venv` với Windows.
+
+**Mỗi lần dùng:**
+```bash
+wsl -d Ubuntu                      # gõ trong PowerShell / cmd của Windows
+cd ~/spe-cc004-phase2/loadgen
+source .venv/bin/activate
+python summarize.py --help         # kiểm tra chạy được
+```
+
+- Sửa code bằng VS Code: gõ `code ~/spe-cc004-phase2` trong Ubuntu (dùng extension WSL của VS Code).
+- Bản repo trên Windows và bản trong WSL là hai bản riêng. Sửa ở bản nào thì commit và push từ bản đó, rồi `git pull` ở bản kia.
+- Chạy **cả** service **và** bộ tạo tải trong WSL2. Không chạy lẫn Windows với WSL2, vì request sẽ đi qua mạng ảo giữa hai bên và bị cộng thêm độ trễ.
+
 ## Chạy một mức tải
 
 ```bash

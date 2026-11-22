@@ -15,6 +15,7 @@ Values written as `<...>` are decided in the design meeting and recorded in `doc
 
 ## 1. Prepare the machine
 
+- Run on Linux or WSL2, not on Windows. Setup: [README.md, Running on WSL2](README.md#running-on-wsl2-ubuntu).
 - Use the agreed measurement machine. Close other heavy programs (browser, IDE indexing, updates).
 - Laptop: plug in the charger and use the same power mode for every run.
 - Decide the core split once and use it for all 3 mechanisms:

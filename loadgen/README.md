@@ -34,6 +34,33 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
+## Running on WSL2 (Ubuntu)
+
+Real measurements are run on Linux or WSL2, not on Windows (see [Send accuracy](#send-accuracy)).
+
+**One-time setup** (in an Ubuntu terminal):
+```bash
+sudo apt update && sudo apt install -y python3.12-venv python3-pip
+cd ~
+git clone https://github.com/toniminhkhoi/spe-cc004-phase2.git
+cd spe-cc004-phase2/loadgen
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+```
+Keep the clone in the Linux home folder (`~`), not under `/mnt/c` or `/mnt/f`: file access there is slow and it would share `.venv` with Windows.
+
+**Every time:**
+```bash
+wsl -d Ubuntu                      # from Windows PowerShell / cmd
+cd ~/spe-cc004-phase2/loadgen
+source .venv/bin/activate
+python summarize.py --help         # check that it works
+```
+
+- Edit the code with VS Code: run `code ~/spe-cc004-phase2` inside Ubuntu (uses the VS Code WSL extension).
+- The Windows copy and the WSL copy of the repo are separate. Commit and push from the one you edited, then `git pull` in the other.
+- Run the service **and** the load generator both inside WSL2. Do not mix Windows and WSL2: requests would cross the virtual network between them and add delay.
+
 ## Running one load level
 
 ```bash
