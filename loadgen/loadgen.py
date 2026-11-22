@@ -148,6 +148,9 @@ async def run(args: argparse.Namespace) -> dict:
         raise SystemExit("rate, duration, timeout must be > 0; warmup, spin-ms must be >= 0")
     if args.service_pid and args.cpu_interval is None:
         raise SystemExit("--service-pid needs --cpu-interval")
+    missing = [pid for pid in args.service_pid if not psutil.pid_exists(pid)]
+    if missing:
+        raise SystemExit(f"no process with PID {missing}; check the PID printed by the service")
 
     seed = args.seed if args.seed is not None else random.SystemRandom().randrange(2**31)
     rng = random.Random(seed)
