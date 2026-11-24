@@ -12,3 +12,7 @@ _(chờ chốt, ví dụ: `<co-che>_<ti-le-cpu-io>_<lambda>_<lan-lap>.csv`)_
 ## Link dữ liệu thô
 
 _(điền sau)_
+
+## Dữ liệu phần 1
+
+`raw/mech1-revised/` và `processed/mech1-revised/` là thí nghiệm phát triển có cấu hình mới. Raw gồm CSV, metadata, log và snapshot; manifest trong processed kiểm tra tính toàn vẹn. Raw chưa upload, chưa có link chia sẻ. `mech1-pilot` là dữ liệu lịch sử 5 ms, không trộn vào kết quả mới; đọc `status.json` của từng gói trước khi sử dụng. Trạng thái completed chỉ nói script chạy xong, không xác nhận validation.

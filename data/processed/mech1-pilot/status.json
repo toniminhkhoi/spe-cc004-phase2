@@ -1,0 +1,8 @@
+{
+  "state": "historical_pilot",
+  "validation_ready": false,
+  "reason": "Old 5 ms workload and source version; masks 0/1 share a core under currently observed WSL topology. Do not pool with revised evidence.",
+  "report": "docs/report/archive/mech1-pilot-v1.vi.md",
+  "current_service_contract_evidence": false,
+  "contract_note": "Historical snapshot before required THREADS and diagnostics-off benchmark configuration; preserve original metadata and raw hashes."
+}

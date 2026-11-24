@@ -8,8 +8,8 @@ Queueing models for the 3 mechanisms, using parameters measured on the real syst
 
 ## Model hypotheses (must be argued and checked by the group)
 
-- The CPU part is the "server": mechanism 1 has 1 server; mechanisms 2 and 3 have c servers (c equals the number of real threads or cores).
-- The I/O wait part does not hold a thread, similar to M/M/∞.
+- The CPU part is the "server": mechanism 1 has 1 server; mechanisms 2 and 3 need an effective CPU capacity justified by worker/carrier counts, allocated cores and measurements; virtual-thread count is not CPU-server count.
+- I/O does not hold a CPU worker. The current service uses a deterministic delay station, not M/M/∞; M/D/∞ also requires Poisson arrivals at that station. See the [integration contract](../docs/design/service-spec.md).
 
 ## Planned structure
 

@@ -14,3 +14,7 @@ Các phần cần có (theo Mục 6.2 đề gốc):
 - [ ] User manual
 
 Ai làm phần nào tự viết phần đó. Người ghép bài chỉ ghép, không viết thay.
+
+## Báo cáo thành phần
+
+- [Phần 1 Cơ chế single thread](mech1-report.vi.md): thiết kế, lý thuyết, kiểm thử, pilot và giới hạn diễn giải.

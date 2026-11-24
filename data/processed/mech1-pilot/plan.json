@@ -1,0 +1,134 @@
+{
+  "purpose": "development pilot; not group-approved final experiment",
+  "cpu_mean_ms": 5,
+  "io_ms": [
+    0,
+    20
+  ],
+  "rates_rps": [
+    40,
+    100,
+    160
+  ],
+  "repetitions": 3,
+  "warmup_s": 2,
+  "duration_s": 10,
+  "timeout_s": 10,
+  "cpu_interval_s": 0.5,
+  "spin_ms": 0,
+  "pause_s": 1,
+  "service_seed": 261,
+  "arrival_seed_rule": "26100 + rate + repetition",
+  "service_core": 0,
+  "loadgen_core": 1,
+  "run_order": [
+    [
+      "mixed",
+      20,
+      100,
+      0
+    ],
+    [
+      "mixed",
+      20,
+      160,
+      0
+    ],
+    [
+      "mixed",
+      20,
+      100,
+      2
+    ],
+    [
+      "mixed",
+      20,
+      160,
+      2
+    ],
+    [
+      "cpu",
+      0,
+      40,
+      1
+    ],
+    [
+      "cpu",
+      0,
+      160,
+      1
+    ],
+    [
+      "cpu",
+      0,
+      100,
+      0
+    ],
+    [
+      "cpu",
+      0,
+      160,
+      0
+    ],
+    [
+      "mixed",
+      20,
+      40,
+      1
+    ],
+    [
+      "cpu",
+      0,
+      40,
+      2
+    ],
+    [
+      "cpu",
+      0,
+      100,
+      1
+    ],
+    [
+      "mixed",
+      20,
+      40,
+      0
+    ],
+    [
+      "mixed",
+      20,
+      40,
+      2
+    ],
+    [
+      "cpu",
+      0,
+      160,
+      2
+    ],
+    [
+      "mixed",
+      20,
+      160,
+      1
+    ],
+    [
+      "cpu",
+      0,
+      100,
+      2
+    ],
+    [
+      "cpu",
+      0,
+      40,
+      0
+    ],
+    [
+      "mixed",
+      20,
+      100,
+      1
+    ]
+  ]
+}

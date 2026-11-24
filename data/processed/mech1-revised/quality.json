@@ -1,0 +1,45 @@
+{
+  "runs": 24,
+  "failed_total": 0,
+  "timing_flagged_runs": [
+    "mech1-revised_io0_r110_rep1",
+    "mech1-revised_io0_r110_rep2",
+    "mech1-revised_io0_r110_rep3",
+    "mech1-revised_io0_r20_rep1",
+    "mech1-revised_io0_r20_rep2",
+    "mech1-revised_io0_r50_rep1",
+    "mech1-revised_io0_r50_rep2",
+    "mech1-revised_io0_r50_rep3",
+    "mech1-revised_io0_r80_rep1",
+    "mech1-revised_io0_r80_rep2",
+    "mech1-revised_io0_r80_rep3",
+    "mech1-revised_io40_r110_rep1",
+    "mech1-revised_io40_r110_rep2",
+    "mech1-revised_io40_r110_rep3",
+    "mech1-revised_io40_r20_rep3",
+    "mech1-revised_io40_r50_rep1",
+    "mech1-revised_io40_r50_rep2",
+    "mech1-revised_io40_r50_rep3",
+    "mech1-revised_io40_r80_rep1",
+    "mech1-revised_io40_r80_rep2",
+    "mech1-revised_io40_r80_rep3"
+  ],
+  "overload_runs": [
+    "mech1-revised_io0_r110_rep1",
+    "mech1-revised_io0_r110_rep2",
+    "mech1-revised_io0_r110_rep3",
+    "mech1-revised_io40_r110_rep1",
+    "mech1-revised_io40_r110_rep2",
+    "mech1-revised_io40_r110_rep3"
+  ],
+  "lag_p99_ms_max": 759.0679999999992,
+  "gap_cv_difference_max": 1.677820940741244,
+  "thresholds": {
+    "max_lag_p99_fraction_of_cpu_mean": 0.1,
+    "max_gap_cv_difference": 0.1,
+    "meaning": "Pilot screening thresholds chosen by implementer, not universal statistical acceptance criteria"
+  },
+  "all_runs_retained_in_aggregate": true,
+  "validation_ready": false,
+  "reason": "Group specification and cross-mechanism conditions still require agreement; overload is not a stationary sample."
+}

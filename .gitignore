@@ -54,3 +54,4 @@ data/raw/*
 
 # ===== File nén (đề bài, mã nguồn BkiTevSim gốc...) =====
 *.zip
+.venv-analysis/

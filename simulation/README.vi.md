@@ -8,8 +8,8 @@ Mô hình hàng đợi cho 3 cơ chế, dùng thông số đo được từ hệ
 
 ## Giả thuyết mô hình (phải tự lập luận và kiểm chứng)
 
-- Phần CPU là "server": cơ chế 1 có 1 server; cơ chế 2 và 3 có c server (c bằng số luồng thật hoặc số lõi).
-- Phần chờ I/O không chiếm luồng, giống M/M/∞.
+- Phần CPU là "server": cơ chế 1 có 1 server; cơ chế 2 và 3 cần xác định năng lực CPU hiệu dụng từ worker/carrier, số lõi cấp và số đo; không đồng nhất số virtual thread với số server CPU.
+- Phần chờ I/O không chiếm worker CPU. Service hiện chờ cố định: delay station xác định, không mặc định M/M/∞; chỉ mô tả M/D/∞ khi arrivals tới trạm thỏa giả thiết Poisson. Xem [đặc tả tích hợp](../docs/design/service-spec.md) về callback event loop và sáu mô hình chuẩn.
 
 ## Cấu trúc dự kiến
 

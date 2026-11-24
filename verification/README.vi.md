@@ -14,3 +14,7 @@ Kiểm tra **code mô phỏng đúng** ("build the system right"): kết quả m
 ## Chạy
 
 _(lệnh chạy, tham số)_
+
+## Đầu vào từ phần 1
+
+Xem [đặc tả tích hợp](../docs/design/service-spec.md). Kiểm thử HTTP và kiểm tra single-thread không thay verification sáu mô hình. Ca λS≥1 của service là hữu hạn, không so với công thức kỳ vọng dừng của M/M/1.
