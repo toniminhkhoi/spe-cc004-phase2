@@ -8,10 +8,11 @@ Values written as `<...>` are decided in the design meeting and recorded in `doc
 
 ## 0. What your service must provide
 
-- `GET /work` returns HTTP 200 with a short JSON body.
-- It prints its PID at startup (or you find it with step 2).
-- The CPU time and I/O wait time are parameters (environment variable or command line), not hard-coded.
-- The JSON body includes the thread name, so you can prove the mechanism is on (step 6).
+Everything in the shared contract [docs/design/service-spec.md](../docs/design/service-spec.md), in short:
+
+- `GET /work?cpu_ms=<S>&io_ms=<D>` returns HTTP 200 with `{"cpu_ms": ..., "io_ms": ...}`. Without the query it returns 400.
+- `PORT` and `THREADS` come from the environment or `.env`, not hard-coded.
+- It prints its PID and its mechanism state (thread count, GIL state, virtual threads) at startup, so you can prove the mechanism is on (step 7).
 
 ## 1. Prepare the machine
 
@@ -46,13 +47,15 @@ Mechanism notes:
 
 ```bash
 cd loadgen
-python loadgen.py --url http://127.0.0.1:<port>/work --rate <a low rate> --duration <short> --warmup 0 \
+python loadgen.py --url "http://127.0.0.1:<port>/work?cpu_ms=<S>&io_ms=<D>" --rate <a low rate> --duration <short> --warmup 0 \
     --timeout <timeout> --out-dir ../data/raw/<mech>/smoke --tag smoke --service-pid <PID> \
     --cpu-interval <cpu interval> --spin-ms <spin ms> --save-body
 python summarize.py ../data/raw/<mech>/smoke/smoke
 ```
 Replace every `<...>` with the real value, e.g. `--service-pid 23989`.
-Check: no `WARNING` about the open-file limit, `failed` = 0, the `body` column shows the expected thread names, `cpu_pid<PID>` is not empty.
+**Keep the URL in double quotes.** Without them the shell treats `&` as "run in background", cuts off `io_ms`, and the service answers 400.
+`loadgen.py` sends one request first and stops if it does not get HTTP 2xx, so a wrong URL fails in a second instead of after a whole run.
+Check: no `WARNING` about the open-file limit, `failed` = 0, the `body` column shows `cpu_ms` and `io_ms`, `cpu_pid<PID>` is not empty.
 
 ## 4. Sweep config
 
@@ -60,8 +63,8 @@ Copy `sweep.example.json` to `sweeps/<mech>_<ratio>.json` and set:
 
 | Key | Value |
 |---|---|
-| `name` | `<mech>_<ratio>`, e.g. `mech1_io-heavy` (mech1 / mech2 / mech3) |
-| `url` | your service URL |
+| `name` | `<mech>_<ratio>`, e.g. `mech1_io40` (mech1 / mech2 / mech3) |
+| `url` | your service URL **with the full query**, e.g. `"http://127.0.0.1:<port>/work?cpu_ms=<S>&io_ms=<D>"` (no shell quoting issue inside JSON) |
 | `out_dir` | `../data/raw/<mech>/<ratio>` |
 | `service_pid` | leave `[]` and pass `--service-pid` on the command line (PID changes every start) |
 | `pin_cpus` | `"<loadgen cores>"` |
@@ -95,5 +98,5 @@ Write down anything unusual (crash, rerun, background activity) in `data/README.
 ## 7. Hand over
 
 - Raw data: upload `data/raw/<mech>/` to the shared drive, put the link in `data/README.md`.
-- Commit: the sweep config, `data/processed/<mech>_<ratio>_summary.csv`, and proof that the mechanism was on (startup log or a few response bodies).
+- Commit: the sweep config, `data/processed/<mech>_<ratio>_summary.csv`, and proof that the mechanism was on (startup log, or the `/health` output where the service has it).
 - In your service README, record: runtime version, start command, core mask, and the CPU calibration result.

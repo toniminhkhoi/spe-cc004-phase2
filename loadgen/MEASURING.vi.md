@@ -8,10 +8,11 @@ Các giá trị ghi dạng `<...>` do buổi họp thiết kế chốt và ghi t
 
 ## 0. Service của bạn cần có
 
-- `GET /work` trả về HTTP 200 kèm một JSON ngắn.
-- In PID khi khởi động (hoặc tìm PID theo bước 2).
-- Thời gian CPU và thời gian chờ I/O là tham số (biến môi trường hoặc dòng lệnh), không viết cứng.
-- JSON trả về có tên thread, để chứng minh cơ chế đã bật đúng (bước 6).
+Đúng theo đặc tả chung [docs/design/service-spec.vi.md](../docs/design/service-spec.vi.md), tóm tắt:
+
+- `GET /work?cpu_ms=<S>&io_ms=<D>` trả về HTTP 200 kèm `{"cpu_ms": ..., "io_ms": ...}`. Thiếu query thì trả 400.
+- `PORT` và `THREADS` lấy từ biến môi trường hoặc `.env`, không viết cứng.
+- Khi khởi động in PID và trạng thái cơ chế (số luồng, trạng thái GIL, virtual thread), để chứng minh cơ chế đã bật đúng (bước 7).
 
 ## 1. Chuẩn bị máy
 
@@ -46,13 +47,15 @@ Lưu ý theo cơ chế:
 
 ```bash
 cd loadgen
-python loadgen.py --url http://127.0.0.1:<port>/work --rate <mức thấp> --duration <ngắn> --warmup 0 \
+python loadgen.py --url "http://127.0.0.1:<port>/work?cpu_ms=<S>&io_ms=<D>" --rate <mức thấp> --duration <ngắn> --warmup 0 \
     --timeout <timeout> --out-dir ../data/raw/<mech>/smoke --tag smoke --service-pid <PID> \
     --cpu-interval <chu kỳ CPU> --spin-ms <spin ms> --save-body
 python summarize.py ../data/raw/<mech>/smoke/smoke
 ```
 Thay mọi `<...>` bằng giá trị thật, ví dụ `--service-pid 23989`.
-Kiểm tra: không có dòng `WARNING` về giới hạn mở file, `failed` = 0, cột `body` có đúng tên thread mong đợi, `cpu_pid<PID>` có số liệu.
+**Giữ URL trong dấu nháy kép.** Nếu không, shell hiểu `&` là "chạy nền", cắt mất `io_ms`, và service trả 400.
+`loadgen.py` gửi thử một request trước và dừng nếu không nhận được HTTP 2xx, nên sai URL sẽ báo lỗi ngay trong một giây thay vì sau cả lần chạy.
+Kiểm tra: không có dòng `WARNING` về giới hạn mở file, `failed` = 0, cột `body` có `cpu_ms` và `io_ms`, `cpu_pid<PID>` có số liệu.
 
 ## 4. File cấu hình sweep
 
@@ -60,8 +63,8 @@ Chép `sweep.example.json` thành `sweeps/<mech>_<ratio>.json` và điền:
 
 | Khóa | Giá trị |
 |---|---|
-| `name` | `<mech>_<ratio>`, ví dụ `mech1_io-heavy` (mech1 / mech2 / mech3) |
-| `url` | URL service của bạn |
+| `name` | `<mech>_<ratio>`, ví dụ `mech1_io40` (mech1 / mech2 / mech3) |
+| `url` | URL service **có đủ query**, ví dụ `"http://127.0.0.1:<port>/work?cpu_ms=<S>&io_ms=<D>"` (trong JSON không bị lỗi `&` như trên shell) |
 | `out_dir` | `../data/raw/<mech>/<ratio>` |
 | `service_pid` | để `[]`, truyền `--service-pid` trên dòng lệnh (mỗi lần khởi động PID đổi) |
 | `pin_cpus` | `"<lõi loadgen>"` |
@@ -95,5 +98,5 @@ Ghi lại mọi điều bất thường (sập, chạy lại, có việc chạy 
 ## 7. Bàn giao
 
 - Dữ liệu thô: tải `data/raw/<mech>/` lên drive chung, ghi link vào `data/README.vi.md`.
-- Commit: file cấu hình sweep, `data/processed/<mech>_<ratio>_summary.csv`, và bằng chứng cơ chế đã bật (log khởi động hoặc vài phản hồi mẫu).
+- Commit: file cấu hình sweep, `data/processed/<mech>_<ratio>_summary.csv`, và bằng chứng cơ chế đã bật (log khởi động, hoặc kết quả `/health` nếu service có).
 - Trong README của service, ghi: phiên bản runtime, lệnh chạy, mặt nạ lõi, và kết quả hiệu chỉnh phần CPU.

@@ -17,6 +17,7 @@ Bộ tạo tải HTTP open-loop với luồng đến Poisson, lấy mẫu % CPU 
 
 ## Cách hoạt động
 
+- Trước khi chạy, gửi thử một request tới URL. Nếu không nhận được HTTP 2xx (sai URL, thiếu query, service chưa chạy) thì dừng ngay. Kết quả lần thử ghi trong `_meta.json` (`precheck`).
 - Request thứ *i* được hẹn gửi lúc T<sub>i</sub> = T<sub>i-1</sub> + X<sub>i</sub>, với X<sub>i</sub> lấy ngẫu nhiên theo phân phối mũ tham số λ (`--rate`). Như vậy luồng đến là Poisson.
 - Mỗi request được gửi đúng thời điểm hẹn, **không chờ** phản hồi của các request trước (open-loop). Không giới hạn số kết nối mở.
 - Một lần chạy chia làm giai đoạn khởi động `[0, warmup)` và cửa sổ đo `[warmup, warmup + duration)`. Mỗi request được gắn nhãn giai đoạn để lúc phân tích bỏ phần khởi động.
@@ -64,10 +65,12 @@ python summarize.py --help         # kiểm tra chạy được
 ## Chạy một mức tải
 
 ```bash
-python loadgen.py --url http://HOST:PORT/work --rate LAMBDA --duration D --warmup W \
+python loadgen.py --url "http://HOST:PORT/work?cpu_ms=S_MS&io_ms=D_MS" --rate LAMBDA --duration D --warmup W \
     --timeout T --out-dir ../data/raw/RUN_DIR --tag RUN_NAME \
     --service-pid SERVICE_PID --cpu-interval S --seed N
 ```
+
+URL theo [đặc tả service](../docs/design/service-spec.vi.md) phải có đủ query. **Đặt URL trong dấu nháy kép**: không có nháy, shell hiểu `&` là "chạy nền" và cắt mất phần sau.
 
 | Tham số | Ý nghĩa | Bắt buộc |
 |---|---|---|

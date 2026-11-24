@@ -17,6 +17,7 @@ Open-loop HTTP load generator with Poisson arrivals, CPU sampling of the service
 
 ## How it works
 
+- Before the run, one request is sent to the URL. If it does not return HTTP 2xx (wrong URL, missing query, service not running), the run stops at once. The result is recorded in `_meta.json` (`precheck`).
 - Request *i* is scheduled at T<sub>i</sub> = T<sub>i-1</sub> + X<sub>i</sub>, where X<sub>i</sub> is drawn from an exponential distribution with rate λ (`--rate`). This gives Poisson arrivals.
 - Each request is sent at its scheduled time, **without waiting** for earlier responses (open loop). There is no limit on open connections.
 - The run is split into a warm-up phase `[0, warmup)` and a measurement window `[warmup, warmup + duration)`. Every request is tagged with its phase so the analysis can drop the warm-up.
@@ -64,10 +65,12 @@ python summarize.py --help         # check that it works
 ## Running one load level
 
 ```bash
-python loadgen.py --url http://HOST:PORT/work --rate LAMBDA --duration D --warmup W \
+python loadgen.py --url "http://HOST:PORT/work?cpu_ms=S_MS&io_ms=D_MS" --rate LAMBDA --duration D --warmup W \
     --timeout T --out-dir ../data/raw/RUN_DIR --tag RUN_NAME \
     --service-pid SERVICE_PID --cpu-interval S --seed N
 ```
+
+Under the [service contract](../docs/design/service-spec.md) the URL must include the full query. **Keep the URL in double quotes**: without them the shell treats `&` as "run in background" and cuts off the rest.
 
 | Parameter | Meaning | Required |
 |---|---|---|

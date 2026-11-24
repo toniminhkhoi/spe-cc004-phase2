@@ -6,6 +6,9 @@ or, with --arrivals deterministic, X_i = 1 / rate.
 A request is sent at its scheduled time whether or not earlier requests
 have been answered (open loop).
 
+Before the run, one request is sent to the URL; the run stops unless it
+returns HTTP 2xx (see check_url).
+
 The run has two phases:
     [0, warmup)                 requests flagged phase=warmup
     [warmup, warmup + duration) requests flagged phase=measure
@@ -143,6 +146,25 @@ async def sample_cpu(t0: float, interval: float, pids: list[int], rows: list[dic
         rows.append({"t_s": f"{t:.6f}", "target": "system", "cpu_pct": psutil.cpu_percent(None), "num_threads": "", "rss_bytes": ""})
 
 
+async def check_url(session: aiohttp.ClientSession, url: str) -> dict:
+    """Send one request before the run and stop unless it returns HTTP 2xx.
+
+    Catches a wrong URL, a missing query string (e.g. `&` cut off by an unquoted
+    shell argument) or a service that is not running, before a whole run is wasted.
+    """
+    try:
+        async with session.get(url) as resp:
+            raw = await resp.read()
+            status = resp.status
+    except (aiohttp.ClientError, asyncio.TimeoutError, OSError) as exc:
+        raise SystemExit(f"pre-check failed: cannot reach {url} ({type(exc).__name__}). Is the service running?")
+    body = raw[:200].decode("utf-8", "replace")
+    if not 200 <= status < 300:
+        raise SystemExit(f"pre-check failed: GET {url} returned HTTP {status}: {body}\n"
+                         f"Check the URL and its query string; quote the URL in the shell if it contains '&'.")
+    return {"status": status, "body": body}
+
+
 async def run(args: argparse.Namespace) -> dict:
     if args.rate <= 0 or args.duration <= 0 or args.warmup < 0 or args.timeout <= 0 or args.spin_ms < 0:
         raise SystemExit("rate, duration, timeout must be > 0; warmup, spin-ms must be >= 0")
@@ -174,6 +196,8 @@ async def run(args: argparse.Namespace) -> dict:
     started_at = datetime.now(timezone.utc).isoformat()
 
     async with aiohttp.ClientSession(connector=connector, timeout=client_timeout) as session:
+
+        precheck = await check_url(session, args.url)
 
         async def one(req_id: int, scheduled: float, phase: str) -> None:
             sent = time.perf_counter() - t0
@@ -257,6 +281,7 @@ async def run(args: argparse.Namespace) -> dict:
         "pinned_cpus": pinned,
         "loadgen_fd_limit": fd_limit,
         "service_fd_limits": service_fd_limits,
+        "precheck": precheck,
         "started_at_utc": started_at,
         "send_finished_s": send_finished,
         "drain_finished_s": drain_finished,
