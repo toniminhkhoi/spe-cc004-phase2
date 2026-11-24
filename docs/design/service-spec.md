@@ -1,130 +1,132 @@
-# Đặc tả service và bàn giao giữa các phần
+# Service contract and handoff between parts
 
-Trạng thái: **hợp đồng service theo nội dung nhóm do chủ phần cung cấp**, tham chiếu `origin/mech2` commit `16ef18b` và `origin/mech1` commit `5bb8e4e`. Cơ chế 1/2 dùng Python, cơ chế 3 dùng Java. CPU, I/O, endpoint và JSON được giữ theo thông báo nhóm; giá trị S, D, λ, máy đo và thời lượng thí nghiệm vẫn là đề xuất, chưa coi là thông số nhóm đã duyệt. Không sửa source cơ chế 2 hoặc 3 trong nhánh phần 1.
+**Tiếng Việt:** [service-spec.vi.md](service-spec.vi.md)
 
-File này nằm trên `main` để cả ba cơ chế và bộ tạo tải dùng chung. Xem [Quy trình sửa đặc tả](#quy-trình-sửa-đặc-tả).
+Status: **service contract as provided by the group**, based on `origin/mech2` commit `16ef18b` and `origin/mech1` commit `5bb8e4e`. Mechanisms 1 and 2 use Python, mechanism 3 uses Java. CPU, I/O, endpoint and JSON follow the group announcement. The values of S, D, λ, the measurement machine and run lengths are still proposals, not parameters the group has approved. The Part 1 branch does not change the source of mechanisms 2 or 3.
 
-## Phạm vi và căn cứ đề bài
+This file lives on `main` so all three mechanisms and the load generator use one copy. See [Changing the contract](#changing-the-contract).
 
-PDF `hk261_BKsyspeEvsim.pdf`, mục 2.1 trang 2, yêu cầu sáu mô hình hàng đợi. Mục 5.1 trang 8–9 yêu cầu điều khiển sự kiện, nhân quả và thời gian mô phỏng; mục 6.2 trang 9 yêu cầu kiến trúc, sơ đồ lớp, workload, thí nghiệm, validation/evaluation và manual. Ba service HTTP là thiết kế của nhóm để thu dữ liệu thực nghiệm phục vụ validation; không thay thế bộ mô phỏng.
+## Scope and basis in the assignment
 
-Mục tiêu: so sánh độ trễ, thông lượng và CPU khi cùng loại công việc chạy với ba cơ chế. Ranh giới phép đo HTTP gồm chờ client/OS/socket, hàng đợi thực thi, pha CPU, chờ I/O và gửi phản hồi. Runtime và HTTP overhead khác nhau giữa các ngôn ngữ là yếu tố gây nhiễu cần công bố; cùng API không bảo đảm chỉ có cơ chế khác nhau.
+PDF `hk261_BKsyspeEvsim.pdf`, section 2.1 page 2, requires six queueing models. Section 5.1 pages 8–9 requires event control, causality and simulation time. Section 6.2 page 9 requires architecture, class diagrams, workload, experiments, validation/evaluation and a manual. The three HTTP services are the group's design for collecting measured data for validation. They do not replace the simulator.
 
-## Hợp đồng bắt buộc cho phép so sánh
+Goal: compare latency, throughput and CPU when the same kind of work runs under the three mechanisms. The HTTP measurement boundary covers client/OS/socket waiting, the execution queue, the CPU phase, the I/O wait and sending the response. Runtime and HTTP overhead differ between languages. This is a confounding factor that must be reported: the same API does not guarantee that only the mechanism differs.
 
-| Thuộc tính | Hợp đồng service từ nhóm |
+## Required contract for the comparison
+
+| Property | Service contract from the group |
 |---|---|
-| Endpoint công việc | `GET /work?cpu_ms=<S_ms>&io_ms=<D_ms>` |
-| Kiểm tra hoạt động | `GET /health` trả HTTP 200; JSON có thể khác theo runtime |
-| HTTP | HTTP/1.1, keep-alive, GET không có request body |
-| Đầu vào | Hai số hữu hạn không âm; tên và đơn vị giống nhau |
-| CPU | Lấy mẫu T_ms ~ Exponential(mean=S_ms), busy-wait theo đồng hồ đơn điệu độ phân giải cao |
-| CPU bằng 0 | Không lấy mẫu phân phối mũ |
-| Thứ tự | CPU trước, chờ I/O sau, cuối cùng gửi JSON |
-| I/O | Chờ không chiếm worker CPU, thời gian yêu cầu cố định D_ms |
-| Response mặc định | `200 {"cpu_ms": <elapsed CPU-phase ms>, "io_ms": <requested D_ms>}` |
-| Đầu vào thiếu/sai | HTTP 400 với trường `error`; không so sánh nguyên văn thông báo lỗi |
-| Đường dẫn/phương thức khác | 404 / 405 |
-| Cấu hình bắt buộc | `PORT`, `THREADS` qua môi trường hoặc `.env`; CLI tương đương vẫn hỗ trợ như cơ chế 2. Phần 1 bắt buộc `THREADS=1`, không tự dùng mặc định khi thiếu |
-| Chẩn đoán | `worker` và `cpu_wait_ms` tắt trong phép đo chung; `/work` chỉ có hai trường đã thống nhất |
+| Work endpoint | `GET /work?cpu_ms=<S_ms>&io_ms=<D_ms>` |
+| Health check | `GET /health` returns HTTP 200; the JSON may differ by runtime |
+| HTTP | HTTP/1.1, keep-alive, GET without a request body |
+| Input | Two finite non-negative numbers; same names and units |
+| CPU | Sample T_ms ~ Exponential(mean=S_ms), busy-wait on a high-resolution monotonic clock |
+| CPU equal to 0 | Do not sample the exponential distribution |
+| Order | CPU first, then the I/O wait, then send the JSON |
+| I/O | The wait does not hold a CPU worker; fixed requested duration D_ms |
+| Default response | `200 {"cpu_ms": <elapsed CPU-phase ms>, "io_ms": <requested D_ms>}` |
+| Missing or invalid input | HTTP 400 with an `error` field; the message text is not compared |
+| Other path / method | 404 / 405 |
+| Required configuration | `PORT`, `THREADS` via environment or `.env`; the equivalent CLI options are supported as in mechanism 2. Part 1 requires `THREADS=1` and has no default when it is missing |
+| Diagnostics | `worker` and `cpu_wait_ms` are off in the shared measurements; `/work` returns only the two agreed fields |
 
-`cpu_ms` response là thời gian trôi qua của pha CPU, không phải CPU time thuần hay thời gian đáp ứng HTTP. Phải dùng đơn vị và nghĩa này thống nhất để giữ workload đang có. Mẫu T có thể ngắn hơn/lớn hơn S. I/O chỉ mô phỏng bằng timer, chưa có thao tác DB, đĩa hoặc mạng ngoài thực sự.
+`cpu_ms` in the response is the elapsed time of the CPU phase, not pure CPU time and not the HTTP response time. This unit and meaning must be used consistently to keep the current workload. A sample T can be shorter or longer than S. I/O is only simulated with a timer; there is no real database, disk or external network operation.
 
-`cpu_wait_ms` chưa là trường chung: mechanism 2 đo từ submit vào executor; mechanism 1 không quan sát toàn bộ chờ event loop bằng timestamp đầu handler. Thiếu trường phải được hiểu là chưa đo, không được tự điền 0. Phần 1 từ chối tham số lặp và framing không hợp lệ nghiêm hơn bản cơ chế 2; các request benchmark hợp lệ không bị ảnh hưởng. Kiểm thử tương thích chỉ kiểm tra đường công việc và schema cốt lõi, không chứng minh các HTTP stack tương đương hoàn toàn.
+`cpu_wait_ms` is not a shared field yet: mechanism 2 measures it from submission to the executor, while mechanism 1 cannot observe the whole event-loop wait with a timestamp at the start of the handler. A missing field means "not measured" and must not be filled with 0. Part 1 rejects repeated parameters and invalid framing more strictly than mechanism 2; valid benchmark requests are not affected. The compatibility test only checks the work path and the core schema. It does not prove the HTTP stacks are fully equivalent.
 
-## Cấu hình workload do phần 1 đề xuất
+## Workload proposed by Part 1
 
-| Tham số | Giá trị và lý do |
+| Parameter | Value and reason |
 |---|---|
-| S | 10 ms; tăng khoảng cách với jitter ms từng thấy ở pilot 5 ms |
-| D | 0 ms để tách CPU; 40 ms để có ca chờ I/O lớn hơn S bốn lần |
-| λ phần 1 | 20, 50, 80, 110 request/s; ρ danh định 0.2, 0.5, 0.8, 1.1 |
-| Thời lượng phát triển | Warmup 3 s, đo 15 s, lặp 3; chưa chứng minh hội tụ ở gần bão hòa |
-| Tải đến | Open-loop Poisson, dùng nguyên `loadgen.py`/`sweep.py` của phần 4 |
-| Seed đến | `base_seed + i` theo thứ tự sweep gốc, cùng base_seed/rates/repetitions/shuffle cho ba cơ chế |
-| Seed CPU | Có thể cấu hình nhưng không bảo đảm chuỗi giống giữa runtime; báo cả phân phối thực đo |
-| λ ≥ 1/S | Đo quá tải hữu hạn của phần 1, không có CI trạng thái dừng M/M/1 |
+| S | 10 ms; increases the margin over the millisecond jitter seen in the 5 ms pilot |
+| D | 0 ms to isolate CPU; 40 ms for a case where the I/O wait is four times S |
+| λ for Part 1 | 20, 50, 80, 110 requests/s; nominal ρ 0.2, 0.5, 0.8, 1.1 |
+| Development run length | Warm-up 3 s, measure 15 s, 3 repetitions; convergence near saturation is not yet shown |
+| Arrivals | Open-loop Poisson, using `loadgen.py`/`sweep.py` from Part 4 unchanged |
+| Arrival seed | `base_seed + i` in the original sweep order; same base_seed/rates/repetitions/shuffle for all three mechanisms |
+| CPU seed | Configurable, but the sequence is not guaranteed to match across runtimes; report the measured distribution |
+| λ ≥ 1/S | Finite overload runs for Part 1; no steady-state M/M/1 confidence interval |
 
-Khi chốt máy có c lõi phục vụ CPU, đề nghị nhóm dùng cùng tập λ tuyệt đối bao phủ cả vùng gần 1/S và c/S để tránh chỉ làm bão hòa cơ chế 1. Không tự dùng tập λ riêng ở từng cơ chế rồi so trực tiếp các điểm khác tải. Chọn c theo số lõi vật lý cấp chung và workload, không theo số virtual thread được tạo. Phần 1 vẫn một worker dù được cấp nhiều lõi. Mọi lần chạy phải ghi affinity, topology, runtime, trạng thái GIL/carrier nếu áp dụng và nguồn cấu hình.
+Once a machine with c cores for CPU work is chosen, the group should use one set of absolute λ values that covers both the region near 1/S and near c/S, so that not only mechanism 1 saturates. Do not use a separate λ set per mechanism and then compare points at different loads directly. Choose c from the shared number of physical cores and the workload, not from the number of virtual threads created. Part 1 keeps one worker even when given several cores. Every run must record affinity, topology, runtime, GIL/carrier state where relevant, and the source of the configuration.
 
-## Số luồng CPU c và dãy λ chung
+## CPU thread count c and shared λ levels
 
-c lấy theo code hiện có của từng cơ chế:
+c is taken from the current code of each mechanism:
 
-| Cơ chế | c | Nguồn |
+| Mechanism | c | Source |
 |---|---|---|
-| 1 Single thread | 1 | `THREADS=1` bắt buộc trong code phần 1 (`origin/mech1`) |
-| 2 Kernel thread | 4 | `THREADS=4` trong `services/mech2-kernel/.env.example` và lần kiểm tra mẫu C = 4 (`origin/mech2`) |
-| 3 Virtual thread | 4 carrier thread (đề xuất) | Chưa có code. Đề xuất bằng cơ chế 2 để hai cơ chế nhiều luồng có cùng ngân sách lõi |
+| 1 Single thread | 1 | `THREADS=1` required in the Part 1 code (`origin/mech1`) |
+| 2 Kernel threads | 4 | `THREADS=4` in `services/mech2-kernel/.env.example` and the sample check with C = 4 (`origin/mech2`) |
+| 3 Virtual threads | 4 carrier threads (proposed) | No code yet. Proposed equal to mechanism 2 so both multi-threaded mechanisms have the same core budget |
 
-Với S = 10 ms, điểm bão hòa danh định là 1/S = 100 req/s cho cơ chế 1 và c/S = 400 req/s cho cơ chế 2 và 3.
+With S = 10 ms, the nominal saturation point is 1/S = 100 req/s for mechanism 1 and c/S = 400 req/s for mechanisms 2 and 3.
 
-Dãy λ chung (đề xuất): lấy cùng các mức ρ phần 1 đã dùng (0.2, 0.5, 0.8, 1.1) cho cả hai mức năng lực, rồi gộp lại:
+Shared λ levels (proposed): apply the ρ levels already used by Part 1 (0.2, 0.5, 0.8, 1.1) to both capacities, then merge:
 
-| Năng lực | λ (req/s) |
+| Capacity | λ (req/s) |
 |---|---|
 | 1/S = 100 | 20, 50, 80, 110 |
 | c/S = 400 | 80, 200, 320, 440 |
-| **Dãy chung** | **20, 50, 80, 110, 200, 320, 440** |
+| **Shared levels** | **20, 50, 80, 110, 200, 320, 440** |
 
-Cả ba cơ chế chạy đủ dãy này với cùng `base_seed`, `repetitions`, `shuffle`. Ở λ ≥ 200, cơ chế 1 quá tải nặng (ρ từ 2 đến 4.4): kết quả chỉ mô tả lần chạy hữu hạn, sẽ có nhiều timeout. Cần đặt `--timeout` và `ulimit -n` đủ lớn (xem `loadgen/MEASURING.vi.md`).
+All three mechanisms run the full set with the same `base_seed`, `repetitions` and `shuffle`. At λ ≥ 200, mechanism 1 is heavily overloaded (ρ from 2 to 4.4): the results only describe finite runs and there will be many timeouts. Set `--timeout` and `ulimit -n` high enough (see `loadgen/MEASURING.md`).
 
-Nếu nhóm đổi c, S hoặc các mức ρ thì tính lại bảng này.
+If the group changes c, S or the ρ levels, recompute this table.
 
-## Ánh xạ cho phần 5 mô phỏng
+## Mapping for Part 5 (simulation)
 
-- Arrivals: lịch Poisson dự kiến và lịch gửi thực có thể khác nhau; kiểm tra jitter trước khi giả định arrivals Poisson đến server.
-- CPU: một server không ngắt giữa request ở phần 1; c worker ở phần 2 nhưng thông lượng còn bị giới hạn bởi lõi và scheduling. Chưa mặc định worker count bằng effective capacity.
-- I/O cố định là delay station xác định, có thể mô tả M/D/∞ nếu đầu vào đáp ứng giả thiết M; không phải M/M/∞. Một hệ ghép có arrivals nội bộ chưa chắc Poisson, nên tên Kendall ở từng trạm chỉ là giả thiết cần kiểm tra.
-- Phần 1: CPU chặn event loop, nên callback trả response sau I/O cũng có thể đợi CPU của request khác. Mô hình chỉ cộng `R_CPU + D` có thể bỏ sót độ trễ này.
-- TCP backlog là hàng kết nối chờ accept, không phải sức chứa K của hàng công việc. Cả ba service hiện chưa có giới hạn K job theo hợp đồng; các mô hình hữu hạn trong đề cần test riêng với admission/drop được định nghĩa rõ.
-- Các mô hình sáu hàng đợi chuẩn được verification độc lập. Không ép service thực thành đủ sáu mô hình chỉ vì đề yêu cầu hiện thực chúng trong simulator.
-- DES dùng timestamp/virtual time do dispatcher quản lý; không chèn busy-wait hoặc `asyncio.sleep` thực để tiến thời gian mô phỏng.
+- Arrivals: the planned Poisson schedule and the actual send times can differ; check jitter before assuming Poisson arrivals at the server.
+- CPU: one non-preemptive server per request in Part 1; c workers in Part 2, but throughput is also limited by cores and scheduling. Do not assume the worker count equals the effective capacity.
+- The fixed I/O wait is a deterministic delay station, which can be described as M/D/∞ if its input meets the M assumption; it is not M/M/∞. In a composed system the internal arrivals are not necessarily Poisson, so the Kendall name of each station is an assumption to check.
+- Part 1: CPU work blocks the event loop, so the callback that sends the response after I/O can also wait for another request's CPU work. A model that only adds `R_CPU + D` can miss this delay.
+- The TCP backlog is the queue of connections waiting to be accepted, not the capacity K of the job queue. None of the three services has a job limit K in the contract; the finite models in the assignment need separate tests with clearly defined admission/drop.
+- The six standard queueing models are verified independently. Do not force the real services into all six models just because the assignment requires them in the simulator.
+- The DES uses timestamps/virtual time managed by the dispatcher; do not insert busy-waits or real `asyncio.sleep` calls to advance simulation time.
 
-## Bàn giao theo vai trò
+## Handoff by role
 
-| Phần | Nhận từ phần 1 | Cần trả lại hoặc thống nhất |
+| Part | Receives from Part 1 | Must return or agree on |
 |---|---|---|
-| 2 Kernel thread | API, workload, metadata và quy tắc đo | Xác nhận clock, GIL-off, c và cùng cấu hình client; thay ví dụ `node loadgen.js` cũ bằng công cụ phần 4 khi tích hợp |
-| 3 Virtual thread | Cùng endpoint, phân phối CPU/I/O và schema mặc định | Kiểm tra virtual thread thật và ngân sách carrier/lõi; không coi số virtual thread là số server CPU |
-| 4 Tạo tải | Config sweep nguyên schema, PID, URL đủ query, worker tùy chọn | Chốt lịch đến, seed, keep-alive, timer, lag/CV và cách tính X; không gửi `/work` thiếu tham số |
-| 5 Mô phỏng | Calibration CPU, D yêu cầu, per-request R và thông tin health/timer | Mô hình causal phản ánh event loop; mapping thời gian và đơn vị; dùng clock ảo |
-| 6 Verification | Các giả thiết baseline CPU-only và phạm vi test service | Verification đủ sáu mô hình bằng công thức/trace; unit test HTTP không thay việc này |
-| 7 Validation và phân tích | CSV gốc, metadata, summary, CI theo lần chạy, flags chất lượng | Kiểm tra hội tụ, điều kiện so sánh, timeouts, sai lệch mô phỏng và plots ba cơ chế |
-| Ghép báo cáo | Phần 1 có sơ đồ, workload, kết quả và user manual | Ghép với Phase 1, class diagrams simulator, validation và tài liệu nhóm; không trình pilot như kết quả cuối |
+| 2 Kernel threads | API, workload, metadata and measurement rules | Confirm the clock, GIL off, c and the same client settings; replace the old `node loadgen.js` example with the Part 4 tools when integrating |
+| 3 Virtual threads | Same endpoint, CPU/I/O distributions and default schema | Check that virtual threads are really used and the carrier/core budget; do not treat the number of virtual threads as the number of CPU servers |
+| 4 Load generation | Sweep config in the existing schema, PID, URL with the full query, optional worker | Agree on the arrival schedule, seed, keep-alive, timer, lag/CV and how X is computed; never send `/work` without its parameters |
+| 5 Simulation | CPU calibration, requested D, per-request R and health/timer information | A causal model that reflects the event loop; time and unit mapping; virtual clock |
+| 6 Verification | CPU-only baseline assumptions and the scope of the service tests | Verify all six models against formulas/traces; HTTP unit tests do not replace this |
+| 7 Validation and analysis | Raw CSV, metadata, summary, per-run CI, quality flags | Check convergence, comparison conditions, timeouts, simulation error and the three-mechanism plots |
+| Report assembly | Part 1 diagrams, workload, results and user manual | Combine with Phase 1, simulator class diagrams, validation and group documents; do not present pilot data as final results |
 
-## Đầu ra và kiểm tra chất lượng
+## Outputs and quality checks
 
-CSV request/CPU và `_meta.json` giữ nguyên schema bộ đo phần 4. Mỗi gói phần 1 thêm `plan.json`, sweep JSON, calibration, bằng chứng một worker, hashes source, raw manifest, bảng từng lần, CI và cờ chất lượng. Mọi giá trị lý thuyết ghi riêng, không điền thay số đo. Lỗi và lần chạy không đạt giữ lại trong bảng, không âm thầm bỏ.
+Request/CPU CSVs and `_meta.json` keep the Part 4 schema unchanged. Each Part 1 package adds `plan.json`, the sweep JSON, calibration, evidence of a single worker, source hashes, a raw manifest, a per-run table, CIs and quality flags. Theoretical values are recorded separately and never replace measurements. Errors and failed runs stay in the tables and are not silently dropped.
 
-Ngưỡng sàng lọc pilot hiện chọn lag p99 ≤ 0.1S và |CV_sent − CV_scheduled| ≤ 0.1, phải ghi là lựa chọn kỹ thuật, không phải kiểm định thống kê có sẵn trong đề. Ngay cả khi qua ngưỡng, vẫn cần kiểm tra actual offered rate, warmup, cỡ mẫu đuôi và các điều kiện validation khác. Các CI ở ca quá tải chỉ mô tả các lần chạy hữu hạn cùng thời lượng, không ước lượng kỳ vọng dừng.
+The current pilot screening thresholds are lag p99 ≤ 0.1·S and |CV_sent − CV_scheduled| ≤ 0.1. They must be reported as engineering choices, not as a statistical test given by the assignment. Even when a run passes, the actual offered rate, warm-up, tail sample size and other validation conditions still need checking. CIs for overload cases only describe finite runs of the same length; they do not estimate a steady-state expectation.
 
-## Máy đo chung
+## Shared measurement machine
 
-Máy thử của phần 1 chỉ báo hai lõi vật lý trong topology WSL. Nếu dành một lõi cho loadgen thì service chỉ còn một lõi, chưa phù hợp để chứng minh CPU parallelism với c>1. Phép so sánh cuối cần máy có ít nhất c+1 lõi vật lý.
+The Part 1 test machine reports only two physical cores in its WSL topology. With one core reserved for the load generator, the service has one core left, which cannot demonstrate CPU parallelism with c > 1. The final comparison needs a machine with at least c + 1 physical cores.
 
-Đề xuất đo **cả ba cơ chế trên cùng một máy**:
+Proposal: measure **all three mechanisms on the same machine**:
 
-| Mục | Giá trị |
+| Item | Value |
 |---|---|
-| CPU | AMD Ryzen 5 5600X, 6 lõi vật lý / 12 luồng (`lscpu`) |
-| Hệ điều hành | WSL2 Ubuntu 24.04 trên Windows 11 |
-| Bộ tạo tải | Đã chạy thử trên máy này: λ = 100, lag p99 0.11 ms, CV gửi thật = CV lịch = 0.96 |
+| CPU | AMD Ryzen 5 5600X, 6 physical cores / 12 threads (`lscpu`) |
+| OS | WSL2 Ubuntu 24.04 on Windows 11 |
+| Load generator | Tested on this machine: λ = 100, lag p99 0.11 ms, sent CV = scheduled CV = 0.96 |
 
-Trong WSL trên máy này, CPU logic 2k và 2k+1 là cùng lõi vật lý k (`lscpu -e=CPU,CORE`). Chia lõi:
+In WSL on this machine, logical CPUs 2k and 2k+1 are the same physical core k (`lscpu -e=CPU,CORE`). Core split:
 
-| Dùng cho | CPU logic | Lõi vật lý |
+| Used for | Logical CPUs | Physical cores |
 |---|---|---|
-| Service (mọi cơ chế) | `taskset -c 0,2,4,6` | 0, 1, 2, 3 (4 lõi = c) |
-| Để trống | 1, 3, 5, 7 | anh em SMT của lõi service, để luồng khác không chen vào lõi đó |
-| Bộ tạo tải | `--pin-cpus 8,9,10,11` | 4, 5 |
+| Service (every mechanism) | `taskset -c 0,2,4,6` | 0, 1, 2, 3 (4 cores = c) |
+| Left idle | 1, 3, 5, 7 | SMT siblings of the service cores, so no other thread shares those cores |
+| Load generator | `--pin-cpus 8,9,10,11` | 4, 5 |
 
-Service bị giới hạn đúng 4 CPU nên năng lực tối đa là 4 lõi, khớp c = 4. Cơ chế 1 vẫn một worker dù được cấp 4 lõi.
+The service is limited to exactly 4 CPUs, so its maximum capacity is 4 cores, matching c = 4. Mechanism 1 still has one worker even with 4 cores.
 
-Trước mỗi đợt đo, kiểm tra lại `lscpu -e=CPU,CORE` và ghi vào metadata; nếu cách đánh số khác thì đổi bảng trên.
+Before each measurement session, check `lscpu -e=CPU,CORE` again and record it in the metadata; if the numbering differs, update the table above.
 
-## Quy trình sửa đặc tả
+## Changing the contract
 
-- File chính thức là `docs/design/service-spec.md` trên `main`. Các nhánh cơ chế đọc từ đây, không giữ bản riêng.
-- Muốn sửa: tạo nhánh, sửa, mở PR vào `main`, báo cả nhóm. Sửa một mục thường kéo theo cả ba service, bộ tạo tải và mô hình phần 5.
-- Số liệu pilot của từng phần để trong `data/processed/` của nhánh phần đó, không trộn vào PR sửa đặc tả.
+- The official files are `docs/design/service-spec.md` (English) and `service-spec.vi.md` (Vietnamese) on `main`. A change to one must be made in the other too. Mechanism branches read from here and do not keep their own copy.
+- To change it: create a branch, edit, open a PR into `main`, and tell the whole group. Changing one item usually affects all three services, the load generator and the Part 5 model.
+- Pilot data of each part stays in `data/processed/` on that part's branch and is not mixed into a PR that changes the contract.

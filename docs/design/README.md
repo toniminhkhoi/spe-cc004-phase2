@@ -4,7 +4,7 @@
 
 Records the design decisions agreed in meetings. Each item records its reason or source.
 
-**Shared service contract:** [service-spec.md](service-spec.md) (endpoint, CPU/I/O, JSON, c, λ levels, measurement machine; written in Vietnamese).
+**Shared service contract:** [service-spec.md](service-spec.md) (endpoint, CPU/I/O, JSON, c, λ levels, measurement machine).
 
 | Step | Content | File | Status |
 |---|---|---|---|
