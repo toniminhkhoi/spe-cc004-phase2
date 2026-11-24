@@ -89,7 +89,7 @@ python summarize.py ../data/raw/<mech>/<ratio> --csv ../data/processed/<mech>_<r
 ```
 
 A run is usable only if:
-- `gap_sent_cv` is close to `gap_sched_cv`, and `lag_p99` is small compared with the service time;
+- `gap_sent_cv` is close to `gap_sched_cv`, and `lag_p99` is within the limit for its load: compared with S below saturation, with the mean response time in overload (thresholds in [service-spec.md, Outputs and quality checks](../docs/design/service-spec.md#outputs-and-quality-checks));
 - `cpu_loadgen` stays below one full core per pinned core, and the generator did not run on service cores;
 - `failed` is 0 below saturation (failures above saturation are expected and are a result, not a bug).
 

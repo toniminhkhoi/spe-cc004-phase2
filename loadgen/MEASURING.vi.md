@@ -89,7 +89,7 @@ python summarize.py ../data/raw/<mech>/<ratio> --csv ../data/processed/<mech>_<r
 ```
 
 Một lần chạy chỉ dùng được khi:
-- `gap_sent_cv` gần `gap_sched_cv`, và `lag_p99` nhỏ so với thời gian phục vụ;
+- `gap_sent_cv` gần `gap_sched_cv`, và `lag_p99` nằm trong ngưỡng theo mức tải: so với S khi chưa bão hòa, so với thời gian phản hồi trung bình khi quá tải (ngưỡng ở [service-spec.vi.md, Đầu ra và kiểm tra chất lượng](../docs/design/service-spec.vi.md#đầu-ra-và-kiểm-tra-chất-lượng));
 - `cpu_loadgen` không vượt quá số lõi đã gắn, và bộ tạo tải không chạy trên lõi của service;
 - `failed` = 0 khi chưa bão hòa (khi đã bão hòa thì có lỗi là bình thường, đó là kết quả chứ không phải bug).
 
