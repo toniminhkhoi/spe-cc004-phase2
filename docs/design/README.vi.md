@@ -4,6 +4,8 @@
 
 Ghi lại các quyết định thiết kế đã chốt trong buổi họp. Mỗi mục ghi lý do hoặc nguồn.
 
+**Đặc tả service chung:** [service-spec.vi.md](service-spec.vi.md) (endpoint, CPU/I/O, JSON, c, dãy λ, máy đo).
+
 | Bước | Nội dung | File | Trạng thái |
 |---|---|---|---|
 | 1 | Goals & boundaries | | chưa chốt |
