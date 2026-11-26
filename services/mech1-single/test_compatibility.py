@@ -17,7 +17,7 @@ class MechanismCompatibility(unittest.IsolatedAsyncioTestCase):
     @classmethod
     def setUpClass(cls):
         root = Path(__file__).resolve().parents[2]
-        source = subprocess.check_output(['git', 'show', 'origin/mech2:services/mech2-kernel/server.py'], cwd=root)
+        source = subprocess.check_output(['git', 'show', 'origin/cpu-time-busy-wait:services/mech2-kernel/server.py'], cwd=root)
         cls.directory = tempfile.TemporaryDirectory()
         path = Path(cls.directory.name) / 'reference.py'
         path.write_bytes(source)

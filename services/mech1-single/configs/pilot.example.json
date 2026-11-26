@@ -1,7 +1,7 @@
 {
   "status": "service contract supplied by group; numeric experiment settings remain proposed",
-  "rationale": "Keep mechanism 2 exponential wall-clock CPU and deterministic I/O; 10 ms increases separation from timer jitter. Include an explicitly transient overload case.",
-  "name": "mech1-contract-v1",
+  "rationale": "Thread CPU time controls service demand; wall time still measures elapsed CPU phase. Numeric experiment values remain proposals.",
+  "name": "mech1-thread-cpu-v1",
   "port": 8081,
   "host": "127.0.0.1",
   "backlog": 511,
@@ -44,6 +44,6 @@
     "duration": 10,
     "concurrency": 8
   },
-  "out_dir": "data/raw/mech1-contract-v1",
+  "out_dir": "data/raw/mech1-thread-cpu-v1",
   "threads": 1
 }

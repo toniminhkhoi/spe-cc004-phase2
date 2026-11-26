@@ -20,3 +20,5 @@ Pilot mới của phần 1 chọn S=10 ms để giảm tác động tương đ�
 Máy thử chỉ báo hai lõi vật lý trong topology WSL. Nếu dành một lõi cho loadgen thì service chỉ còn một lõi, chưa phù hợp để chứng minh CPU parallelism với c>1. Phép so sánh cuối nên dùng máy có ít nhất c+1 lõi vật lý, hoặc loadgen trên máy riêng với điều kiện mạng chung cho mọi cơ chế.
 
 Phần 1 đã bổ sung PORT/THREADS bắt buộc; THREADS=1 để giữ single thread. worker và cpu_wait_ms tắt trong cấu hình benchmark. Với Java, cần ghi rõ THREADS điều khiển tài nguyên thực thi nào, tránh đồng nhất virtual-thread count với năng lực CPU.
+
+Cập nhật 26/11/2026: nhóm đã chốt CPU busy-wait dừng theo CPU time của luồng; phần 1 dùng thread_time, còn cpu_ms response vẫn đo elapsed CPU-phase bằng perf_counter. Xem đặc tả song ngữ hiện tại; không dùng số đo clock cũ để validation clock mới.

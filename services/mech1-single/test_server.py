@@ -66,6 +66,21 @@ class Behavior(unittest.IsolatedAsyncioTestCase):
         self.assertGreaterEqual(body['cpu_ms'], 1.5)
         self.assertEqual(set(body), {'cpu_ms','io_ms'})
 
+    async def test_cpu_budget_ignores_wall_clock_pause(self):
+        cpu_clock = [0.0, .004, .004, .010, .010]
+        async def sleep(delay):
+            self.assertEqual(delay, 0)
+        with patch.object(server.RNG, 'expovariate', return_value=10), \
+                patch.object(server.time, 'thread_time', side_effect=cpu_clock) as cpu_timer, \
+                patch.object(server.time, 'perf_counter', side_effect=[0.0, .016]), \
+                patch.object(server.asyncio, 'sleep', side_effect=sleep), \
+                patch.dict(server.CPU_WORK_STATS, {key: 0 for key in server.CPU_WORK_STATS}):
+            code, body = await server.route('GET', '/work?cpu_ms=10&io_ms=0', self.cfg)
+            self.assertEqual(server.CPU_WORK_STATS['cpu_ms_sum'], 10)
+            self.assertEqual(cpu_timer.call_count, 5)
+        self.assertEqual(code, 200)
+        self.assertEqual(body, {'cpu_ms': 16, 'io_ms': 0})
+
     async def test_io_yields_and_cpu_serializes(self):
         async def invoke():
             return await server.route('GET', '/work?cpu_ms=10&io_ms=200', self.cfg)

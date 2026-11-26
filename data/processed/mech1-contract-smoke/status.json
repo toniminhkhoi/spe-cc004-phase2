@@ -1,0 +1,6 @@
+{
+  "state": "historical_smoke",
+  "cpu_work_clock": "perf_counter",
+  "current_cpu_clock_evidence": false,
+  "cpu_clock_note": "Historical wall-clock busy-wait; cannot validate the new thread-CPU-time workload."
+}

@@ -23,7 +23,7 @@ def cpu_ids(text):
     return values
 
 
-def validate(cfg):
+def validate(cfg, available_cpus=None):
     required = ['name', 'port', 'threads', 'host', 'backlog', 'extra_fields', 'service_seed',
                 'service_cpus', 'pin_cpus', 'cpu_ms', 'io_values_ms', 'rates',
                 'repetitions', 'duration', 'warmup', 'timeout', 'pause', 'base_seed',
@@ -32,39 +32,78 @@ def validate(cfg):
     missing = [key for key in required if key not in cfg]
     if missing:
         raise ValueError(f'Missing config fields: {missing}')
+    def number(value, name, minimum=0, strict=False):
+        if (isinstance(value, bool) or not isinstance(value, (int, float)) or
+                not math.isfinite(value) or value < minimum or (strict and value == minimum)):
+            raise ValueError(f'{name} must be a finite number {">" if strict else ">="} {minimum}')
+    def integer(value, name, minimum=None):
+        if type(value) is not int or (minimum is not None and value < minimum):
+            raise ValueError(f'{name} must be an integer' + (f' >= {minimum}' if minimum is not None else ''))
     for key in ['cpu_ms', 'duration', 'timeout', 'cpu_interval']:
-        if not math.isfinite(cfg[key]) or cfg[key] <= 0:
-            raise ValueError(f'{key} must be finite and positive')
+        number(cfg[key], key, strict=True)
     for key in ['warmup', 'pause', 'spin_ms']:
-        if not math.isfinite(cfg[key]) or cfg[key] < 0:
-            raise ValueError(f'{key} must be finite and nonnegative')
-    if not cfg['rates'] or any(not math.isfinite(x) or x <= 0 for x in cfg['rates']):
-        raise ValueError('rates must be finite and positive')
-    if not cfg['io_values_ms'] or any(not math.isfinite(x) or x < 0 for x in cfg['io_values_ms']):
-        raise ValueError('I/O values must be finite and nonnegative')
-    if len(set(cfg['io_values_ms'])) != len(cfg['io_values_ms']) or len(set(cfg['rates'])) != len(cfg['rates']):
-        raise ValueError('Duplicate rates or I/O values would overwrite run names')
-    if cfg['repetitions'] < 2 or int(cfg['repetitions']) != cfg['repetitions']:
-        raise ValueError('At least two integer replications are required for a CI')
-    if not 1 <= cfg['port'] <= 65535 or cfg['backlog'] < 1:
-        raise ValueError('Invalid port or backlog')
-    if cfg['threads'] != 1:
-        raise ValueError('Mechanism 1 requires threads=1')
+        number(cfg[key], key)
+    for key, minimum in [('port', 1), ('backlog', 1), ('threads', 1), ('repetitions', 2)]:
+        integer(cfg[key], key, minimum)
+    for key in ['service_seed', 'base_seed']:
+        integer(cfg[key], key)
+    if cfg['port'] > 65535 or cfg['threads'] != 1:
+        raise ValueError('Port must be 1..65535 and mechanism 1 requires threads=1')
+    for key in ['extra_fields', 'shuffle', 'save_body']:
+        if type(cfg[key]) is not bool:
+            raise ValueError(f'{key} must be a JSON boolean')
     if cfg['extra_fields']:
         raise ValueError('The group measurement contract requires extra_fields=false')
+    for key in ['rates', 'io_values_ms']:
+        values = cfg[key]
+        if not isinstance(values, list) or not values:
+            raise ValueError(f'{key} must be a nonempty array')
+        for value in values:
+            number(value, key, strict=(key == 'rates'))
+        if len(set(values)) != len(values):
+            raise ValueError(f'Duplicate {key} would overwrite run names')
+    for key in ['host', 'out_dir', 'name']:
+        if not isinstance(cfg[key], str) or not cfg[key].strip():
+            raise ValueError(f'{key} must be a nonempty string')
+    if not all(char.isalnum() or char in '-_' for char in cfg['name']):
+        raise ValueError('name may contain only letters, digits, dash and underscore')
     service, client = cpu_ids(cfg['service_cpus']), cpu_ids(cfg['pin_cpus'])
     if service & client:
         raise ValueError('Service and client CPU masks must not overlap')
-    available = os.sched_getaffinity(0)
+    available = os.sched_getaffinity(0) if available_cpus is None else set(available_cpus)
     if not (service | client) <= available:
         raise ValueError(f'CPU masks must be subsets of {sorted(available)}')
     if cfg['arrivals'] not in ['poisson', 'deterministic']:
         raise ValueError('Unsupported arrivals')
+    integer(cfg['calibration']['samples'], 'calibration.samples', 2)
+    integer(cfg['calibration']['io_samples'], 'calibration.io_samples', 1)
+    integer(cfg['check']['concurrency'], 'check.concurrency', 1)
+    number(cfg['check']['duration'], 'check.duration', strict=True)
+    for key in ['max_lag_p99_fraction_of_cpu_mean', 'max_gap_cv_difference']:
+        number(cfg['quality'][key], f'quality.{key}')
+
+
+def diagnostic_commands(source, cfg, processed):
+    pin = ['taskset', '-c', cfg['pin_cpus'], sys.executable]
+    connection = ['--port', str(cfg['port']), '--host', cfg['host']]
+    return {
+        'calibration': pin + [str(source / 'calibrate.py')] + connection + [
+            '--cpu-ms', str(cfg['cpu_ms']), '--io-ms', str(max(cfg['io_values_ms'])),
+            '--samples', str(cfg['calibration']['samples']),
+            '--io-samples', str(cfg['calibration']['io_samples']),
+            '--out', str(processed / 'calibration.json')],
+        'mechanism': pin + [str(source / 'check_mechanism.py')] + connection + [
+            '--cpu_ms', str(cfg['cpu_ms']), '--duration', str(cfg['check']['duration']),
+            '--concurrency', str(cfg['check']['concurrency']),
+            '--out', str(processed / 'mechanism.json')]
+    }
 
 
 def run_logged(command, path, cwd=None):
     with path.open('w', encoding='utf-8') as log:
-        subprocess.run(command, cwd=cwd, stdout=log, stderr=subprocess.STDOUT, check=True)
+        result = subprocess.run(command, cwd=cwd, stdout=log, stderr=subprocess.STDOUT)
+    if result.returncode:
+        raise RuntimeError(f'Command exited {result.returncode}; inspect {path}')
 
 
 @contextmanager
@@ -81,13 +120,16 @@ def service_process(source, cfg, log_path):
     with log_path.open('w', encoding='utf-8') as log:
         proc = subprocess.Popen(args, stdout=log, stderr=log, env=env)
         try:
-            for _ in range(100):
+            deadline = time.monotonic() + 10
+            while time.monotonic() < deadline:
                 if proc.poll() is not None:
                     raise RuntimeError(f'Service stopped; inspect {log_path}')
                 try:
-                    health = get_json(cfg['host'], cfg['port'], '/health')
+                    health = get_json(cfg['host'], cfg['port'], '/health', timeout=.25)
                     if health['pid'] != proc.pid or health['mechanism'] != 'mech1_python':
                         raise RuntimeError('Unexpected service on target port')
+                    if health.get('cpu_clock') != 'thread_time' or health['threads'] != 1:
+                        raise RuntimeError('Unexpected CPU clock or worker configuration')
                     break
                 except OSError:
                     time.sleep(0.05)
@@ -123,7 +165,8 @@ def main():
         parser.error('Output must stay in data/raw and data/processed')
     if args.dry_run:
         print(json.dumps({'config': cfg, 'raw': str(raw), 'processed': str(processed),
-                          'total_runs': len(cfg['io_values_ms']) * len(cfg['rates']) * cfg['repetitions']}, indent=2))
+                          'total_runs': len(cfg['io_values_ms']) * len(cfg['rates']) * cfg['repetitions'],
+                          'diagnostic_commands': diagnostic_commands(Path(__file__).parent, cfg, processed)}, indent=2))
         return
     if raw.exists() or processed.exists():
         parser.error('Output exists; choose a new name/out_dir to preserve previous evidence')
@@ -137,7 +180,7 @@ def main():
         with tempfile.TemporaryDirectory(prefix='spe-mech1-') as temporary:
             work = Path(temporary)
             source = work / 'service'
-            shutil.copytree(Path(__file__).parent, source, ignore=shutil.ignore_patterns('__pycache__'))
+            shutil.copytree(Path(__file__).parent, source, ignore=shutil.ignore_patterns('__pycache__', '.env', '.env.*'))
             shutil.copytree(source, raw / 'source')
             tools_dir = work / 'loadgen'
             tools_dir.mkdir()
@@ -163,17 +206,11 @@ def main():
             (processed / 'provenance.json').write_text(json.dumps(provenance, indent=2) + '\n', encoding='utf-8')
             print('Calibration and single-thread diagnostics', flush=True)
             with service_process(source / 'server.py', cfg, raw / 'diagnostic-service.log'):
-                pin = ['taskset', '-c', cfg['pin_cpus'], sys.executable]
-                run_logged(pin + [str(source / 'calibrate.py'), '--port', str(cfg['port']), '--threads', str(cfg['threads']), '--host', cfg['host'],
-                                 '--cpu-ms', str(cfg['cpu_ms']), '--io-ms', str(max(cfg['io_values_ms'])),
-                                 '--samples', str(cfg['calibration']['samples']),
-                                 '--io-samples', str(cfg['calibration']['io_samples']),
-                                 '--out', str(processed / 'calibration.json')], raw / 'calibration.log')
-                run_logged(pin + [str(source / 'check_mechanism.py'), '--port', str(cfg['port']), '--threads', str(cfg['threads']), '--host', cfg['host'],
-                                 '--cpu_ms', str(cfg['cpu_ms']), '--duration', str(cfg['check']['duration']),
-                                 '--concurrency', str(cfg['check']['concurrency']),
-                                 '--out', str(processed / 'mechanism.json')], raw / 'mechanism.log')
-            run_logged([sys.executable, str(tools_dir / 'check_timer.py'), '--sleep-ms', '1', '10', '40',
+                for name, command in diagnostic_commands(source, cfg, processed).items():
+                    run_logged(command, raw / f'{name}.log')
+            timer_ms = sorted({1.0, cfg['cpu_ms'], *[value for value in cfg['io_values_ms'] if value > 0]})
+            run_logged([sys.executable, str(tools_dir / 'check_timer.py'), '--sleep-ms',
+                        *[str(value) for value in timer_ms],
                         '--samples', str(cfg['calibration']['io_samples'])], raw / 'timer.log')
             for io_ms in cfg['io_values_ms']:
                 label = f"io{io_ms:g}"

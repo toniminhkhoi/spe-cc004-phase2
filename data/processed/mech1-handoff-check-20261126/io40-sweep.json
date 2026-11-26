@@ -1,0 +1,24 @@
+{
+  "rates": [
+    10,
+    20
+  ],
+  "repetitions": 2,
+  "duration": 2,
+  "warmup": 0.2,
+  "timeout": 5,
+  "pause": 0.1,
+  "base_seed": 26100,
+  "shuffle": true,
+  "arrivals": "poisson",
+  "cpu_interval": 0.5,
+  "pin_cpus": "2",
+  "spin_ms": 0,
+  "save_body": true,
+  "name": "mech1-handoff-check-20261126_io40",
+  "url": "http://127.0.0.1:46417/work?cpu_ms=10&io_ms=40",
+  "out_dir": "/mnt/d/\u0111\u00e1nh gi\u00e1 hi\u1ec7u n\u0103ng h\u1ec7 th\u1ed1ng/data/raw/mech1-handoff-check-20261126/io40",
+  "service_pid": [
+    434
+  ]
+}

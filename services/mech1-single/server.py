@@ -140,6 +140,8 @@ def parse_args():
 MECHANISM = "mech1_python"
 RNG = random.Random()
 REQUESTS_PER_THREAD = {}
+CPU_WORK_STATS = {'count': 0, 'target_ms_sum': 0.0, 'target_ms_sq_sum': 0.0,
+                  'cpu_ms_sum': 0.0, 'cpu_ms_sq_sum': 0.0}
 
 async def handle_work(query, cfg):
     try:
@@ -149,10 +151,17 @@ async def handle_work(query, cfg):
         return 400, {"error": str(exc)}
     start = time.perf_counter()
     sampled_ms = RNG.expovariate(1.0 / mean_ms) if mean_ms > 0 else 0.0
-    deadline = start + sampled_ms / 1000.0
-    while time.perf_counter() < deadline:
+    cpu_start = time.thread_time()
+    cpu_deadline = cpu_start + sampled_ms / 1000.0
+    while time.thread_time() < cpu_deadline:
         pass
+    consumed_ms = (time.thread_time() - cpu_start) * 1000.0
     measured_ms = (time.perf_counter() - start) * 1000.0
+    CPU_WORK_STATS['count'] += 1
+    CPU_WORK_STATS['target_ms_sum'] += sampled_ms
+    CPU_WORK_STATS['target_ms_sq_sum'] += sampled_ms * sampled_ms
+    CPU_WORK_STATS['cpu_ms_sum'] += consumed_ms
+    CPU_WORK_STATS['cpu_ms_sq_sum'] += consumed_ms * consumed_ms
     worker = threading.get_native_id()
     REQUESTS_PER_THREAD[worker] = REQUESTS_PER_THREAD.get(worker, 0) + 1
     await asyncio.sleep(io_ms / 1000.0)
@@ -167,7 +176,9 @@ def handle_health(cfg):
         "free_threaded_build": sysconfig.get_config_var("Py_GIL_DISABLED") == 1,
         "gil_enabled": sys._is_gil_enabled() if hasattr(sys, "_is_gil_enabled") else True,
         "threads": cfg.threads, "pid": os.getpid(), "seed": cfg.seed,
-        "cpu_distribution": "exponential", "cpu_clock": "perf_counter",
+        "cpu_distribution": "exponential", "cpu_clock": "thread_time",
+        "cpu_ms_response_clock": "perf_counter", "cpu_work_stats": dict(CPU_WORK_STATS),
+        "cpu_clock_resolution_s": time.get_clock_info('thread_time').resolution,
         "io_distribution": "deterministic", "active_python_threads": threading.active_count(),
         "process_cpu_s": time.process_time(), "wall_s": time.perf_counter(),
         "requests_per_thread": {str(k): v for k, v in REQUESTS_PER_THREAD.items()},

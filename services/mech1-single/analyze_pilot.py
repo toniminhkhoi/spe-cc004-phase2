@@ -12,6 +12,8 @@ from urllib.parse import parse_qs, urlsplit
 
 def mean_ci(values, confidence):
     from scipy.stats import t
+    if not values or not all(math.isfinite(value) for value in values):
+        return math.nan, None
     mean = statistics.mean(values)
     halfwidth = (float(t.ppf((1 + confidence) / 2, len(values) - 1)) *
                  statistics.stdev(values) / math.sqrt(len(values))) if len(values) > 1 else None
@@ -58,6 +60,10 @@ def analyze(folder, confidence):
         lag_fraction = float(row['lag_p99']) / (cpu_ms / 1000)
         cv_difference = abs(float(row['gap_sent_cv']) - float(row['gap_sched_cv']))
         flags = []
+        if not all(math.isfinite(value) for value in [lag_fraction, cv_difference]):
+            flags.append('insufficient_arrival_observations')
+        if not math.isfinite(float(row['lat_mean'])):
+            flags.append('no_successful_requests')
         if lag_fraction > plan['quality']['max_lag_p99_fraction_of_cpu_mean']:
             flags.append('send_lag')
         if cv_difference > plan['quality']['max_gap_cv_difference']:
@@ -105,17 +111,22 @@ def analyze(folder, confidence):
                  'ideal_mm1_cpu_response_ms': cpu_ms / (1 - rho) if rho < 1 else ''}
         for metric in ['lat_mean', 'lat_p99', 'throughput_rps', 'lag_p99']:
             mean, halfwidth = mean_ci([float(r[metric]) for r in group], confidence)
+            entry[metric + '_complete_replications'] = sum(math.isfinite(float(r[metric])) for r in group)
             entry[metric + '_mean'] = mean
             entry[metric + '_ci_halfwidth'] = halfwidth
         aggregate.append(entry)
     write_csv(folder / 'run-quality.csv', rows)
     write_csv(folder / 'aggregate.csv', aggregate)
+    def finite_max(values):
+        finite = [value for value in values if math.isfinite(value)]
+        return max(finite) if finite else None
     quality = {
         'runs': len(rows), 'failed_total': sum(int(r['failed']) for r in rows),
-        'timing_flagged_runs': [r['run'] for r in rows if any(x in r['quality_flags'] for x in ['send_lag', 'arrival_cv'])],
+        'timing_flagged_runs': [r['run'] for r in rows if any(x in r['quality_flags'] for x in ['send_lag', 'arrival_cv', 'insufficient_arrival_observations'])],
+        'runs_without_successes': [r['run'] for r in rows if 'no_successful_requests' in r['quality_flags']],
         'overload_runs': [r['run'] for r in rows if r['nominal_regime'] == 'finite_transient'],
-        'lag_p99_ms_max': max(float(r['lag_p99']) * 1000 for r in rows),
-        'gap_cv_difference_max': max(r['gap_cv_difference'] for r in rows),
+        'lag_p99_ms_max': finite_max(float(r['lag_p99']) * 1000 for r in rows),
+        'gap_cv_difference_max': finite_max(r['gap_cv_difference'] for r in rows),
         'thresholds': plan['quality'], 'all_runs_retained_in_aggregate': True,
         'validation_ready': False,
         'reason': 'Group specification and cross-mechanism conditions still require agreement; overload is not a stationary sample.'
@@ -133,8 +144,10 @@ def analyze(folder, confidence):
     model_inputs = {'status': 'development evidence, not an approved fitted model',
                     'cpu_workers': 1, 'cpu_distribution_requested': 'exponential',
                     'cpu_requested_mean_ms': plan.get('cpu_ms'),
-                    'cpu_calibration': {key: value for key, value in calibration.get('cpu_phase_ms', {}).items() if key != 'samples'},
-                    'clock': 'elapsed wall time including preemption',
+                    'cpu_calibration': calibration.get('cpu_service_ms', {}),
+                    'cpu_phase_elapsed_calibration': {key: value for key, value in calibration.get('cpu_phase_ms', {}).items() if key != 'samples'},
+                    'clock': calibration.get('health', {}).get('cpu_clock', 'unknown'),
+                    'cpu_ms_response_clock': 'perf_counter',
                     'io_distribution_requested': 'deterministic', 'io_requested_ms': plan['io_values_ms'],
                     'io_warning': 'Event-loop callback after timer expiration can wait for CPU work.',
                     'validation_ready': False, 'sources': ['calibration.json', 'plan.json', 'run-quality.csv'],
@@ -153,19 +166,20 @@ def plot(folder, aggregate):
         label = f'I/O {io_ms:g} ms'
         stable = [r for r in group if r['nominal_rho'] < 1]
         axes[0].errorbar([r['rate_rps'] for r in stable], [r['lat_mean_mean']*1000 for r in stable],
-                         yerr=[r['lat_mean_ci_halfwidth']*1000 for r in stable],
+                         yerr=[r['lat_mean_ci_halfwidth']*1000 if r['lat_mean_ci_halfwidth'] is not None else math.nan for r in stable],
                          marker='o', capsize=4, label=label, color=f'C{index}')
         for row in [r for r in group if r['nominal_rho'] >= 1]:
             axes[1].errorbar([io_ms], [row['lat_mean_mean']*1000],
-                            yerr=[row['lat_mean_ci_halfwidth']*1000], fmt='o', capsize=4,
+                            yerr=[row['lat_mean_ci_halfwidth']*1000 if row['lat_mean_ci_halfwidth'] is not None else math.nan], fmt='o', capsize=4,
                             label=f"{row['rate_rps']:g} req/s; {label}", color=f'C{index}')
         axes[2].errorbar([r['rate_rps'] for r in group], [r['throughput_rps_mean'] for r in group],
-                         yerr=[r['throughput_rps_ci_halfwidth'] for r in group],
+                         yerr=[r['throughput_rps_ci_halfwidth'] if r['throughput_rps_ci_halfwidth'] is not None else math.nan for r in group],
                          marker='o', capsize=4, label=label, color=f'C{index}')
     cpu_ms = aggregate[0]['cpu_mean_requested_ms']
     for ax in axes:
         ax.grid(alpha=.25)
-        ax.legend(fontsize=8)
+        if ax.get_legend_handles_labels()[1]:
+            ax.legend(fontsize=8)
     axes[2].axvline(1000 / cpu_ms, color='grey', linestyle=':')
     axes[0].set(title='Below nominal capacity', xlabel='Offered rate (requests/s)', ylabel='Successful-request mean response (ms)')
     axes[1].set(title='Finite overload episodes', xlabel='Requested I/O delay (ms)', ylabel='Successful-request mean response (ms)')

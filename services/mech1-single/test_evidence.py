@@ -2,6 +2,7 @@ import csv
 import hashlib
 import importlib.util
 import json
+import math
 from pathlib import Path
 import tempfile
 import unittest
@@ -45,6 +46,22 @@ class EvidenceAnalysis(unittest.TestCase):
         self.assertEqual(aggregate[1]['ideal_mm1_cpu_response_ms'], '')
         self.assertEqual(len(quality['overload_runs']), 2)
         self.assertFalse(quality['validation_ready'])
+
+    def test_no_successful_requests_do_not_produce_a_false_latency_ci(self):
+        with tempfile.TemporaryDirectory() as directory:
+            folder, _ = self.fixture(directory)
+            with (folder / 'summary.csv').open(encoding='utf-8') as handle:
+                rows = list(csv.DictReader(handle))
+            rows[0].update(failed=1, lat_mean='nan', lat_p99='nan')
+            analyze_pilot.write_csv(folder / 'summary.csv', rows)
+            aggregate, quality = analyze_pilot.analyze(folder, .95)
+            if importlib.util.find_spec('matplotlib'):
+                analyze_pilot.plot(folder, aggregate)
+                self.assertTrue((folder / 'performance.png').exists())
+        self.assertTrue(math.isnan(aggregate[0]['lat_mean_mean']))
+        self.assertIsNone(aggregate[0]['lat_mean_ci_halfwidth'])
+        self.assertEqual(aggregate[0]['lat_mean_complete_replications'], 1)
+        self.assertEqual(quality['runs_without_successes'], ['arbitrary-name-0'])
 
     def test_tampered_raw_is_rejected(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -7,9 +7,9 @@ from pathlib import Path
 import statistics
 import time
 
-def get_json(host, port, path, conn=None):
+def get_json(host, port, path, conn=None, timeout=30):
     own = conn is None
-    conn = conn or http.client.HTTPConnection(host, port, timeout=30)
+    conn = conn or http.client.HTTPConnection(host, port, timeout=timeout)
     try:
         conn.request("GET", path)
         response = conn.getresponse()
@@ -20,6 +20,26 @@ def get_json(host, port, path, conn=None):
     finally:
         if own:
             conn.close()
+
+def cpu_service_summary(before, after):
+    if before.get('cpu_clock') != 'thread_time' or after.get('cpu_clock') != 'thread_time':
+        raise ValueError('Expected CPU-time workload; restart the updated server')
+    if before['pid'] != after['pid']:
+        raise ValueError('Server restarted during the observation')
+    delta = {key: after['cpu_work_stats'][key] - value
+             for key, value in before['cpu_work_stats'].items()}
+    n = delta['count']
+    if n <= 0:
+        return {'count': 0, 'mean': None, 'cv': None, 'target_mean': None, 'target_cv': None}
+    def moments(total, squares):
+        mean = total / n
+        variance = max(0.0, (squares - total * total / n) / (n - 1)) if n > 1 else 0.0
+        return mean, math.sqrt(variance) / mean if mean and n > 1 else None
+    mean, cv = moments(delta['cpu_ms_sum'], delta['cpu_ms_sq_sum'])
+    target_mean, target_cv = moments(delta['target_ms_sum'], delta['target_ms_sq_sum'])
+    return {'count': n, 'mean': mean, 'cv': cv,
+            'target_mean': target_mean, 'target_cv': target_cv}
+
 
 def check(host, port, cpu_ms, duration, concurrency):
     before = get_json(host, port, "/health")
@@ -49,6 +69,7 @@ def check(host, port, cpu_ms, duration, concurrency):
               for k, v in after['requests_per_thread'].items()}
     active = {k: v for k, v in counts.items() if v > 0}
     mean = statistics.mean(samples) if samples else 0
+    service = cpu_service_summary(before, after)
     cores = (after['process_cpu_s'] - before['process_cpu_s']) / (after['wall_s'] - before['wall_s'])
     def io_client(_):
         return get_json(host, port, "/work?cpu_ms=0&io_ms=100")
@@ -60,10 +81,13 @@ def check(host, port, cpu_ms, duration, concurrency):
         "health_before": before, "health_after": after,
         "parameters": {"cpu_ms": cpu_ms, "duration_s": duration, "concurrency": concurrency},
         "requests_ok": len(samples), "errors": errors, "elapsed_s": elapsed,
-        "mean_cpu_phase_ms": mean,
-        "cpu_phase_cv": statistics.stdev(samples) / mean if len(samples) > 1 and mean else None,
+        "mean_cpu_phase_wall_ms": mean,
+        "cpu_phase_wall_cv": statistics.stdev(samples) / mean if len(samples) > 1 and mean else None,
+        "cpu_service_ms": service,
+        "nominal_single_worker_limit_rps": 1000 / cpu_ms,
         "throughput_rps": len(samples) / elapsed,
-        "speedup_vs_measured_single_server": len(samples) / elapsed * mean / 1000,
+        "nominal_workload_utilization": len(samples) / elapsed * cpu_ms / 1000,
+        "measured_cpu_work_utilization": len(samples) / elapsed * service['mean'] / 1000 if service['mean'] else None,
         "average_cores": cores, "requests_per_worker": active,
         "io_batch_elapsed_s": io_elapsed, "io_serial_reference_s": concurrency * 0.1,
         "single_worker_observed": len(active) == 1 and after['threads'] == 1,

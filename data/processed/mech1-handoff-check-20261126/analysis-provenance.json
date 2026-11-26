@@ -1,0 +1,10 @@
+{
+  "python": "3.10.12 (main, Mar  3 2026, 11:56:32) [GCC 11.4.0]",
+  "scipy": "1.8.0",
+  "analyzer_sha256": "1f0ccf114de3c5b167108f6c8097447b75e953e6d78d295dfe17e41af4356f82",
+  "confidence": 0.95,
+  "replication_unit": "one complete load-generator run",
+  "latency_population": "successful measurement-phase requests",
+  "overload_interpretation": "finite-horizon descriptive interval, not a stationary mean",
+  "matplotlib": "3.5.1"
+}
