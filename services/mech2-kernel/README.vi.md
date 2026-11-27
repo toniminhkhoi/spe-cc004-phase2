@@ -13,9 +13,17 @@ Nền tảng: **Python 3.14 bản free-threaded** (`python3.14t`, không có GIL
 
 | Request | Response |
 |---|---|
-| `GET /work?cpu_ms=<float>&io_ms=<float>` | `200 {"cpu_ms": <thời gian CPU đo trong luồng CPU, ms>, "io_ms": <io_ms>}` |
+| `GET /work?cpu_ms=<float>&io_ms=<float>` | `200 {"cpu_ms": <thời gian thực của phần CPU, ms>, "io_ms": <io_ms>}` |
 | thiếu hoặc sai `cpu_ms` / `io_ms` | `400 {"error": ...}` |
-| `GET /health` | `200` + JSON: trạng thái GIL, C, CPU time của process, số request mỗi luồng (dùng cho `check_mechanism.py`) |
+| `GET /health` | `200` + JSON: trạng thái GIL, C, bước nhảy của `thread_time()`, CPU time của process, số request mỗi luồng, `cpu_work_stats` (dùng cho `check_mechanism.py`) |
+
+### Phần CPU hoạt động thế nào
+
+Mỗi request rút S ~ Exp(`cpu_ms`) rồi busy-wait cho tới khi **luồng của nó đã tiêu tốn đủ S ms CPU** (`time.thread_time()`). Nhờ vậy S là một lượng việc cố định (service demand). Nếu luồng bị hệ điều hành tạm dừng, nó vẫn làm tiếp cho tới khi thật sự làm đủ S ms việc. Nếu dừng theo đồng hồ thực (`perf_counter`), luồng bị tạm dừng sẽ "xong" sớm, và thông lượng có thể vượt giới hạn vật lý khi C > số lõi.
+
+`cpu_ms` trả về là **thời gian thực** của phần CPU (`perf_counter`), giống cơ chế 1. Nó bằng S khi luồng không bị tạm dừng, và lớn hơn S khi luồng phải chờ lõi. Thời gian CPU thật sự đã dùng được cộng dồn trong `/health` → `cpu_work_stats` (cùng tên khóa với cơ chế 1: `count`, `target_ms_sum`, `target_ms_sq_sum`, `cpu_ms_sum`, `cpu_ms_sq_sum`).
+
+**Chỉ đo trên Linux.** Trên Windows, `thread_time()` nhảy theo bước khoảng 15.6 ms, nên mọi busy-wait bị làm tròn lên một bước và S không còn là phân phối mũ. Service đo bước nhảy này lúc khởi động và in cảnh báo nếu nó từ 1 ms trở lên.
 
 Khi chạy với `--extra_fields`, `/work` trả thêm `cpu_wait_ms` (thời gian chờ tới lượt có luồng CPU rảnh) và `worker` (native thread id). Đây là các trường đề xuất, **mặc định tắt** cho tới khi nhóm thống nhất.
 
@@ -69,39 +77,48 @@ node loadgen.js --lambda <λ> --duration <giây> --cpu_ms <S> --io_ms <D_io> --m
 ## Kiểm tra cơ chế (làm trước khi đo)
 
 ```bash
-python check_mechanism.py --port <cổng> --cpu_ms <S> --duration <giây> [--concurrency K]
+python check_mechanism.py --port <cổng> --cpu_ms <S> --duration <giây> [--concurrency K] [--cores k]
 ```
 Đây là phép thử bão hòa closed-loop: K luồng client (mặc định 2·C), `io_ms = 0`. Script in ra:
-- thông lượng X, so với hai giới hạn 1/S và C/S;
+- S = thời gian CPU trung bình thật sự đã dùng cho mỗi request, hệ số biến thiên của nó (≈ 1 nếu là phân phối mũ), và `cpu_ms` trung bình theo thời gian thực;
+- thông lượng X, so với các giới hạn 1/S, C/S và, nếu có `--cores`, min(C, số lõi)/S;
 - số lõi trung bình process đã dùng, bằng (CPU time của process) / (thời gian thực);
 - số kernel thread khác nhau đã xử lý request.
 
-**Thí nghiệm đối chứng bật GIL**: chạy cùng code nhưng ép bật GIL. Khi không có GIL, X phải gần C/S và số lõi gần C (khi C ≤ số lõi được cấp). Khi có GIL, cả hai phải tụt về khoảng 1/S và 1 lõi.
+X không bao giờ được vượt min(C, số lõi)/S.
+
+**Thí nghiệm đối chứng bật GIL**: chạy cùng code nhưng ép bật GIL. Khi không có GIL, X phải gần min(C, số lõi)/S. Khi có GIL, X phải tụt về khoảng 1/S và số lõi đã dùng về khoảng 1.
 ```bash
 PYTHON_GIL=1 python3.14t server.py --port <cổng> --threads <C>          # Linux
-$env:PYTHON_GIL=1; python3.14t server.py --port <cổng> --threads <C>    # PowerShell
 ```
 
 ### Lần kiểm tra mẫu (máy dev, KHÔNG phải máy đo chính thức)
 
-Máy: Windows 10, Xeon X5650 (6 lõi / 12 luồng), Python 3.14.10 free-threaded, không ghim lõi. C = 4 và `cpu_ms` = 5 chỉ là giá trị thử, chưa phải giá trị nhóm chốt. Thời gian chạy 5 s, K = 8.
+Máy: WSL 2 Ubuntu 26.04 trên Windows 10, Xeon X5650 (6 lõi / 12 luồng, Hyper-Threading bật), Python 3.14 free-threaded cài qua uv. Service ghim bằng `taskset -c 0-3` (4 CPU ảo), client chạy trên CPU 4–11. `cpu_ms` = 10 và các giá trị C chỉ là giá trị thử, chưa phải giá trị nhóm chốt. Thời gian chạy 8 s, K = 2·C.
 
-| | GIL tắt | GIL bật (`PYTHON_GIL=1`) |
-|---|---|---|
-| `sys._is_gil_enabled()` | False | True |
-| `cpu_ms` trung bình đo ở server | 5.002 ms | 4.796 ms |
-| thông lượng X | 767.3 req/s | 193.0 req/s |
-| giới hạn 1/S, C/S | 199.9, 799.7 req/s | 208.5, 833.9 req/s |
-| tăng tốc X/(1/S) | 3.84 | 0.93 |
-| số lõi trung bình đã dùng | 4.26 | 1.00 |
-| số kernel thread khác nhau | 4 | 4 |
+| | A: C = 4, GIL tắt | B: C = 8, GIL tắt | C: C = 4, GIL bật |
+|---|---|---|---|
+| `sys._is_gil_enabled()` | False | False | True |
+| bước nhảy `thread_time()` | 0.0011 ms | 0.0011 ms | 0.0010 ms |
+| S (CPU thật sự đã dùng), CV | 10.028 ms, 0.993 | 9.858 ms, 1.008 | 9.944 ms, 1.008 |
+| `cpu_ms` trung bình (thời gian thực) | 10.279 ms | 19.936 ms | 20.716 ms |
+| thông lượng X | 381.7 req/s | 388.2 req/s | 94.7 req/s |
+| giới hạn min(C, số lõi)/S | 398.9 req/s | 405.8 req/s | 402.3 req/s |
+| tăng tốc X/(1/S) | 3.83 | 3.83 | 0.94 |
+| số lõi trung bình đã dùng | 3.99 | 3.99 | 1.02 |
+| số kernel thread khác nhau | 4 | 8 | 4 |
 
-Khi bật GIL vẫn có 4 luồng của hệ điều hành, nhưng mỗi lúc chỉ một luồng được chạy code Python.
-
-**Lưu ý cho thí nghiệm đối chứng:** `cpu_ms` là thời gian thực đo trong luồng CPU. Khi bật GIL, nó tính cả thời gian luồng phải chờ giành GIL. Trong một lần thử bật GIL với `cpu_ms=10`, `cpu_ms` trung bình đo được là 10.92 ms. Vì vậy khi bật GIL, `cpu_ms` không còn là thời gian phục vụ "sạch".
+- A: 4 luồng trên 4 lõi chạy song song. `cpu_ms` theo thời gian thực ≈ S vì luồng hầu như không bị tạm dừng.
+- B: 8 luồng chia nhau 4 lõi. Mỗi luồng được khoảng nửa lõi, nên `cpu_ms` ≈ 2·S, và X dừng ở giới hạn của 4 lõi chứ không phải 8/S.
+- C: khi bật GIL vẫn có 4 luồng của hệ điều hành, nhưng mỗi lúc chỉ một luồng được chạy code Python, nên X ≈ 1/S.
 
 ## Hiệu chỉnh phần CPU
 
-Phần CPU được chuẩn hóa theo **thời gian**: busy-wait trên `time.perf_counter()` cho đến khi đủ S ms. Không có số vòng lặp nào cần chỉnh. Vì vậy hiệu chỉnh ở đây là kiểm tra hai điều: `cpu_ms` trung bình server báo về có khớp `cpu_ms` yêu cầu không, và hệ số biến thiên của nó có gần 1 không (phân phối mũ). `check_mechanism.py` in ra giá trị trung bình. Trong lần kiểm tra mẫu ở trên, nó là 5.002 ms khi `cpu_ms=5`.
+Phần CPU được chuẩn hóa theo **thời gian CPU**: busy-wait trên `time.thread_time()` cho tới khi đã tiêu tốn đủ S ms CPU. Không có số vòng lặp nào cần chỉnh. Hiệu chỉnh ở đây là dùng `check_mechanism.py` trên máy đo để kiểm tra:
+- bước nhảy của `thread_time()` nhỏ hơn 1 ms rất nhiều;
+- thời gian CPU trung bình thật sự đã dùng khớp với `cpu_ms` yêu cầu;
+- hệ số biến thiên của nó gần 1 (phân phối mũ).
+
+Trong lần kiểm tra mẫu ở trên: dùng 10.028 ms CPU khi `cpu_ms=10`, CV = 0.993.
 
 _(Điền kết quả hiệu chỉnh trên máy đo chính thức.)_

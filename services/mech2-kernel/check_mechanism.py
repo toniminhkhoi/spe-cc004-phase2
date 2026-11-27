@@ -1,19 +1,17 @@
-"""Check that mechanism 2 really runs CPU work in parallel. Run BEFORE measuring.
+"""Check that mechanism 2 really runs CPU work in parallel
 
 Client script, runs on regular Python (no 3.14t needed):
-  1. /health: GIL state and C.
+  1. /health: GIL state and C
   2. Saturation test: K client threads send requests back-to-back (closed-loop),
-     io_ms = 0, so CPU threads always have work. Measures throughput X.
-  3. /health again: average cores used, and number of distinct kernel threads.
-
-Expected: parallel -> X ≈ C/S, cores ≈ C (if C <= cores given). GIL on -> X ≈ 1/S, cores ≈ 1.
-Closed-loop is only for maximum throughput; measure R with the open-loop loadgen.
+     io_ms = 0, so CPU threads always have work. Measures throughput X
+  3. /health again: average cores used, and number of distinct kernel threads
 
 Run: python check_mechanism.py --port <port> --cpu_ms <S> --duration <s> [--concurrency K]
 """
 import argparse
 import http.client
 import json
+import math
 import statistics
 import threading
 import time
@@ -57,6 +55,8 @@ def main():
     ap.add_argument("--duration", type=float, required=True, help="test duration (s)")
     ap.add_argument("--concurrency", type=int, default=None,
                     help="number of client threads K; default 2*C so the C CPU threads never starve")
+    ap.add_argument("--cores", type=int, default=None,
+                    help="cores given to the server (taskset); adds the limit min(C, cores)/S")
     a = ap.parse_args()
 
     h0 = get_json(a.host, a.port, "/health")
@@ -86,17 +86,31 @@ def main():
         return
 
     x = len(results) / elapsed                    # throughput, req/s
-    s_ms = statistics.mean(results)               # mean S measured by the server, ms
+    wall_ms = statistics.mean(results)            # mean cpu_ms returned (wall clock), ms
     cores = (h1["process_cpu_s"] - h0["process_cpu_s"]) / (h1["wall_s"] - h0["wall_s"])
     before = {int(t): n for t, n in h0["requests_per_thread"].items()}
     per_thread = {int(t): n - before.get(int(t), 0) for t, n in h1["requests_per_thread"].items()}
     per_thread = {t: n for t, n in per_thread.items() if n > 0}
 
+    # CPU time actually consumed per request (thread_time), from the server's totals.
+    # This is the service demand S; wall-clock cpu_ms grows when threads are preempted.
+    s0, s1 = h0["cpu_work_stats"], h1["cpu_work_stats"]
+    n = s1["count"] - s0["count"]
+    s_ms = (s1["cpu_ms_sum"] - s0["cpu_ms_sum"]) / n
+    target_ms = (s1["target_ms_sum"] - s0["target_ms_sum"]) / n
+    var = (s1["cpu_ms_sq_sum"] - s0["cpu_ms_sq_sum"]) / n - s_ms * s_ms
+    cv = math.sqrt(max(var, 0.0)) / s_ms
+
     print(f"\nRequests OK: {len(results)}, errors: {len(errors)}")
-    print(f"  mean server cpu_ms (S)         = {s_ms:.3f} ms")
+    print(f"  thread_time() tick on server   = {h1['thread_time_step_ms']:.6f} ms")
+    print(f"  mean sampled S (target)        = {target_ms:.3f} ms")
+    print(f"  mean CPU consumed (S)          = {s_ms:.3f} ms   CV = {cv:.3f} (exponential => ~1)")
+    print(f"  mean cpu_ms returned (wall)    = {wall_ms:.3f} ms   (> S means threads waited for a core)")
     print(f"  throughput X                   = {x:.1f} req/s")
     print(f"  single-thread limit 1/S        = {1000 / s_ms:.1f} req/s")
     print(f"  C-thread limit C/S             = {c * 1000 / s_ms:.1f} req/s")
+    if a.cores:
+        print(f"  core limit min(C,cores)/S      = {min(c, a.cores) * 1000 / s_ms:.1f} req/s")
     print(f"  X / (1/S)  (speed-up vs 1 thr) = {x * s_ms / 1000:.2f}")
     print(f"  avg cores used by the process  = {cores:.2f}")
     print(f"  distinct kernel threads used   = {len(per_thread)}")
@@ -104,8 +118,9 @@ def main():
         print(f"    native id {t}: {n} requests")
     if errors:
         print(f"  first errors: {errors[:3]}")
-    print("\nReading: parallel => speed-up and cores close to C (if C <= cores given to the server);"
-          "\n         GIL on   => speed-up and cores close to 1.")
+    print("\nReading: parallel => speed-up and cores close to min(C, cores given to the server);"
+          "\n         GIL on   => speed-up and cores close to 1."
+          "\n         X must never exceed min(C, cores)/S.")
 
 
 if __name__ == "__main__":

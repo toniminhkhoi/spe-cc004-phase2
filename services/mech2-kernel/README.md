@@ -13,9 +13,17 @@ Platform: **free-threaded Python 3.14** (`python3.14t`, no GIL, PEP 779). Standa
 
 | Request | Response |
 |---|---|
-| `GET /work?cpu_ms=<float>&io_ms=<float>` | `200 {"cpu_ms": <CPU time measured in the CPU thread, ms>, "io_ms": <io_ms>}` |
+| `GET /work?cpu_ms=<float>&io_ms=<float>` | `200 {"cpu_ms": <wall-clock duration of the CPU part, ms>, "io_ms": <io_ms>}` |
 | missing or invalid `cpu_ms` / `io_ms` | `400 {"error": ...}` |
-| `GET /health` | `200` + JSON: GIL state, C, process CPU time, requests per thread (used by `check_mechanism.py`) |
+| `GET /health` | `200` + JSON: GIL state, C, `thread_time()` tick, process CPU time, requests per thread, `cpu_work_stats` (used by `check_mechanism.py`) |
+
+### How the CPU part works
+
+Each request draws S ~ Exp(`cpu_ms`) and busy-waits until **its thread has consumed S ms of CPU time** (`time.thread_time()`). This makes S a fixed amount of work (service demand). If the thread is preempted, it keeps working until it has really done S ms of work. Stopping on the wall clock (`perf_counter`) instead would let preempted threads "finish" early, so throughput could exceed the physical limit when C > cores.
+
+The `cpu_ms` returned is the **wall-clock** duration of the CPU part (`perf_counter`), same as mechanism 1. It equals S when the thread is never preempted, and is larger when the thread had to wait for a core. The CPU time actually consumed is summed in `/health` → `cpu_work_stats` (same keys as mechanism 1: `count`, `target_ms_sum`, `target_ms_sq_sum`, `cpu_ms_sum`, `cpu_ms_sq_sum`).
+
+**Linux only for measurements.** On Windows, `thread_time()` advances in ~15.6 ms ticks, so every busy-wait is rounded up to a whole tick and S is no longer exponential. The service measures the tick at startup and prints a warning when it is 1 ms or more.
 
 With `--extra_fields`, `/work` also returns `cpu_wait_ms` (time waiting for a free CPU thread) and `worker` (native thread id). These fields are a proposal. **Off by default** until the group agrees.
 
@@ -69,39 +77,48 @@ node loadgen.js --lambda <λ> --duration <s> --cpu_ms <S> --io_ms <D_io> --mecha
 ## Checking the mechanism (do this before measuring)
 
 ```bash
-python check_mechanism.py --port <port> --cpu_ms <S> --duration <s> [--concurrency K]
+python check_mechanism.py --port <port> --cpu_ms <S> --duration <s> [--concurrency K] [--cores k]
 ```
 This is a closed-loop saturation test: K client threads (default 2·C), `io_ms = 0`. It reports:
-- the throughput X against the limits 1/S and C/S;
+- S = mean CPU time actually consumed per request, its coefficient of variation (≈ 1 for exponential), and the mean wall-clock `cpu_ms`;
+- the throughput X against the limits 1/S, C/S and, with `--cores`, min(C, cores)/S;
 - the average number of cores the process used, (process CPU time) / (wall time);
 - how many distinct kernel threads served requests.
 
-**GIL-on control run**: run the same code with the GIL forced on. Without the GIL, X should be close to C/S and cores close to C (when C ≤ cores given). With the GIL, both should drop to about 1/S and 1 core.
+X must never exceed min(C, cores)/S.
+
+**GIL-on control run**: run the same code with the GIL forced on. Without the GIL, X should be close to min(C, cores)/S. With the GIL, X should drop to about 1/S and cores used to about 1.
 ```bash
 PYTHON_GIL=1 python3.14t server.py --port <port> --threads <C>          # Linux
-$env:PYTHON_GIL=1; python3.14t server.py --port <port> --threads <C>    # PowerShell
 ```
 
 ### Sample check (dev machine, NOT the official measurement machine)
 
-Machine: Windows 10, Xeon X5650 (6 cores / 12 threads), Python 3.14.10 free-threaded, no core pinning. C = 4 and `cpu_ms` = 5 are test values only, not group decisions. Duration 5 s, K = 8.
+Machine: WSL 2 Ubuntu 26.04 on Windows 10, Xeon X5650 (6 cores / 12 threads, Hyper-Threading on), Python 3.14 free-threaded via uv. Service pinned with `taskset -c 0-3` (4 virtual CPUs), client on CPUs 4–11. `cpu_ms` = 10 and the C values are test values only, not group decisions. Duration 8 s, K = 2·C.
 
-| | GIL off | GIL on (`PYTHON_GIL=1`) |
-|---|---|---|
-| `sys._is_gil_enabled()` | False | True |
-| mean server `cpu_ms` | 5.002 ms | 4.796 ms |
-| throughput X | 767.3 req/s | 193.0 req/s |
-| limit 1/S, C/S | 199.9, 799.7 req/s | 208.5, 833.9 req/s |
-| speed-up X/(1/S) | 3.84 | 0.93 |
-| avg cores used | 4.26 | 1.00 |
-| distinct kernel threads | 4 | 4 |
+| | A: C = 4, GIL off | B: C = 8, GIL off | C: C = 4, GIL on |
+|---|---|---|---|
+| `sys._is_gil_enabled()` | False | False | True |
+| `thread_time()` tick | 0.0011 ms | 0.0011 ms | 0.0010 ms |
+| S (CPU consumed), CV | 10.028 ms, 0.993 | 9.858 ms, 1.008 | 9.944 ms, 1.008 |
+| mean wall `cpu_ms` | 10.279 ms | 19.936 ms | 20.716 ms |
+| throughput X | 381.7 req/s | 388.2 req/s | 94.7 req/s |
+| limit min(C, cores)/S | 398.9 req/s | 405.8 req/s | 402.3 req/s |
+| speed-up X/(1/S) | 3.83 | 3.83 | 0.94 |
+| avg cores used | 3.99 | 3.99 | 1.02 |
+| distinct kernel threads | 4 | 8 | 4 |
 
-With the GIL on there are still 4 OS threads, but only one runs Python code at a time.
-
-**Note for the control run:** `cpu_ms` is wall-clock time measured inside the CPU thread. With the GIL on, it also counts time spent waiting for the GIL. In a GIL-on test with `cpu_ms=10`, the mean measured `cpu_ms` was 10.92 ms. So with the GIL on, `cpu_ms` is not a clean service time.
+- A: 4 threads on 4 cores run in parallel. Wall `cpu_ms` ≈ S because threads are rarely preempted.
+- B: 8 threads share 4 cores. Each thread gets about half a core, so wall `cpu_ms` ≈ 2·S, and X stays at the 4-core limit, not 8/S.
+- C: with the GIL on there are still 4 OS threads, but only one runs Python code at a time, so X ≈ 1/S.
 
 ## Calibrating the CPU part
 
-The CPU part is sized by **time**: a busy-wait on `time.perf_counter()` until S ms have passed. There is no loop count to tune. Calibration therefore means checking that the mean `cpu_ms` reported by the server matches the requested `cpu_ms`, and that its coefficient of variation is close to 1 (exponential distribution). `check_mechanism.py` reports the mean. In the sample check above, it was 5.002 ms for `cpu_ms=5`.
+The CPU part is sized by **CPU time**: a busy-wait on `time.thread_time()` until S ms of CPU have been consumed. There is no loop count to tune. Calibration means checking, with `check_mechanism.py` on the measurement machine:
+- the `thread_time()` tick is far below 1 ms;
+- the mean CPU consumed matches the requested `cpu_ms`;
+- its coefficient of variation is close to 1 (exponential distribution).
+
+In the sample check above: 10.028 ms consumed for `cpu_ms=10`, CV = 0.993.
 
 _(Fill in calibration results on the official measurement machine.)_

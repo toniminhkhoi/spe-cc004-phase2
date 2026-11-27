@@ -38,37 +38,67 @@ def _thread_rng():
     return rng
 
 
-class ThreadStats:
-    """Counts requests per thread, to show that several threads really ran."""
+class CpuWorkStats:
+    """Per-thread request counts and CPU work totals (same keys as mech1's CPU_WORK_STATS)
+
+    Many threads write at once and there is no GIL, so every update holds the lock
+    """
 
     def __init__(self):
         self._lock = threading.Lock()
-        self._count = {}  # native thread id -> requests
+        self._per_thread = {}  # native thread id -> requests
+        self._totals = {"count": 0, "target_ms_sum": 0.0, "target_ms_sq_sum": 0.0,
+                        "cpu_ms_sum": 0.0, "cpu_ms_sq_sum": 0.0}
 
-    def record(self, native_id):
+    def record(self, native_id, target_ms, consumed_ms):
         with self._lock:
-            self._count[native_id] = self._count.get(native_id, 0) + 1
+            self._per_thread[native_id] = self._per_thread.get(native_id, 0) + 1
+            t = self._totals
+            t["count"] += 1
+            t["target_ms_sum"] += target_ms
+            t["target_ms_sq_sum"] += target_ms * target_ms
+            t["cpu_ms_sum"] += consumed_ms
+            t["cpu_ms_sq_sum"] += consumed_ms * consumed_ms
 
     def snapshot(self):
         with self._lock:
-            return dict(self._count)
+            return dict(self._per_thread), dict(self._totals)
 
 
-THREAD_STATS = ThreadStats()
+CPU_WORK_STATS = CpuWorkStats()
 
 
 def cpu_work(cpu_mean_ms):
-    """S ~ Exp(cpu_mean_ms), busy-wait S ms. Returns (measured cpu_ms, t_start, thread id)."""
+    """S ~ Exp(mu), mu = 1/cpu_mean_ms"""
+
     t_start = time.perf_counter()
     s_ms = _thread_rng().expovariate(1.0 / cpu_mean_ms) if cpu_mean_ms > 0 else 0.0
-    t_end_target = t_start + s_ms / 1000.0
-    while time.perf_counter() < t_end_target:  # burns real CPU
+    cpu_start = time.thread_time()
+    cpu_deadline = cpu_start + s_ms / 1000.0
+    while time.thread_time() < cpu_deadline:  # burns real CPU
         pass
+    consumed_ms = (time.thread_time() - cpu_start) * 1000.0
     t_end = time.perf_counter()
 
     native_id = threading.get_native_id()  # OS (kernel) thread id
-    THREAD_STATS.record(native_id)
+    CPU_WORK_STATS.record(native_id, s_ms, consumed_ms)
     return (t_end - t_start) * 1000.0, t_start, native_id
+
+
+def measure_thread_time_step_ms(samples=5):
+    """Smallest observed tick of thread_time()
+
+    Will only be correct if run on Linux
+    Windows will return false values (GetThreadTimes() advances in ~15.6 ms ticks)
+    """
+    steps = []
+    last = time.thread_time()
+    while len(steps) < samples:
+        now = time.thread_time()
+        if now != last:
+            steps.append(now - last)
+            last = now
+    return min(steps) * 1000.0
 
 
 # ---------- Event loop part (main thread) ----------
@@ -81,6 +111,7 @@ class Config:
     backlog: int
     extra_fields: bool
     executor: ThreadPoolExecutor = None
+    thread_time_step_ms: float = None
 
 
 def _read_param(query, name):
@@ -119,6 +150,7 @@ async def handle_work(query, cfg):
 
 
 def handle_health(cfg):
+    per_thread, totals = CPU_WORK_STATS.snapshot()
     return {
         "status": "ok",
         "mechanism": MECHANISM,
@@ -126,11 +158,11 @@ def handle_health(cfg):
         "free_threaded_build": sysconfig.get_config_var("Py_GIL_DISABLED") == 1,
         "gil_enabled": sys._is_gil_enabled(),
         "threads": cfg.threads,
-        # Process CPU time and wall clock (s)
-        # Delta CPU / delta wall between two calls = average number of cores used
         "process_cpu_s": time.process_time(),
         "wall_s": time.perf_counter(),
-        "requests_per_thread": {str(k): v for k, v in THREAD_STATS.snapshot().items()},
+        "thread_time_step_ms": cfg.thread_time_step_ms,
+        "requests_per_thread": {str(k): v for k, v in per_thread.items()},
+        "cpu_work_stats": totals,
     }
 
 
@@ -165,7 +197,7 @@ async def handle_connection(reader, writer, cfg):
     try:
         while True:
             try:
-                head = await reader.readuntil(b"\r\n\r\n")  # request line + headers
+                head = await reader.readuntil(b"\r\n\r\n")
             except (asyncio.IncompleteReadError, asyncio.LimitOverrunError, ConnectionError):
                 break  # client closed, or headers too long
 
@@ -193,7 +225,7 @@ async def handle_connection(reader, writer, cfg):
             except ValueError:
                 body_len = 0
             if body_len > 0:
-                await reader.readexactly(body_len)  # discard body
+                await reader.readexactly(body_len)
 
             status, body = await route(method, target, cfg)
             writer.write(build_response(status, body, keep_alive))
@@ -240,8 +272,7 @@ DEFAULT_ENV_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".en
 
 
 def parse_args():
-    # Load the env file first so the defaults below can read it.
-    # Without --env_file, use .env next to server.py if it exists.
+    # Load the env file for default values
     pre = argparse.ArgumentParser(add_help=False)
     pre.add_argument("--env_file", help="env file to load (default: .env next to server.py, if it exists)")
     known, _ = pre.parse_known_args()
@@ -264,7 +295,7 @@ def parse_args():
                     default=os.environ.get("EXTRA_FIELDS", "0") == "1",
                     help="add cpu_wait_ms and worker to /work (or env EXTRA_FIELDS=1)")
     a = ap.parse_args()
-    # Port and thread count have no default: they must be given explicitly
+
     if a.port is None:
         ap.error("port is required: --port or env PORT")
     if a.threads is None or a.threads < 1:
@@ -273,7 +304,6 @@ def parse_args():
 
 
 def report_gil():
-    # Call after all imports: a C extension can re-enable the GIL when imported
     build = sysconfig.get_config_var("Py_GIL_DISABLED") == 1
     enabled = sys._is_gil_enabled() if hasattr(sys, "_is_gil_enabled") else True
     print(f"[mech2] python {sys.version}", flush=True)
@@ -284,9 +314,19 @@ def report_gil():
               "Expected only for the GIL-on control run (PYTHON_GIL=1).", flush=True)
 
 
+def report_thread_time(cfg):
+    cfg.thread_time_step_ms = measure_thread_time_step_ms()
+    print(f"[mech2] thread_time() tick = {cfg.thread_time_step_ms:.6f} ms", flush=True)
+    if cfg.thread_time_step_ms >= 1.0:
+        print("[mech2] WARNING: thread_time() is too coarse on this OS -> every busy-wait is "
+              "rounded up to a whole tick and S is NOT exponential. Do not measure here; use Linux.",
+              flush=True)
+
+
 def main():
     cfg = parse_args()
     report_gil()
+    report_thread_time(cfg)
     cfg.executor = ThreadPoolExecutor(max_workers=cfg.threads, thread_name_prefix="cpu")
     print(f"[mech2] THREADS (C) = {cfg.threads}, pid = {os.getpid()}", flush=True)
     try:
