@@ -15,9 +15,9 @@ Nền tảng: **Java 25 + Spring Boot 4.2 + Project Loom** (`spring.threads.virt
 
 | Request | Response |
 |---|---|
-| `GET /work?cpu_ms=<float>&io_ms=<float>` | `200 {"cpu_ms": <thời gian wall pha CPU, ms>, "io_ms": <io_ms>}` |
+| `GET /work?cpu_ms=<float>&io_ms=<float>` | `200 {"cpu_ms": <thời gian wall pha CPU qua System.nanoTime(), ms>, "io_ms": <io_ms>}` |
 | thiếu hoặc sai `cpu_ms` / `io_ms` | `400 {"error": ...}` |
-| `GET /health` | `200` + JSON: runtime, `virtual_threads_enabled`, `threads`, `process_cpu_s`, số request trên virtual thread |
+| `GET /health` | `200` + JSON: runtime, `virtual_threads_enabled`, `threads`, `process_cpu_s`, `wall_s` (`System.nanoTime()`), số request trên virtual thread |
 
 Khi bật `--extra_fields` / `EXTRA_FIELDS=1`, `/work` trả thêm `worker` (id của virtual thread) và `is_virtual`. **Mặc định tắt** trong các lần đo chung.
 
@@ -85,4 +85,4 @@ Trình biên dịch JIT của JVM cần 1–2 giây đầu để tối ưu hóa 
 
 ## Hiệu chỉnh phần CPU
 
-Trong OpenJDK, `ThreadMXBean.getCurrentThreadCpuTime()` trả về `-1` trên virtual thread. Vì vậy `WorkController` đọc `clock_gettime(CLOCK_THREAD_CPUTIME_ID)` thông qua FFM API của Java 25 (`java.lang.foreign`, với `--enable-native-access=ALL-UNNAMED` cấu hình sẵn trong `pom.xml`) để busy-wait đo đúng thời gian CPU thực của carrier thread thay vì thời gian đồng hồ treo tường. Việc hiệu chỉnh kiểm tra `mean(cpu_ms)` khớp `S` và `CV ≈ 1.0` (kết quả đo mẫu ở trên: `mean = 10.351 ms`, `CV = 0.981` với `S = 10 ms`).
+Trong OpenJDK, `ThreadMXBean.getCurrentThreadCpuTime()` trả về `-1` trên virtual thread. Vì vậy `WorkController` đọc `clock_gettime(CLOCK_THREAD_CPUTIME_ID)` thông qua FFM API của Java 25 (`java.lang.foreign`, với `--enable-native-access=ALL-UNNAMED` cấu hình sẵn trong `pom.xml`) để busy-wait đo đúng thời gian CPU thực của carrier thread thay vì thời gian đồng hồ treo tường; đồng thời `System.nanoTime()` (tương đương `time.perf_counter()` trong Python) ghi nhận thời gian wall trả về ở `cpu_ms` và `/health` (`wall_s`), còn `check_mechanism.py` in kèm thời gian wall `perf_counter` bên cạnh thời gian CPU của tiến trình. Việc hiệu chỉnh kiểm tra `mean(cpu_ms)` khớp `S` và `CV ≈ 1.0` (kết quả đo mẫu ở trên: `mean = 10.351 ms`, `CV = 0.981` với `S = 10 ms`).

@@ -127,14 +127,21 @@ public class WorkController {
         double processCpuS = processCpuNs >= 0 ? processCpuNs / 1_000_000_000.0 : -1.0;
         double wallS = (System.nanoTime() - startTimeNs) / 1_000_000_000.0;
 
+        String cpuClock;
+        if (threadBean.getCurrentThreadCpuTime() >= 0L) {
+            cpuClock = "ThreadMXBean.getCurrentThreadCpuTime";
+        } else if (NativeThreadCpuClock.AVAILABLE) {
+            cpuClock = "clock_gettime(CLOCK_THREAD_CPUTIME_ID)";
+        } else {
+            cpuClock = "System.nanoTime (wall-clock fallback)";
+        }
+
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("status", "ok");
         body.put("mechanism", MECHANISM);
         body.put("java_version", System.getProperty("java.version"));
         body.put("virtual_threads_enabled", Thread.currentThread().isVirtual());
-        body.put("cpu_clock", NativeThreadCpuClock.AVAILABLE
-                ? "clock_gettime(CLOCK_THREAD_CPUTIME_ID)"
-                : "ThreadMXBean.getCurrentThreadCpuTime");
+        body.put("cpu_clock", cpuClock);
         body.put("threads", threads);
         body.put("process_cpu_s", processCpuS);
         body.put("wall_s", wallS);
@@ -183,7 +190,7 @@ public class WorkController {
                 ValueLayout.JAVA_LONG.withName("tv_sec"),
                 ValueLayout.JAVA_LONG.withName("tv_nsec"));
         private static final int CLOCK_ID =
-                System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("mac") ? 12 : 3;
+                System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("mac") ? 16 : 3;
         private static final MethodHandle CLOCK_GETTIME = initClockGettime();
         static final boolean AVAILABLE = CLOCK_GETTIME != null;
 

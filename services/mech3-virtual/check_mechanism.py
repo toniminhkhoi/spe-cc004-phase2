@@ -101,11 +101,13 @@ def main():
     x = len(results) / elapsed
     s_ms = statistics.mean(results)
     cv = statistics.stdev(results) / s_ms if len(results) > 1 and s_ms > 0 else 0.0
-    cores = (h1["process_cpu_s"] - h0["process_cpu_s"]) / (h1["wall_s"] - h0["wall_s"])
+    proc_cpu_s = h1["process_cpu_s"] - h0["process_cpu_s"]
+    cores = proc_cpu_s / (h1["wall_s"] - h0["wall_s"])
     v_reqs = h1["virtual_thread_requests"] - h0["virtual_thread_requests"]
     nv_reqs = h1["non_virtual_thread_requests"] - h0["non_virtual_thread_requests"]
 
     print(f"\nRequests OK: {len(results)}, errors: {len(errors)}")
+    print(f"  wall time (perf_counter)       = {elapsed:.3f} s  (process CPU = {proc_cpu_s:.3f} s)")
     print(f"  virtual thread requests        = {v_reqs} (non-virtual = {nv_reqs})")
     print(f"  mean server cpu_ms (S)         = {s_ms:.3f} ms  (CV = {cv:.3f}, Exp expected ~ 1.0)")
     print(f"  throughput X                   = {x:.1f} req/s")

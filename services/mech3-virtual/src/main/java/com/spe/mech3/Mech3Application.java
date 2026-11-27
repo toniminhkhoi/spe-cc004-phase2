@@ -30,8 +30,9 @@ public class Mech3Application {
     public static void main(String[] args) {
         Config cfg = parseConfig(args, System.getenv());
 
-        // Set Loom carrier parallelism before any virtual thread is created.
+        // Set Loom carrier parallelism and hard cap before any virtual thread is created.
         System.setProperty("jdk.virtualThreadScheduler.parallelism", String.valueOf(cfg.threads()));
+        System.setProperty("jdk.virtualThreadScheduler.maxPoolSize", String.valueOf(cfg.threads()));
 
         SpringApplication app = new SpringApplication(Mech3Application.class);
         Map<String, Object> props = new HashMap<>();

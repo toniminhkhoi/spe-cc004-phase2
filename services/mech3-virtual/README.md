@@ -15,9 +15,9 @@ Platform: **Java 25 + Spring Boot 4.2 + Project Loom** (`spring.threads.virtual.
 
 | Request | Response |
 |---|---|
-| `GET /work?cpu_ms=<float>&io_ms=<float>` | `200 {"cpu_ms": <elapsed CPU-phase wall ms>, "io_ms": <io_ms>}` |
+| `GET /work?cpu_ms=<float>&io_ms=<float>` | `200 {"cpu_ms": <elapsed CPU-phase wall ms via System.nanoTime()>, "io_ms": <io_ms>}` |
 | missing or invalid `cpu_ms` / `io_ms` | `400 {"error": ...}` |
-| `GET /health` | `200` + JSON: runtime, `virtual_threads_enabled`, `threads`, `process_cpu_s`, virtual-thread counts |
+| `GET /health` | `200` + JSON: runtime, `virtual_threads_enabled`, `threads`, `process_cpu_s`, `wall_s` (`System.nanoTime()`), virtual-thread counts |
 
 With `--extra_fields` / `EXTRA_FIELDS=1`, `/work` also returns `worker` (virtual thread id) and `is_virtual`. **Off by default** in shared measurements.
 
@@ -85,4 +85,4 @@ The JVM JIT compiler optimizes hot paths during the first 1–2 seconds of load.
 
 ## Calibrating the CPU part
 
-In OpenJDK, `ThreadMXBean.getCurrentThreadCpuTime()` returns `-1` on virtual threads. `WorkController` therefore reads `clock_gettime(CLOCK_THREAD_CPUTIME_ID)` via Java 25's FFM API (`java.lang.foreign`, with `--enable-native-access=ALL-UNNAMED` configured in `pom.xml`) so the busy-wait measures actual OS carrier-thread CPU time rather than wall time. Calibration checks that `mean(cpu_ms)` matches `S` and `CV ≈ 1.0` (observed above: `mean = 10.351 ms`, `CV = 0.981` for `S = 10 ms`).
+In OpenJDK, `ThreadMXBean.getCurrentThreadCpuTime()` returns `-1` on virtual threads. `WorkController` therefore reads `clock_gettime(CLOCK_THREAD_CPUTIME_ID)` via Java 25's FFM API (`java.lang.foreign`, with `--enable-native-access=ALL-UNNAMED` configured in `pom.xml`) so the busy-wait measures actual OS carrier-thread CPU time rather than wall time, while `System.nanoTime()` (Java's equivalent of Python `time.perf_counter()`) records the elapsed wall time returned in `cpu_ms` and `/health` (`wall_s`), and `check_mechanism.py` reports `perf_counter` wall time alongside process CPU time. Calibration checks that `mean(cpu_ms)` matches `S` and `CV ≈ 1.0` (observed above: `mean = 10.351 ms`, `CV = 0.981` for `S = 10 ms`).
