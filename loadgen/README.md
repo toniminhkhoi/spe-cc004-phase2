@@ -86,7 +86,7 @@ Under the [service contract](../docs/design/service-spec.md) the URL must includ
 | `--cpu-interval` | CPU sampling period, seconds. Needed to record CPU | no |
 | `--pin-cpus` | Pin the load generator to these cores, e.g. `6,7` (Linux, Windows) | no |
 | `--spin-ms` | See [Send accuracy](#send-accuracy) | no (default 0) |
-| `--save-body` | Store the first 200 characters of each response body (e.g. to check the thread name) | no |
+| `--save-body` | Store the first 200 characters of each response body (e.g. to check that it has `cpu_ms` and `io_ms`) | no |
 
 Find the service PID: Linux `pgrep -f <name>`, Windows `Get-Process <name>` in PowerShell.
 
@@ -168,6 +168,26 @@ Same check for the sleep itself (`python check_timer.py --sleep-ms 1 5 10 --samp
 | 10 ms | 15.67 / 16.62 ms | 10.14 / 10.21 ms |
 
 The value of `--spin-ms` must be chosen and checked on the measurement machine with `summarize.py`.
+
+## Limit in deep overload
+
+The generator is one process with one event loop. It keeps to its schedule while a few hundred requests are open at once. When the service has collapsed and thousands of requests are waiting, the loop also has to handle the responses that come back in bursts, and sends start to leave late.
+
+Check on our machine (WSL2, 28/11/2026, `cpu_ms=10&io_ms=40`, c = 4, `--spin-ms 2`, seed 42). `lag_p99` per 2 s of the run:
+
+| Service, λ = 440 | Requests open at once | `lag_p99` | Whole run: `gap_sent_cv` / `gap_sched_cv`, `lag_p99` |
+|---|---|---|---|
+| mech2 (X = 393, all OK) | rises to about 720 | at most 4.9 ms | 1.011 / 1.001, 0.88 ms |
+| mech3 (X = 145, 82% OK) | up to about 720 | 0.2–0.7 ms | 1.466 / 1.001, 53 ms |
+| | 1,400–4,200 | 16–143 ms in some windows | |
+
+At λ ≤ 320 every run of both mechanisms had `lag_p99` ≤ 0.21 ms.
+
+How to use such runs:
+
+- A run that fails the screening rule is not used for numbers (R, X in the model fit), as for any other run.
+- It can still support the qualitative result "the service collapses here": the send delay (tens of ms) is far below the response time (seconds) and cannot explain a drop in throughput.
+- Report it with the number of open requests, so the reader can see where the generator stops being exact.
 
 ## Rules for real measurements
 

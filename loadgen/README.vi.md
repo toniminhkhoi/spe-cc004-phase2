@@ -86,7 +86,7 @@ URL theo [đặc tả service](../docs/design/service-spec.vi.md) phải có đ�
 | `--cpu-interval` | Chu kỳ lấy mẫu CPU, giây. Cần có để ghi CPU | không |
 | `--pin-cpus` | Gắn bộ tạo tải vào các lõi này, ví dụ `6,7` (Linux, Windows) | không |
 | `--spin-ms` | Xem [Độ chính xác khi gửi](#độ-chính-xác-khi-gửi) | không (mặc định 0) |
-| `--save-body` | Lưu 200 ký tự đầu của phản hồi (ví dụ để kiểm tra tên thread) | không |
+| `--save-body` | Lưu 200 ký tự đầu của phản hồi (ví dụ để kiểm tra có `cpu_ms` và `io_ms`) | không |
 
 Tìm PID của service: Linux `pgrep -f <tên>`, Windows `Get-Process <tên>` trong PowerShell.
 
@@ -168,6 +168,26 @@ Kiểm tra chính lệnh ngủ (`python check_timer.py --sleep-ms 1 5 10 --sampl
 | 10 ms | 15,67 / 16,62 ms | 10,14 / 10,21 ms |
 
 Giá trị `--spin-ms` phải chọn và kiểm tra lại trên máy đo bằng `summarize.py`.
+
+## Giới hạn khi quá tải sâu
+
+Bộ tạo tải là một tiến trình với một event loop. Nó giữ đúng lịch khi chỉ có vài trăm request đang mở cùng lúc. Khi service đã sụp và hàng nghìn request đang chờ, vòng lặp còn phải xử lý các phản hồi trả về dồn theo cụm, nên request bắt đầu bị gửi trễ.
+
+Kiểm tra trên máy của nhóm (WSL2, 28/11/2026, `cpu_ms=10&io_ms=40`, c = 4, `--spin-ms 2`, seed 42). `lag_p99` theo từng 2 giây của lần chạy:
+
+| Service, λ = 440 | Số request đang mở cùng lúc | `lag_p99` | Cả lần chạy: `gap_sent_cv` / `gap_sched_cv`, `lag_p99` |
+|---|---|---|---|
+| mech2 (X = 393, OK hết) | tăng dần tới khoảng 720 | tối đa 4,9 ms | 1,011 / 1,001, 0,88 ms |
+| mech3 (X = 145, 82% OK) | tới khoảng 720 | 0,2–0,7 ms | 1,466 / 1,001, 53 ms |
+| | 1.400–4.200 | 16–143 ms ở một số cửa sổ | |
+
+Ở λ ≤ 320, mọi lần chạy của cả hai cơ chế đều có `lag_p99` ≤ 0,21 ms.
+
+Cách dùng những lần chạy như vậy:
+
+- Lần chạy không qua quy tắc lọc thì không dùng để lấy số liệu (R, X khi khớp mô hình), như mọi lần chạy khác.
+- Vẫn có thể dùng nó cho kết luận định tính "service sụp ở đây": độ trễ gửi (vài chục ms) nhỏ hơn rất nhiều so với thời gian phản hồi (vài giây), nên không thể giải thích việc thông lượng tụt.
+- Khi báo cáo, ghi kèm số request đang mở, để người đọc thấy từ đâu bộ tạo tải không còn chính xác.
 
 ## Quy tắc khi đo thật
 

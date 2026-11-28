@@ -93,6 +93,8 @@ Một lần chạy chỉ dùng được khi:
 - `cpu_loadgen` không vượt quá số lõi đã gắn, và bộ tạo tải không chạy trên lõi của service;
 - `failed` = 0 khi chưa bão hòa (khi đã bão hòa thì có lỗi là bình thường, đó là kết quả chứ không phải bug).
 
+Khi quá tải sâu (hàng nghìn request đang mở cùng lúc), chính bộ tạo tải bị trễ lịch và lần chạy không qua kiểm tra lag. Không dùng lần chạy đó để lấy số liệu; chỉ dùng để minh chứng service đã sụp. Xem [README.vi.md, Giới hạn khi quá tải sâu](README.vi.md#giới-hạn-khi-quá-tải-sâu).
+
 Ghi lại mọi điều bất thường (sập, chạy lại, có việc chạy nền) trong `data/README.vi.md`, cạnh link dữ liệu.
 
 ## 7. Bàn giao

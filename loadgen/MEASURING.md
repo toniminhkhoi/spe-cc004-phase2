@@ -93,6 +93,8 @@ A run is usable only if:
 - `cpu_loadgen` stays below one full core per pinned core, and the generator did not run on service cores;
 - `failed` is 0 below saturation (failures above saturation are expected and are a result, not a bug).
 
+In deep overload (thousands of requests open at once) the generator itself falls behind and the run fails the lag check. Do not use it for numbers; it may only back the statement that the service collapsed. See [README.md, Limit in deep overload](README.md#limit-in-deep-overload).
+
 Write down anything unusual (crash, rerun, background activity) in `data/README.md` next to the data link.
 
 ## 7. Hand over
