@@ -1,0 +1,58 @@
+{
+  "common": {
+    "comment": "Part 7: Fill in rates, warmup_s, duration_s, timeout_s, base_seed, repetitions accurately from the actual Part 4 sweep file. Set io_mean_s=0.0 when running CPU-only cases.",
+    "rates": [ 20, 50, 80, 110, 200, 320, 440 ],
+    "repetitions": 3,
+    "base_seed": 1000,
+    "service_seed_offset": 100000,
+    "warmup_s": 3.0,
+    "duration_s": 15.0,
+    "timeout_s": 10.0,
+    "io_mean_s": 0.040,
+    "io_dist": "deterministic",
+    "arrival_dist": "poisson",
+    "system_capacity_k": null,
+    "drain": true
+  },
+  "mechanisms": [
+    {
+      "comment": "Mechanism 1: Single-threaded Python asyncio. Replace cpu_mean_s, io_timer_bias_s, and overhead from final benchmark calibration.",
+      "model_label": "mech1_io40",
+      "mechanism": "mech1_single",
+      "servers_c": 1,
+      "cpu_mean_s": 0.010,
+      "cpu_dist": "exponential",
+      "cpu_cv": 1.0,
+      "post_io_returns_to_cpu": true,
+      "io_timer_bias_s": 0.0,
+      "overhead_pre_s": 0.0,
+      "overhead_post_s": 0.0
+    },
+    {
+      "comment": "Mechanism 2: Free-threaded Python 3.14t (c=4 CPU workers separated from the main event loop). Replace cpu_mean_s from health cpu_work_stats.",
+      "model_label": "mech2_io40",
+      "mechanism": "mech2_kernel",
+      "servers_c": 4,
+      "cpu_mean_s": 0.010,
+      "cpu_dist": "exponential",
+      "cpu_cv": 1.0,
+      "post_io_returns_to_cpu": false,
+      "io_timer_bias_s": 0.0,
+      "overhead_pre_s": 0.0,
+      "overhead_post_s": 0.0
+    },
+    {
+      "comment": "Mechanism 3: Java 25 Spring Boot + Project Loom (c=4 fixed carrier threads). Replace cpu_mean_s from low-load measurements.",
+      "model_label": "mech3_io40",
+      "mechanism": "mech3_virtual",
+      "servers_c": 4,
+      "cpu_mean_s": 0.010,
+      "cpu_dist": "exponential",
+      "cpu_cv": 1.0,
+      "post_io_returns_to_cpu": true,
+      "io_timer_bias_s": 0.0,
+      "overhead_pre_s": 0.0,
+      "overhead_post_s": 0.0
+    }
+  ]
+}
