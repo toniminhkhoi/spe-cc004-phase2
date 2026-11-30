@@ -9,7 +9,7 @@ _SIM_DIR = str(Path(__file__).resolve().parent)
 if _SIM_DIR not in sys.path:
     sys.path.insert(0, _SIM_DIR)
 
-from co_engine import ModelConfig, run_co_simulation
+from co_engine import ModelConfig, check_conservation, run_co_simulation
 from run_sim import load_config_runs, load_sweep_runs
 
 
@@ -35,6 +35,15 @@ class TestCoSimulationEngine(unittest.TestCase):
         self.assertEqual(r1["failed"], r1["timeouts"] + r1["dropped"])
         for k in ["sent", "ok", "throughput_rps", "lat_mean", "lat_p99", "mean_Lq", "cpu_service"]:
             self.assertEqual(r1[k], r2[k], f"Mismatch on key '{k}'")
+
+    def test_conservation_check_rejects_lost_requests(self) -> None:
+        cfg = ModelConfig(mechanism="verify", rate=10.0, cpu_mean_s=0.010)
+        good = {"run": "x", "sent": 10, "ok": 8, "failed": 2, "timeouts": 1, "dropped": 1}
+        check_conservation(cfg, good)
+        with self.assertRaises(RuntimeError):
+            check_conservation(cfg, dict(good, ok=7))       # one request lost
+        with self.assertRaises(RuntimeError):
+            check_conservation(cfg, dict(good, timeouts=0))  # failure types do not add up
 
     def test_mm_inf_zero_queue_and_wait(self) -> None:
         cfg = ModelConfig(

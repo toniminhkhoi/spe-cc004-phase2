@@ -14,7 +14,7 @@
     "arrival_dist": "poisson",
     "cpu_dist": "exponential",
     "post_io_returns_to_cpu": false,
-    "seeds": [ 101, 102, 103 ]
+    "seeds": [ 101, 102, 103, 104, 105, 106, 107, 108, 109, 110 ]
   },
   {
     "comment": "Model 2: M/M/1/K (c=1, K=10, rho=0.8)",
@@ -31,7 +31,7 @@
     "arrival_dist": "poisson",
     "cpu_dist": "exponential",
     "post_io_returns_to_cpu": false,
-    "seeds": [ 101, 102, 103 ]
+    "seeds": [ 101, 102, 103, 104, 105, 106, 107, 108, 109, 110 ]
   },
   {
     "comment": "Model 3: M/M/inf (c=inf, K=inf, expected L=lambda/mu=0.8, Wq=0, R=0.01s)",
@@ -48,7 +48,7 @@
     "arrival_dist": "poisson",
     "cpu_dist": "exponential",
     "post_io_returns_to_cpu": false,
-    "seeds": [ 101, 102, 103 ]
+    "seeds": [ 101, 102, 103, 104, 105, 106, 107, 108, 109, 110 ]
   },
   {
     "comment": "Model 4: M/M/n/n - Erlang-B loss system (n=4, K=4, a=lambda/mu=3.0)",
@@ -65,7 +65,7 @@
     "arrival_dist": "poisson",
     "cpu_dist": "exponential",
     "post_io_returns_to_cpu": false,
-    "seeds": [ 101, 102, 103 ]
+    "seeds": [ 101, 102, 103, 104, 105, 106, 107, 108, 109, 110 ]
   },
   {
     "comment": "Model 5: M/M/c - Multi-server Erlang-C (c=4, K=inf, rho=0.8)",
@@ -82,7 +82,7 @@
     "arrival_dist": "poisson",
     "cpu_dist": "exponential",
     "post_io_returns_to_cpu": false,
-    "seeds": [ 101, 102, 103 ]
+    "seeds": [ 101, 102, 103, 104, 105, 106, 107, 108, 109, 110 ]
   },
   {
     "comment": "Model 6: M/M/c/K (c=4, K=12, rho_offered=0.8)",
@@ -99,6 +99,6 @@
     "arrival_dist": "poisson",
     "cpu_dist": "exponential",
     "post_io_returns_to_cpu": false,
-    "seeds": [ 101, 102, 103 ]
+    "seeds": [ 101, 102, 103, 104, 105, 106, 107, 108, 109, 110 ]
   }
 ]

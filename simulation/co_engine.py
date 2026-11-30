@@ -531,6 +531,25 @@ def build_summary_row(
     }
 
 
+def check_conservation(cfg: ModelConfig, summary: Dict[str, Any]) -> None:
+    """Fail loudly if requests went missing.
+
+    BkiTevSim logs and swallows exceptions raised inside handle_event(), so a bug in an
+    LP would silently lose requests. With drain=True every measured request must end as
+    ok, timeout or dropped.
+    """
+    sent, ok, failed = summary["sent"], summary["ok"], summary["failed"]
+    problems = []
+    if failed != summary["timeouts"] + summary["dropped"]:
+        problems.append(f"failed={failed} != timeouts={summary['timeouts']} + dropped={summary['dropped']}")
+    if cfg.drain and sent != ok + failed:
+        problems.append(f"sent={sent} != ok={ok} + failed={failed}")
+    if not cfg.drain and sent < ok + failed:
+        problems.append(f"sent={sent} < ok={ok} + failed={failed}")
+    if problems:
+        raise RuntimeError(f"Request conservation check failed for run {summary['run']}: " + "; ".join(problems))
+
+
 def run_co_simulation(
     cfg: ModelConfig,
     return_requests: bool = False,
@@ -564,6 +583,7 @@ def run_co_simulation(
 
     lp_stats = sim.get_statistics()["lp_statistics"]
     summary = build_summary_row(cfg, sim_stats, lp_stats, engine_name="coroutine")
+    check_conservation(cfg, summary)
 
     if return_requests:
         records = sorted(sink_lp.state.measure_records, key=lambda r: r.req_id)

@@ -19,11 +19,11 @@ simulation/
 │   ├── dispatchers/                  # Sequential and distributed dispatchers
 │   └── queues/                       # ladder_queue.py, priority_queue.py
 ├── configs/
-│   ├── verify_6models.example.json   # 18 scenario presets verifying 6 analytical queueing models (Part 6)
+│   ├── verify_6models.example.json   # 60 scenario presets (6 models x 10 seeds) verifying 6 analytical queueing models (Part 6)
 │   └── validate_sweep.example.json   # 63-run parametric sweep across 3 service mechanisms (Part 7)
 ├── co_engine.py                      # Core DES engine: ModelConfig, 4 CoLPs, and Event Loop runner
 ├── run_sim.py                        # Unified CLI runner supporting --config and --sweep modes
-├── test_sim.py                       # Automated test suite containing 8 queueing invariant unit tests
+├── test_sim.py                       # Automated test suite containing 9 queueing invariant unit tests
 ├── README.vi.md                      # Vietnamese documentation
 └── README.md                         # English technical documentation (this file)
 ```
@@ -78,7 +78,7 @@ Mapped directly from the empirical web service implementations created in Parts 
 
 | Simulation Parameter | Mechanism 1: Single-thread Event Loop | Mechanism 2: Multi Kernel Thread | Mechanism 3: Multi Virtual Thread |
 | :--- | :---: | :---: | :---: |
-| **Technology** | Python `asyncio` (1 thread) | Python 3.14t (free-threaded GIL) | Java 25 Spring Boot + Loom |
+| **Technology** | Python `asyncio` (1 thread) | Python 3.14t (free-threaded, GIL off) | Java 25 Spring Boot + Loom |
 | **CPU Servers (`servers_c`)** | `1` | `4` | `4` |
 | **I/O Station (`io_dist`)** | `deterministic` ($G/D/\infty$) | `deterministic` ($G/D/\infty$) | `deterministic` ($G/D/\infty$) |
 | **Post-I/O Feedback (`post_io_returns_to_cpu`)** | `True` | `False` | `True` |
@@ -129,7 +129,7 @@ Mapped directly from the empirical web service implementations created in Parts 
 
 ### 6.2. Running the Unit Test Suite
 
-Execute the 8 automated invariant unit tests from the repository root:
+Execute the 9 automated invariant unit tests from the repository root:
 
 ```bash
 python3 -m unittest simulation/test_sim.py -v
@@ -137,13 +137,13 @@ python3 -m unittest simulation/test_sim.py -v
 
 *Expected output:*
 ```text
-Ran 8 tests in ...s
+Ran 9 tests in ...s
 OK
 ```
 
 ### 6.3. Running Analytical Verification (Part 6)
 
-Execute all 18 canonical queueing verification presets ($M/M/1$, $M/M/1/K$, $M/M/\infty$, $M/M/n/n$, $M/M/c$, $M/M/c/K$):
+Execute all 60 canonical queueing verification presets ($M/M/1$, $M/M/1/K$, $M/M/\infty$, $M/M/n/n$, $M/M/c$, $M/M/c/K$):
 
 ```bash
 python3 simulation/run_sim.py \
@@ -151,7 +151,7 @@ python3 simulation/run_sim.py \
   --csv data/processed/sim_verify_6models.csv
 ```
 
-The CLI prints progress tracking from `[1/18]` to `[18/18]` and exports the aggregated validation metrics to the target CSV.
+The CLI prints progress tracking from `[1/60]` to `[60/60]` and exports the aggregated validation metrics to the target CSV.
 
 ### 6.4. Running Empirical Validation Matrix Sweep (Part 7)
 

@@ -19,11 +19,11 @@ simulation/
 │   ├── dispatchers/                  # Bộ điều phối tuần tự và phân tán
 │   └── queues/                       # ladder_queue.py, priority_queue.py
 ├── configs/
-│   ├── verify_6models.example.json   # 18 kịch bản kiểm chứng 6 mô hình lý thuyết (Phần 6)
+│   ├── verify_6models.example.json   # 60 kịch bản (6 mô hình x 10 seed) kiểm chứng 6 mô hình lý thuyết (Phần 6)
 │   └── validate_sweep.example.json   # Ma trận quét tải 63 lượt chạy cho 3 cơ chế (Phần 7)
 ├── co_engine.py                      # Lõi mô phỏng Coroutine: ModelConfig, 4 CoLP, Event Loop runner
 ├── run_sim.py                        # Trình thực thi dòng lệnh CLI hỗ trợ --config và --sweep
-├── test_sim.py                       # Bộ kiểm thử 8 unit tests xác thực các bất biến hàng đợi
+├── test_sim.py                       # Bộ kiểm thử 9 unit tests xác thực các bất biến hàng đợi
 ├── README.vi.md                      # Tài liệu kỹ thuật tiếng Việt (tài liệu này)
 └── README.md                         # Tài liệu kỹ thuật tiếng Anh
 ```
@@ -78,7 +78,7 @@ Căn cứ từ mã nguồn các web service thực nghiệm xây dựng ở Ph�
 
 | Tham số mô phỏng | Cơ chế 1: Single-thread Event Loop | Cơ chế 2: Multi Kernel Thread | Cơ chế 3: Multi Virtual Thread |
 | :--- | :---: | :---: | :---: |
-| **Công nghệ thực tế** | Python `asyncio` (1 thread) | Python 3.14t (free-threaded GIL) | Java 25 Spring Boot + Loom |
+| **Công nghệ thực tế** | Python `asyncio` (1 thread) | Python 3.14t (free-threaded, GIL tắt) | Java 25 Spring Boot + Loom |
 | **Số server CPU (`servers_c`)** | `1` | `4` | `4` |
 | **Trạm I/O (`io_dist`)** | `deterministic` ($G/D/\infty$) | `deterministic` ($G/D/\infty$) | `deterministic` ($G/D/\infty$) |
 | **Quay lại CPU sau I/O (`post_io_returns_to_cpu`)** | `True` | `False` | `True` |
@@ -129,7 +129,7 @@ Căn cứ từ mã nguồn các web service thực nghiệm xây dựng ở Ph�
 
 ### 6.2. Kiểm tra bộ Unit Test nội bộ
 
-Chạy 8 bài kiểm thử đơn vị tự động từ thư mục gốc của repository:
+Chạy 9 bài kiểm thử đơn vị tự động từ thư mục gốc của repository:
 
 ```bash
 python3 -m unittest simulation/test_sim.py -v
@@ -137,13 +137,13 @@ python3 -m unittest simulation/test_sim.py -v
 
 *Xác nhận kết quả đạt chuẩn:*
 ```text
-Ran 8 tests in ...s
+Ran 9 tests in ...s
 OK
 ```
 
 ### 6.3. Thực hiện kiểm chứng 6 mô hình lý thuyết (Phần 6 - Verification)
 
-Thực thi 18 kịch bản đối chiếu giữa mô phỏng và công thức giải tích ($M/M/1$, $M/M/1/K$, $M/M/\infty$, $M/M/n/n$, $M/M/c$, $M/M/c/K$):
+Thực thi 60 kịch bản đối chiếu giữa mô phỏng và công thức giải tích ($M/M/1$, $M/M/1/K$, $M/M/\infty$, $M/M/n/n$, $M/M/c$, $M/M/c/K$):
 
 ```bash
 python3 simulation/run_sim.py \
@@ -151,7 +151,7 @@ python3 simulation/run_sim.py \
   --csv data/processed/sim_verify_6models.csv
 ```
 
-Terminal sẽ hiển thị tiến độ từ `[1/18]` đến `[18/18]` và ghi nhận file kết quả tổng hợp tại đường dẫn được chỉ định.
+Terminal sẽ hiển thị tiến độ từ `[1/60]` đến `[60/60]` và ghi nhận file kết quả tổng hợp tại đường dẫn được chỉ định.
 
 ### 6.4. Thực hiện quét ma trận tải xác thực 3 cơ chế (Phần 7 - Validation)
 
