@@ -12,12 +12,16 @@ Aligned to the exact section numbering, notation, and units of `Spe-Ass-Phase2-D
 - **Table 0.1 (Group Members):** `8 | Trần Anh Quân | 2353014 | Part 7: validation and analysis`
 - **Abstract (`[TODO]`):** On four physical cores with $S = 10\text{ ms}$ and $D = 40\text{ ms}$, mechanism 1 saturates near $100\text{ req/s}$ (peak $X = 84.2\text{ req/s}$), whereas mechanisms 2 and 3 keep up to $320\text{ req/s}$ with zero failures; near saturation ($\lambda = 320\text{ req/s}$) mechanism 2 achieves lower latency ($60.8 \pm 4.2\text{ ms}$, $R_{p99} = 128.6\text{ ms}$) than mechanism 3 ($101.8 \pm 58.5\text{ ms}$, $R_{p99} = 468.3\text{ ms}$) because virtual threads must remount on a busy carrier thread after the I/O wait.
 - **Section 5 (`[TODO: number of repetitions]`):** $3 \times 7 \times 2 = 42$ configurations, each repeated $n = 3$ times with different random seeds (**126 runs in total**).
-- **Section 9.1 & 9.2 (Machine & Procedure):**
-  - **Machine:** 13th Gen Intel Core i7-13620H (16 logical CPUs, 8 core pairs in WSL2), Windows 11 with WSL2 Ubuntu 24.04.2 LTS (`5.15.167.4-microsoft-standard-WSL2`).
-  - **Core split (identical to Table 9.1):** Service on `taskset -c 0,2,4,6` (4 physical cores), siblings `1,3,5,7` idle, load generator on `--pin-cpus 8,9,10,11`.
+- **Table 7.1 (Wall clock vs CPU time):** Keep existing numbers; note in caption that they were measured on **AMD Ryzen 5 5600X** (24/11 & 28/11) to demonstrate the wall-clock bug independently of the measurement host.
+- **Section 9.1, 9.2, 9.3 & 9.5 (Official Intel i7-13620H Machine, Tables 9.1–9.2, Figure 9.1 & Evidence):**
+  - **Machine:** 13th Gen Intel Core i7-13620H — **10 physical cores, 16 logical CPUs** (**6 P-cores with SMT** on host logical CPUs `0–11` + **4 E-cores without SMT** on host logical CPUs `12–15`; verified via `GetLogicalProcessorInformationEx` and WSL2 `lscpu -e=CPU,CORE`, see `data/processed/bench_logs/evidence_lscpu.png`). Inside WSL2, Hyper-V exposes the 16 host CPUs uniformly as 8 virtual cores $\times$ 2 threads (`0/1`, `2/3`, ..., `14/15`).
+  - **Core split (Table 9.1):** Service on `taskset -c 0,2,4,6` (P-cores 0–3), SMT siblings `1,3,5,7` idle, load generator on `--pin-cpus 8,9,10,11` (P-cores 4–5), E-cores `12–15` unused.
+  - **Intel `--spin-ms` check (Table 9.2, Mech 2, $\lambda = 320$, $S=10$, $D=40$, `seed=1000`, `spin_ms_check_intel.csv`):** `--spin-ms 0` → `CV_sched=0.992`, `CV_sent=1.012`, $\ell_{p99} = 1.26\text{ ms}$ (exceeds `1.0 ms`); `--spin-ms 2` → `CV_sched=0.992`, `CV_sent=0.992`, $\ell_{p99} = 0.13\text{ ms}$.
+  - **Re-plotted Figure 9.1 (`data/processed/bench_logs/fig9_1_overload_lag_intel.png`):** Official Intel `seed=1010` (`rep2`, $\lambda = 440, D = 40\text{ ms}$): Mech 3 reaches 2,637 open requests with per-second $\ell_{p99}$ spikes to `87.4 ms` (overall $\ell_{p99} = 22.0\text{ ms}$, $|\Delta\text{CV}| = 0.130$, 50 timeouts); Mech 2 stays $\le 883$ open ($\ell_{p99} = 0.16\text{ ms}$).
+  - **Live saturation evidence PNGs:** `data/processed/bench_logs/evidence_{lscpu,mech1,mech2,mech3}.png` (startup log, `/health`, per-CPU saturation bars, `top -H` & `ps -L`).
   - **Procedure:** $n = 3$ repetitions, $W = 3\text{ s}$, $\tau = 15\text{ s}$, $T_{\text{out}} = 10\text{ s}$, pause $= 2\text{ s}$, `base_seed = 1000`, `shuffle = true`, `--spin-ms 2`, `--cpu-interval 0.5`, `--save-body`. After any overload run ($\rho \ge 1$), the service is restarted cleanly so leftover server backlog does not contaminate the next run (mechanism 3 runs a 3 s JIT warm-up burst after each start).
-  - **Load generator accuracy (90 stable runs):** median $\ell_{p99} = 0.356\text{ ms}$, $\max |\text{CV}_{\text{sent}} - \text{CV}_{\text{sched}}| = 0.0013$, $\max$ loadgen CPU $= 0.41$ cores; **89/90 stable runs (98.9%)** pass every Section 9.4 check (one run, `mech2_io0_r20_rep3`, had $\ell_{p99} = 1.067\text{ ms}$ vs $1.0\text{ ms}$ with $|\Delta\text{CV}| = 0.0001$ and 0 failures).
-- **Appendix B (Code Versions):** Update/add `Simulation | origin/simulation 0b41344 (engine a3342a4)`, `Verification | origin/verification c58aeaf (Part 6)`, and `Validation & analysis | origin/analysis (Part 7)`.
+  - **Load generator accuracy (90 stable runs):** median $\ell_{p99} = 0.356\text{ ms}$, $\max |\text{CV}_{\text{sent}} - \text{CV}_{\text{sched}}| = 0.0013$, $\max$ loadgen CPU $= 0.41$ cores; **89/90 stable runs (98.9%)** pass every Section 9.4 check. The single borderline exception (`mech2_io0_r20_rep3`, $\ell_{p99} = 1.067\text{ ms}$ vs $1.0\text{ ms}$, $|\Delta\text{CV}| = 0.0001$, zero failures) is retained transparently to preserve $n = 3$ (excluding it via `--exclude-flagged-stable` changes that point's validation error only from $-16.8\%$ to $-16.1\%$ while widening $t_{0.975,n-1}$ from $4.303$ to $12.706$, leaving verdicts unchanged).
+- **Appendix B (Code Versions):** Update/add `Simulation | origin/simulation 0b41344 (engine a3342a4)`, `Verification | origin/verification c58aeaf (Part 6)`, and `Validation & analysis | origin/validation (Part 7)`.
 
 ---
 
@@ -25,14 +29,14 @@ Aligned to the exact section numbering, notation, and units of `Spe-Ass-Phase2-D
 
 ### 12.1 Method and Parameter Estimation
 
-Validation compares the verified Part 5 BkiTevSim model (Sections 10–11) against all 126 real shared-machine measurements. To eliminate arrival-stream noise, `analysis/sim_bridge.py` passes each real run's exact `seed_used` into `simulation/run_sim.py` (**Common Random Numbers**). For each configuration we compute:
+Validation compares the verified Part 5 BkiTevSim model (Sections 10–11) against all 126 real shared-machine measurements. To eliminate arrival-stream noise, `analysis/sim_bridge.py` passes each real run's exact `seed_used` into `simulation/run_sim.py` (**Common Random Numbers** on the Poisson arrival stream via `arrival_seed`; exponential CPU demands $T \sim \text{Exp}(S)$ are drawn independently by each runtime's RNG and BkiTevSim's `service_seed`). For each configuration we compute:
 - two-sided 95% Student-$t$ replication CIs ($n = 3$, $t_{0.975,2} = 4.303$): $\bar{Y} \pm 4.303\, s_Y / \sqrt{3}$;
 - signed relative error $\epsilon = 100\,(\bar{Y}_{\text{sim}} - \bar{Y}_{\text{meas}}) / \bar{Y}_{\text{meas}}$;
 - paired-$t$ 95% CI on seed-matched differences $d_i = Y_{\text{sim}, i} - Y_{\text{meas}, i}$.
 
-Verdicts are evaluated strictly on **stable** operating points ($\rho = \lambda S / c < 1$); overload runs ($\rho \ge 1$) are finite transient episodes and excluded from steady-state verdicts. A stable point passes when $|\epsilon_{\bar{R}}| \le 15\%$, $|\epsilon_X| \le 10\%$, and $|\epsilon_{U_{\text{cpu}}}| \le 15\%$ simultaneously (`VALIDATED`: $\ge 75\%$; `PARTIAL`: $50\%\text{–}74\%$; `NOT_VALIDATED`: $< 50\%$).
+Verdicts are evaluated strictly on **stable** operating points ($\rho = \lambda S / c < 1$); overload runs ($\rho \ge 1$) are finite transient episodes and excluded from steady-state verdicts. A stable point passes when $|\epsilon_{\bar{R}}| \le 15\%$, $|\epsilon_X| \le 10\%$, and $|\epsilon_{U_{\text{cpu}}}| \le 15\%$ simultaneously (`VALIDATED`: $\ge 75\%$; `PARTIAL`: $50\%\text{–}74\%$; `NOT_VALIDATED`: $< 50\%$). These tolerances follow standard queueing capacity-planning practice (Jain, 1991): throughput $X$ is conservation-bound ($\le 10\%$), whereas $\bar{R}$ and $U_{\text{cpu}}$ amplify queueing sensitivity near saturation ($\le 15\%$).
 
-We evaluate both an **uncalibrated baseline** (nominal $S = 10\text{ ms}$, zero overhead/timer bias) and an **independently calibrated model** using only pre-sweep measurements from `check_timer.py` and `check_mechanism.py` (no fitting to sweep residuals):
+We evaluate both an **uncalibrated baseline** (nominal $S = 10\text{ ms}$, zero overhead/timer bias) and an **independently calibrated model** using only pre-sweep measurements from `check_timer.py` and `check_mechanism.py` (no fitting to sweep residuals; since `check_mechanism.py` runs at $D = 0$, it measures total `pre + post` overhead — $0.10$, $0.14$, and $0.42\text{ ms}$ — apportioned $\approx 70/30$ into `0.30 / 0.12 ms` request-parse/response-serialize for Mech 3, while placing Mech 1's $0.10\text{ ms}$ in `pre` changes stable $\bar{R}$ by $< 0.2\text{ ms}$):
 
 | Mechanism | Saturation $X$ (req/s) | $U_{\text{cpu}}$ (cores) | $\bar{S}_{\text{consumed}}$ (ms) | Server overhead (`pre` / `post`, ms) | $\delta_{\text{timer}}$ (ms) |
 |---|---:|---:|---:|---:|---:|
@@ -83,6 +87,8 @@ We evaluate both an **uncalibrated baseline** (nominal $S = 10\text{ ms}$, zero 
 
 ### 12.3 Discussion of Validation Discrepancies
 
+Note the distinction between statistical and engineering significance in Section 12.2: mechanism 2's tight measurement variance ($\pm 0.4\text{–}1.1\text{ ms}$) makes its physical $\approx 1.5\text{ ms}$ loopback HTTP/TCP RTT statistically non-zero ($0 \notin \text{CI}$ on 6/12 points) despite only $1\text{–}4\%$ relative error, whereas mechanism 3's larger run-to-run variance ($\pm 2.0\text{–}58.5\text{ ms}$, $t_{0.975,2} = 4.303$) yields wide paired-$t$ CIs covering zero on 12/12 points even at $-27.9\%$ error.
+
 Because Part 6 (`origin/verification` `c58aeaf`) verified the exact Part 5 engine (`origin/simulation` `a3342a4`/`0b41344`) over 220 runs—127/129 interval checks and 49/49 exact checks passing, including both `tandem` (mechanism 2) and `feedback` (mechanisms 1 & 3) at $D = 40\text{ ms}$—the discrepancies below are confirmed modeling abstractions rather than simulator bugs:
 
 - **Mechanism 2 (`VALIDATED`, 11/12 stable points):** Calibrated $D = 40\text{ ms}$ errors stay within $-4.5\%$ to $-1.2\%$ across all six stable rates, and $\lambda = 440$ overload matches within $+0.3\%$ ($1288.9$ vs $1284.4\text{ ms}$). The single stable miss ($D = 0, \lambda = 20$: $-16.8\%$) comes from $\approx 1.5\text{ ms}$ unmodeled loopback HTTP/TCP RTT on a $10\text{ ms}$ baseline.
@@ -118,6 +124,8 @@ Because mechanisms 1 and 3 reached `PARTIAL` validation, all comparisons below u
 | 200 | $58.7 \pm 34.0$ | $6661 \pm 986$ | 10181 | 1.00 | $202.0 \pm 8.4$ | $11.9 \pm 0.4$ | 49.2 | 2.08 | $202.0 \pm 8.2$ | $11.5 \pm 0.2$ | 47.1 | 2.04 |
 | 320 | $19.3 \pm 11.6$ | $6901 \pm 3777$ | 9230 | 1.00 | $320.2 \pm 6.5$ | $18.2 \pm 3.1$ | 65.2 | 3.25 | $320.1 \pm 6.9$ | $24.7 \pm 4.3$ | 93.8 | 3.38 |
 | 440 | $22.4 \pm 43.5^*$ | $7252 \pm 592^*$ | 8453$^*$ | 1.00 | $379.8 \pm 8.6$ | $1365.4 \pm 178$ | 2417 | 3.99 | $375.9 \pm 11.7$ | $1538.3 \pm 538$ | 2610 | 4.00 |
+
+*(Note on overload tables: under high timeout rates $P_{\text{fail}} = 0.58\text{–}0.99$, $\bar{R}$ is right-censored at $T_{\text{out}} = 10\text{ s}$ over surviving completions only, and $R_{p99}$ can slightly exceed $10{,}000\text{ ms}$ when read timeouts fire per I/O operation after headers arrive. Symmetric Student-$t$ intervals on high-variance overload rows are clamped to physical bounds $R, X \ge 0$ and $P_{\text{fail}} \in [0, 1]$ in the charts. Mechanism 2 at $D = 0, \lambda = 20$ retains borderline run `mech2_io0_r20_rep3` transparently.)*
 
 ![Response Time Comparison (D=40 ms)](../../data/processed/part7-validation/charts/01_compare_latency_cpu10_io40.png)
 

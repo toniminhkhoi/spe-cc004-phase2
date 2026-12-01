@@ -1,0 +1,48 @@
+
+== mech2_r320_spin0 ==
+  rate             320
+  seed             1000
+  sent             4844
+  ok               4844
+  failed           0
+  throughput_rps   321.467
+  lat_mean         0.0592667
+  lat_p50          0.055541
+  lat_p90          0.080747
+  lat_p99          0.104273
+  lat_max          0.14008
+  gap_sched_mean   0.0030956
+  gap_sched_cv     0.992178
+  gap_sent_mean    0.00309545
+  gap_sent_cv      1.01184
+  lag_mean         0.000637517
+  lag_p99          0.001259
+  lag_max          0.002965
+  cpu_pid302       322.693
+  cpu_loadgen      7.33333
+  cpu_system       20.5967
+
+== mech2_r320_spin2 ==
+  rate             320
+  seed             1000
+  sent             4844
+  ok               4844
+  failed           0
+  throughput_rps   321.133
+  lat_mean         0.0607586
+  lat_p50          0.056389
+  lat_p90          0.084786
+  lat_p99          0.108729
+  lat_max          0.161972
+  gap_sched_mean   0.0030956
+  gap_sched_cv     0.992178
+  gap_sent_mean    0.00309563
+  gap_sent_cv      0.991842
+  lag_mean         1.86511e-05
+  lag_p99          0.000127
+  lag_max          0.001996
+  cpu_pid302       327.643
+  cpu_loadgen      40.42
+  cpu_system       23.0967
+
+wrote /mnt/c/Users/anhqu/Downloads/SPE/spe-cc004-phase2/data/processed/bench_logs/spin_ms_check_intel.csv

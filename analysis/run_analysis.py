@@ -126,7 +126,7 @@ def write_markdown_summary(
         f"Engineering tolerances (from config): "
         f"$R_{{\\text{{mean}}}}$ relative error $\\le {vc.get('max_lat_mean_rel_err_pct', 15.0):g}\\%$, "
         f"throughput $X$ $\\le {vc.get('max_throughput_rel_err_pct', 10.0):g}\\%$, "
-        f"CPU% $U$ $\\le {vc.get('max_cpu_rel_err_pct', 15.0):g}\\%$."
+        f"CPU use $U_{{\\text{{cpu}}}}$ $\\le {vc.get('max_cpu_rel_err_pct', 15.0):g}\\%$."
     )
     lines.append("")
     if verdicts:
@@ -159,7 +159,7 @@ def write_markdown_summary(
     else:
         lines.append(f"## 3. Part 5 BkiTevSim Simulation Summary ({conf_pct}% Student-t CI — Unvalidated, Pending Real Measurements)")
     lines.append("")
-    lines.append("| Mechanism | Workload | $\\lambda$ (req/s) | $\\rho_{\\text{nom}}$ | Regime | $n$ | $R_{\\text{mean}}$ (ms) | $R_{p99}$ (ms) | $X$ (req/s) | CPU% | Fail (%) | Flagged |")
+    lines.append("| Mechanism | Workload | $\\lambda$ (req/s) | $\\rho_{\\text{nom}}$ | Regime | $n$ | $R_{\\text{mean}}$ (ms) | $R_{p99}$ (ms) | $X$ (req/s) | $U_{\\text{cpu}}$ (cores) | Fail (%) | Flagged |")
     lines.append("|---|---|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|")
     for r in measured_agg:
         lines.append(
@@ -168,7 +168,7 @@ def write_markdown_summary(
             f"{_fmt_ci(r['lat_mean_mean'], r['lat_mean_ci_hw'], 2, 1000.0)} | "
             f"{_fmt_ci(r['lat_p99_mean'], r['lat_p99_ci_hw'], 2, 1000.0)} | "
             f"{_fmt_ci(r['throughput_rps_mean'], r['throughput_rps_ci_hw'], 1)} | "
-            f"{_fmt_ci(r['cpu_service_mean'], r['cpu_service_ci_hw'], 1)} | "
+            f"{_fmt_ci(r['cpu_service_mean'], r['cpu_service_ci_hw'], 2, 0.01)} | "
             f"{_fmt_num(r['fail_rate_pct_mean'], 1)} | "
             f"{r['runs_with_severe_flags']}/{r['replications']} |"
         )
@@ -240,6 +240,7 @@ def run_pipeline(
     out_dir: Optional[Path] = None,
     charts_dir: Optional[Path] = None,
     include_smoke: bool = False,
+    exclude_flagged_stable: bool = False,
     is_synthetic: bool = False,
 ) -> Dict[str, Any]:
     """Execute the full Part 7 analysis and validation workflow."""
@@ -324,7 +325,11 @@ def run_pipeline(
         return summary_payload
 
     confidence = float(cfg.get("confidence", 0.95))
-    measured_agg = aggregate_runs(measured_runs, confidence=confidence)
+    measured_agg = aggregate_runs(
+        measured_runs,
+        confidence=confidence,
+        exclude_flagged_stable=exclude_flagged_stable,
+    )
     calibration = extract_calibration_estimates(measured_runs)
 
     # Persist measured per-run & aggregated CSVs
@@ -368,7 +373,12 @@ def run_pipeline(
     comparison_rows: List[Dict[str, Any]] = []
     verdicts: Dict[str, Dict[str, Any]] = {}
     if sim_runs:
-        comparison_rows = compare_sim_vs_measured(measured_runs, sim_runs, cfg)
+        comparison_rows = compare_sim_vs_measured(
+            measured_runs,
+            sim_runs,
+            cfg,
+            exclude_flagged_stable=exclude_flagged_stable,
+        )
         verdicts = evaluate_mechanism_verdicts(comparison_rows, cfg)
         write_csv(resolved_out / "validation_comparison.csv", comparison_rows)
 
@@ -442,6 +452,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--charts-dir", type=Path, default=None, help="Output directory for charts (default: <out-dir>/charts)")
     p.add_argument("--confidence", type=float, default=None, help="Override confidence level (e.g., 0.95)")
     p.add_argument("--include-smoke", action="store_true", help="Include folders named 'smoke' when scanning --raw-dir")
+    p.add_argument(
+        "--exclude-flagged-stable",
+        action="store_true",
+        help="Exclude stable runs with severe screening flags from steady-state aggregation and validation (still retained in runs_measured.csv)",
+    )
     return p
 
 
@@ -471,6 +486,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         out_dir=args.out_dir,
         charts_dir=args.charts_dir,
         include_smoke=args.include_smoke,
+        exclude_flagged_stable=args.exclude_flagged_stable,
     )
     print(f"[Part 7] Ingested {payload['measured_runs_count']} measured runs, "
           f"{payload['simulated_runs_count']} simulated runs, "

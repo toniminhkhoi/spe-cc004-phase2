@@ -586,10 +586,22 @@ def aggregate_runs(
     run_rows: Sequence[Dict[str, Any]],
     confidence: float = 0.95,
     metrics: Sequence[str] = AGG_METRICS,
+    exclude_flagged_stable: bool = False,
 ) -> List[Dict[str, Any]]:
-    """Aggregate per-run rows by (mechanism, cpu_ms, io_ms, rate) with Student-t CIs."""
+    """Aggregate per-run rows by (mechanism, cpu_ms, io_ms, rate) with Student-t CIs.
+
+    When exclude_flagged_stable=True, stable runs (regime == 'stable') that failed
+    severe screening checks (usable_for_validation == False) are omitted from the
+    aggregated steady-state averages while remaining in runs_measured.csv.
+    """
     groups: Dict[Tuple[str, float, float, float], List[Dict[str, Any]]] = defaultdict(list)
     for row in run_rows:
+        if (
+            exclude_flagged_stable
+            and str(row.get("regime")) == "stable"
+            and not row.get("usable_for_validation", True)
+        ):
+            continue
         key = (
             str(row["mechanism"]),
             float(row["cpu_ms"]),

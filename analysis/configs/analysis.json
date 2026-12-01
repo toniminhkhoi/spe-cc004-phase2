@@ -43,7 +43,7 @@
     }
   },
   "quality_screening": {
-    "_note": "Engineering screening rules from docs/design/service-spec.md (not a statistical hypothesis test from the assignment). Flagged runs are retained in outputs and explicitly documented.",
+    "_note": "Engineering screening rules from docs/design/service-spec.md (not a statistical hypothesis test from the assignment). Flagged runs are retained transparently in runs_measured.csv. loadgen_pinned_cores=2 denotes the 2 physical P-cores (4 HT logical CPUs 8-11) assigned to the single-threaded asyncio load generator.",
     "max_lag_p99_fraction_of_cpu_stable": 0.10,
     "max_lag_p99_fraction_of_lat_overload": 0.01,
     "max_gap_cv_diff": 0.10,

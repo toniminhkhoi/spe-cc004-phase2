@@ -1,0 +1,141 @@
+=== COMMAND ===
+PORT=8083 THREADS=4 taskset -c 0,2,4,6 java --enable-native-access=ALL-UNNAMED -jar target/mech3-0.0.1-SNAPSHOT.jar
+
+=== STARTUP LOG ===
+[mech3] Java 25.0.5.1 | carrier threads (THREADS) = 4 | http://127.0.0.1:8083 | pid = 407
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v4.2.0)
+
+2026-12-01T15:40:18.404+07:00  INFO 407 --- [           main] com.spe.mech3.Mech3Application           : Starting Mech3Application v0.0.1-SNAPSHOT using Java 25.0.5.1 with PID 407 (/home/anhquan/spe-bench/services/mech3-virtual/target/mech3-0.0.1-SNAPSHOT.jar started by anhquan in /mnt/c/Users/anhqu/Downloads/SPE)
+2026-12-01T15:40:18.407+07:00  INFO 407 --- [           main] com.spe.mech3.Mech3Application           : No active profile set, falling back to 1 default profile: "default"
+2026-12-01T15:40:18.995+07:00  INFO 407 --- [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat initialized with port 8083 (http)
+2026-12-01T15:40:19.005+07:00  INFO 407 --- [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-12-01T15:40:19.005+07:00  INFO 407 --- [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/11.0.27]
+2026-12-01T15:40:19.024+07:00  INFO 407 --- [           main] b.w.c.s.WebApplicationContextInitializer : Root WebApplicationContext: initialization completed in 584 ms
+2026-12-01T15:40:19.268+07:00  INFO 407 --- [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat started on port 8083 (http) with context path '/'
+2026-12-01T15:40:19.275+07:00  INFO 407 --- [           main] com.spe.mech3.Mech3Application           : Started Mech3Application in 1.188 seconds (process running for 1.56)
+2026-12-01T15:40:19.380+07:00  INFO 407 --- [omcat-handler-0] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-12-01T15:40:19.380+07:00  INFO 407 --- [omcat-handler-0] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
+2026-12-01T15:40:19.381+07:00  INFO 407 --- [omcat-handler-0] o.s.web.servlet.DispatcherServlet        : Completed initialization in 0 ms
+
+
+=== SATURATION BURST ===
+closed-loop: 3422 ok in 9s (380.2 req/s)
+
+=== PER-CPU UTILIZATION (2.0 s /proc/stat) ===
+CPU  0: 100.0%
+CPU  1:   0.5%
+CPU  2:  99.0%
+CPU  3:   0.0%
+CPU  4: 100.0%
+CPU  5:   0.0%
+CPU  6: 100.0%
+CPU  7:   0.0%
+CPU  8:   0.0%
+CPU  9:   7.5%
+CPU 10:   0.5%
+CPU 11:   0.0%
+CPU 12:   0.0%
+CPU 13:   0.0%
+CPU 14:   0.0%
+CPU 15:   0.0%
+
+=== TOP -b -H -o %CPU (2nd frame) ===
+top - 15:40:26 up 0 min,  1 user,  load average: 1.27, 0.30, 0.10
+Threads:  32 total,   4 running,  28 sleeping,   0 stopped,   0 zombie
+%Cpu(s): 12.9 us, 12.3 sy,  0.0 ni, 74.6 id,  0.0 wa,  0.0 hi,  0.1 si,  0.0 st 
+MiB Mem :   7808.3 total,   6649.2 free,    906.0 used,    483.6 buff/cache     
+MiB Swap:   2048.0 total,   2048.0 free,      0.0 used.   6902.3 avail Mem 
+
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+    444 anhquan   20   0 5763420 213200  26188 R  93.0   2.7   0:06.68 ForkJoinPool-1-
+    441 anhquan   20   0 5763420 213200  26188 R  90.5   2.7   0:06.70 ForkJoinPool-1-
+    440 anhquan   20   0 5763420 213200  26188 R  89.9   2.7   0:06.67 ForkJoinPool-1-
+    443 anhquan   20   0 5763420 213200  26188 R  89.9   2.7   0:06.69 ForkJoinPool-1-
+    423 anhquan   20   0 5763420 213200  26188 S   7.6   2.7   0:01.60 C2 CompilerThre
+    437 anhquan   20   0 5763420 213200  26188 S   1.3   2.7   0:00.09 http-nio-127.0.
+    424 anhquan   20   0 5763420 213200  26188 S   0.6   2.7   0:00.90 C1 CompilerThre
+    407 anhquan   20   0 5763420 213200  26188 S   0.0   2.7   0:00.00 java
+    408 anhquan   20   0 5763420 213200  26188 S   0.0   2.7   0:01.20 java
+    409 anhquan   20   0 5763420 213200  26188 S   0.0   2.7   0:00.01 GC Thread#0
+    410 anhquan   20   0 5763420 213200  26188 S   0.0   2.7   0:00.00 G1 Main Marker
+    411 anhquan   20   0 5763420 213200  26188 S   0.0   2.7   0:00.00 G1 Conc#0
+    412 anhquan   20   0 5763420 213200  26188 S   0.0   2.7   0:00.05 G1 Refine#0
+    413 anhquan   20   0 5763420 213200  26188 S   0.0   2.7   0:00.00 G1 Service
+    416 anhquan   20   0 5763420 213200  26188 S   0.0   2.7   0:00.00 VM Periodic Tas
+    417 anhquan   20   0 5763420 213200  26188 S   0.0   2.7   0:00.00 VM Thread
+    418 anhquan   20   0 5763420 213200  26188 S   0.0   2.7   0:00.00 Reference Handl
+    419 anhquan   20   0 5763420 213200  26188 S   0.0   2.7   0:00.00 Finalizer
+    420 anhquan   20   0 5763420 213200  26188 S   0.0   2.7   0:00.00 Signal Dispatch
+    421 anhquan   20   0 5763420 213200  26188 S   0.0   2.7   0:00.00 Service Thread
+    422 anhquan   20   0 5763420 213200  26188 S   0.0   2.7   0:00.00 Monitor Deflati
+    425 anhquan   20   0 5763420 213200  26188 S   0.0   2.7   0:00.00 Notification Th
+    426 anhquan   20   0 5763420 213200  26188 S   0.0   2.7   0:00.00 Common-Cleaner
+    427 anhquan   20   0 5763420 213200  26188 S   0.0   2.7   0:00.00 Cleaner-0
+    429 anhquan   20   0 5763420 213200  26188 S   0.0   2.7   0:00.01 GC Thread#1
+    430 anhquan   20   0 5763420 213200  26188 S   0.0   2.7   0:00.02 GC Thread#2
+    431 anhquan   20   0 5763420 213200  26188 S   0.0   2.7   0:00.00 GC Thread#3
+    434 anhquan   20   0 5763420 213200  26188 S   0.0   2.7   0:00.00 Catalina-utilit
+    435 anhquan   20   0 5763420 213200  26188 S   0.0   2.7   0:00.00 Catalina-utilit
+    436 anhquan   20   0 5763420 213200  26188 S   0.0   2.7   0:00.00 container-0
+    438 anhquan   20   0 5763420 213200  26188 S   0.0   2.7   0:00.00 http-nio-127.0.
+    439 anhquan   20   0 5763420 213200  26188 S   0.0   2.7   0:00.00 VirtualThread-u
+
+
+=== PS -L ===
+    PID     TID PSR %CPU STAT COMMAND
+    407     407   0  0.0 Sl+  java
+    407     408   2 12.6 Sl+  java
+    407     409   2  0.1 Sl+  GC Thread#0
+    407     410   2  0.0 Sl+  G1 Main Marker
+    407     411   6  0.0 Sl+  G1 Conc#0
+    407     412   2  0.5 Sl+  G1 Refine#0
+    407     413   4  0.0 Sl+  G1 Service
+    407     416   2  0.0 Sl+  VM Periodic Tas
+    407     417   4  0.0 Sl+  VM Thread
+    407     418   0  0.0 Sl+  Reference Handl
+    407     419   6  0.0 Sl+  Finalizer
+    407     420   0  0.0 Sl+  Signal Dispatch
+    407     421   6  0.0 Sl+  Service Thread
+    407     422   4  0.0 Sl+  Monitor Deflati
+    407     423   2 17.3 Sl+  C2 CompilerThre
+    407     424   4  9.5 Sl+  C1 CompilerThre
+    407     425   6  0.0 Sl+  Notification Th
+    407     426   0  0.0 Sl+  Common-Cleaner
+    407     427   0  0.0 Sl+  Cleaner-0
+    407     429   6  0.1 Sl+  GC Thread#1
+    407     430   0  0.2 Sl+  GC Thread#2
+    407     431   6  0.0 Sl+  GC Thread#3
+    407     434   6  0.0 Sl+  Catalina-utilit
+    407     435   6  0.0 Sl+  Catalina-utilit
+    407     436   4  0.0 Sl+  container-0
+    407     437   6  1.1 Sl+  http-nio-127.0.
+    407     438   6  0.0 Sl+  http-nio-127.0.
+    407     439   4  0.0 Sl+  VirtualThread-u
+    407     440   2 87.0 Rl+  ForkJoinPool-1-
+    407     441   6 88.1 Rl+  ForkJoinPool-1-
+    407     443   0 91.1 Rl+  ForkJoinPool-1-
+    407     444   4 91.0 Rl+  ForkJoinPool-1-
+
+
+=== GET /health ===
+{
+  "status": "ok",
+  "mechanism": "mech3_java_loom",
+  "java_version": "25.0.5.1",
+  "virtual_threads_enabled": true,
+  "cpu_clock": "clock_gettime(CLOCK_THREAD_CPUTIME_ID)",
+  "threads": 4,
+  "process_cpu_s": 50.39,
+  "wall_s": 12.818055076,
+  "total_requests": 4435,
+  "virtual_thread_requests": 4435,
+  "non_virtual_thread_requests": 0
+}

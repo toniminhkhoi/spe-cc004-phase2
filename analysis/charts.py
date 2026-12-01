@@ -109,6 +109,8 @@ class _SvgPanel:
         self.xlabel = xlabel
         self.ylabel = ylabel
         self.log_y = log_y
+        self.y_min_bound: Optional[float] = None
+        self.y_max_bound: Optional[float] = None
         self.series: List[Dict[str, Any]] = []
         self.vlines: List[Tuple[float, str, str]] = []
         self.hlines: List[Tuple[float, str, str]] = []
@@ -551,6 +553,8 @@ def _render_matplotlib_figure(
     subtitle: str,
     panels: Sequence[_SvgPanel],
     is_synthetic: bool = False,
+    share_y: bool = False,
+    shared_legend_top: bool = False,
 ) -> List[Path]:
     mp_formats = [f for f in formats if f in ("png", "pdf")]
     if not mp_formats or not _has_matplotlib():
@@ -560,8 +564,16 @@ def _render_matplotlib_figure(
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    fig, axes = plt.subplots(nrows, ncols, figsize=(6.2 * ncols, 4.4 * nrows), squeeze=False)
+    fig, axes = plt.subplots(
+        nrows,
+        ncols,
+        figsize=(6.2 * ncols, 4.4 * nrows),
+        squeeze=False,
+        sharey=share_y,
+    )
     flat_axes = [ax for row in axes for ax in row]
+    shared_handles: List[Any] = []
+    shared_labels: List[str] = []
 
     for idx, panel in enumerate(panels):
         if idx >= len(flat_axes):
@@ -578,20 +590,57 @@ def _render_matplotlib_figure(
                 vals = [v if math.isfinite(v) else 0.0 for v in b["values"]]
                 ax.bar(xs, vals, width=width * 0.92, label=b["label"], color=b["color"], alpha=0.85)
             ax.axhline(0.0, color="#6b7280", linewidth=1.0)
+            for yv, hlabel, hcol in panel.hlines:
+                ax.axhline(yv, linestyle="--", color=hcol, linewidth=1.0, alpha=0.8)
+                if hlabel and (not share_y or idx == len(panels) - 1):
+                    ax.text(
+                        0.985,
+                        yv,
+                        hlabel,
+                        transform=ax.get_yaxis_transform(),
+                        fontsize=7.2,
+                        color=hcol,
+                        va="bottom" if yv >= 0 else "top",
+                        ha="right",
+                        bbox={"facecolor": "white", "edgecolor": "none", "alpha": 0.65, "pad": 0.4},
+                    )
             ax.set_xticks(range(ncat))
             ax.set_xticklabels(panel.x_categories, fontsize=8, rotation=20, ha="right")
         else:
+            all_ys: List[float] = []
             for s in panel.series:
                 pts = sorted(s["pts"], key=lambda t: t[0])
                 xs = [p[0] for p in pts]
                 ys = [p[1] for p in pts]
+                all_ys.extend(ys)
                 errs = [p[2] if p[2] is not None else 0.0 for p in pts]
                 ls = "--" if s["dashed"] else "-"
                 mfc = "white" if s["hollow"] else s["color"]
+                yerr_arg: Any = None
+                if any(e > 0 for e in errs):
+                    if panel.y_min_bound is not None or panel.y_max_bound is not None or panel.log_y:
+                        low_errs: List[float] = []
+                        high_errs: List[float] = []
+                        for y, e in zip(ys, errs):
+                            if panel.y_min_bound is not None:
+                                lo_e = min(e, max(0.0, y - panel.y_min_bound))
+                            elif panel.log_y:
+                                lo_e = min(e, max(0.0, y * 0.99))
+                            else:
+                                lo_e = e
+                            if panel.y_max_bound is not None:
+                                hi_e = min(e, max(0.0, panel.y_max_bound - y))
+                            else:
+                                hi_e = e
+                            low_errs.append(lo_e)
+                            high_errs.append(hi_e)
+                        yerr_arg = [low_errs, high_errs]
+                    else:
+                        yerr_arg = errs
                 ax.errorbar(
                     xs,
                     ys,
-                    yerr=errs if any(e > 0 for e in errs) else None,
+                    yerr=yerr_arg,
                     label=s["label"],
                     color=s["color"],
                     marker=s["marker"],
@@ -605,19 +654,68 @@ def _render_matplotlib_figure(
                 xlim = ax.get_xlim()
                 hi = min(xlim[1], ax.get_ylim()[1])
                 ax.plot([0, hi], [0, hi], linestyle=":", color=dcol, label=dlabel)
-            for xv, vlabel, vcol in panel.vlines:
-                ax.axvline(xv, linestyle="--", color=vcol, linewidth=1.1, alpha=0.8)
-            for yv, hlabel, hcol in panel.hlines:
-                ax.axhline(yv, linestyle="--", color=hcol, linewidth=1.1, alpha=0.8)
             if panel.log_y:
                 ax.set_yscale("log")
+            elif panel.y_min_bound is not None and panel.y_max_bound is not None:
+                pad = 0.04 * (panel.y_max_bound - panel.y_min_bound)
+                ax.set_ylim(panel.y_min_bound - pad, panel.y_max_bound + pad)
+            elif panel.y_min_bound is not None:
+                cur_lo, cur_hi = ax.get_ylim()
+                if all_ys and min(all_ys) <= panel.y_min_bound + 1e-9:
+                    ax.set_ylim(bottom=panel.y_min_bound - 0.025 * max(1.0, cur_hi - panel.y_min_bound))
+                else:
+                    ax.set_ylim(bottom=panel.y_min_bound)
+
+            xlim = ax.get_xlim()
+            xspan = max(1e-9, xlim[1] - xlim[0])
+            for xv, vlabel, vcol in panel.vlines:
+                ax.axvline(xv, linestyle="--", color=vcol, linewidth=1.1, alpha=0.8)
+                if vlabel:
+                    near_right = (xv - xlim[0]) > 0.72 * xspan
+                    ax.text(
+                        xv,
+                        0.97,
+                        f"{vlabel} " if near_right else f" {vlabel}",
+                        transform=ax.get_xaxis_transform(),
+                        fontsize=7.5,
+                        color=vcol,
+                        va="top",
+                        ha="right" if near_right else "left",
+                        bbox={"facecolor": "white", "edgecolor": "none", "alpha": 0.65, "pad": 0.6},
+                    )
+            for yv, hlabel, hcol in panel.hlines:
+                ax.axhline(yv, linestyle="--", color=hcol, linewidth=1.1, alpha=0.8)
+                if hlabel:
+                    ax.text(
+                        0.985,
+                        yv,
+                        hlabel,
+                        transform=ax.get_yaxis_transform(),
+                        fontsize=7.5,
+                        color=hcol,
+                        va="bottom" if yv >= 0 else "top",
+                        ha="right",
+                        bbox={"facecolor": "white", "edgecolor": "none", "alpha": 0.65, "pad": 0.5},
+                    )
 
         ax.set_title(panel.title, fontsize=11)
         ax.set_xlabel(panel.xlabel, fontsize=10)
-        ax.set_ylabel(panel.ylabel, fontsize=10)
+        if not share_y or (idx % ncols == 0):
+            ax.set_ylabel(panel.ylabel, fontsize=10)
         ax.grid(alpha=0.25)
-        if ax.get_legend_handles_labels()[1]:
-            ax.legend(fontsize=8.5, loc="best")
+        h, l = ax.get_legend_handles_labels()
+        if l:
+            if shared_legend_top:
+                if not shared_labels:
+                    shared_handles, shared_labels = h, l
+            else:
+                ax.legend(fontsize=8.5, loc="best")
+
+    if share_y:
+        # Ensure shared y-axis starts at y_min_bound (e.g. 0) when requested
+        min_bounds = [p.y_min_bound for p in panels if p.y_min_bound is not None]
+        if min_bounds and not any(p.log_y for p in panels):
+            flat_axes[0].set_ylim(bottom=min(min_bounds))
 
     for j in range(len(panels), len(flat_axes)):
         flat_axes[j].axis("off")
@@ -626,8 +724,20 @@ def _render_matplotlib_figure(
     if is_synthetic:
         full_title = "[SYNTHETIC DEMO — DO NOT USE IN FINAL REPORT]\n" + full_title
     title_fs = 9.5 if ncols == 1 else 11.5
-    fig.suptitle(full_title, fontsize=title_fs, fontweight="bold")
-    fig.tight_layout(rect=[0, 0, 1, 0.90 if ncols == 1 else 0.92])
+    fig.suptitle(full_title, fontsize=title_fs, fontweight="bold", y=0.985)
+    if shared_legend_top and shared_labels:
+        fig.legend(
+            shared_handles,
+            shared_labels,
+            loc="upper center",
+            bbox_to_anchor=(0.5, 0.875),
+            ncol=min(4, len(shared_labels)),
+            fontsize=9.0,
+            frameon=True,
+        )
+        fig.tight_layout(rect=[0, 0, 1, 0.81])
+    else:
+        fig.tight_layout(rect=[0, 0, 1, 0.90 if ncols == 1 else 0.92])
 
     saved: List[Path] = []
     for fmt in mp_formats:
@@ -742,6 +852,7 @@ def generate_all_charts(
             "Throughput X (req/s)",
             log_y=False,
         )
+        p_x.y_min_bound = 0.0
         p_f = _SvgPanel(
             560, 0, 560, 400,
             f"Failure / Timeout Rate ({conf_pct}% CI)",
@@ -749,6 +860,8 @@ def generate_all_charts(
             "Failed requests (%)",
             log_y=False,
         )
+        p_f.y_min_bound = 0.0
+        p_f.y_max_bound = 100.0
         p_x.add_identity_line("Ideal X = lambda", "#9ca3af")
         p_x.add_vline(cap1, f"1/S={cap1:g}", "#6b7280")
         if max_c > 1:
@@ -793,6 +906,7 @@ def generate_all_charts(
             "CPU use U_cpu (cores)",
             log_y=False,
         )
+        p_cpu.y_min_bound = 0.0
         p_cpu.add_hline(1.0, "1 core", "#6b7280")
         if max_c > 1:
             p_cpu.add_hline(float(max_c), f"{max_c} cores", "#6b7280")
@@ -859,6 +973,8 @@ def generate_all_charts(
                         ylabel,
                         log_y=log_y,
                     )
+                    if not log_y:
+                        panel.y_min_bound = 0.0
                     mrows = sorted([r for r in cmp_rows if r["mechanism"] == mech], key=lambda x: x["rate"])
                     xs = [r["rate"] for r in mrows]
                     c_serv = int(mrows[0]["servers_c"])
@@ -917,9 +1033,11 @@ def generate_all_charts(
                     )
                     cats = [f"r={r['rate']:g}" for r in mrows]
                     ep.add_hband(-tol_lat, tol_lat, "#2ca02c")
+                    ep.add_hline(tol_x, f"+{tol_x:g}% (X tol)", "#d97706")
+                    ep.add_hline(-tol_x, f"-{tol_x:g}% (X tol)", "#d97706")
                     ep.add_bar_group(cats, [_to_float(r["lat_mean_rel_err_signed_pct"]) for r in mrows], f"R_mean (tol ±{tol_lat:g}%)", "#1f77b4")
                     ep.add_bar_group(cats, [_to_float(r["throughput_rps_rel_err_signed_pct"]) for r in mrows], f"Throughput X (tol ±{tol_x:g}%)", "#ff7f0e")
-                    ep.add_bar_group(cats, [_to_float(r["cpu_service_rel_err_signed_pct"]) for r in mrows], f"CPU% (tol ±{tol_cpu:g}%)", "#2ca02c")
+                    ep.add_bar_group(cats, [_to_float(r["cpu_service_rel_err_signed_pct"]) for r in mrows], f"U_cpu (tol ±{tol_cpu:g}%)", "#2ca02c")
                     err_panels.append(ep)
 
                 if err_panels:
@@ -928,14 +1046,16 @@ def generate_all_charts(
                         written.append(_write_svg_figure(
                             stem.with_suffix(".svg"), len(err_panels) * pw_e, ph_e,
                             f"Validation Relative Error Profile — Stable Regime (S={cpu_ms:g} ms, D={io_ms:g} ms)",
-                            "Signed error = 100 * (Sim - Meas) / Meas; green band marks latency engineering tolerance",
+                            f"Signed error = 100*(Sim-Meas)/Meas; green band = ±{tol_lat:g}% (R, U_cpu), dashed orange = ±{tol_x:g}% (X)",
                             err_panels, is_synthetic=is_synthetic,
                         ))
                     written.extend(_render_matplotlib_figure(
                         stem, formats, len(err_panels), 1,
                         f"Validation Relative Error — Stable Regime (S={cpu_ms:g} ms, D={io_ms:g} ms)",
-                        "Signed relative error (%) across stable operating points (nominal rho < 1)",
+                        f"Signed relative error (%) across stable points (rho < 1); green band = ±{tol_lat:g}% (R, U_cpu), dashed = ±{tol_x:g}% (X)",
                         err_panels, is_synthetic=is_synthetic,
+                        share_y=True,
+                        shared_legend_top=True,
                     ))
 
     # 6. Workload Effect Chart (CPU-only vs I/O-heavy across mechanisms)
@@ -953,6 +1073,7 @@ def generate_all_charts(
                 "Mean response time R_mean (ms)",
                 log_y=False,
             )
+            wp.y_min_bound = 0.0
             for wi, (cpu_ms, io_ms) in enumerate(workloads):
                 mrows = sorted(
                     [r for r in by_wl_meas[(cpu_ms, io_ms)] if r["mechanism"] == mech and r["regime"] == "stable"],
@@ -981,8 +1102,9 @@ def generate_all_charts(
         written.extend(_render_matplotlib_figure(
             stem, formats, len(wl_panels), 1,
             "Workload Effect: CPU-Only vs I/O-Heavy Response Time (Stable Regime)",
-            "Stable operating points (nominal rho < 1)",
+            "Stable operating points (nominal rho < 1; shared Y-axis from 0 ms)",
             wl_panels, is_synthetic=is_synthetic,
+            share_y=True,
         ))
 
     return written

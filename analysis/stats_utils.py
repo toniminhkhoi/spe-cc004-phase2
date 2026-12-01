@@ -149,7 +149,7 @@ def t_ppf(p: float, df: float) -> float:
 
 
 def normal_ppf(p: float) -> float:
-    """Inverse standard normal CDF via Acklam's rational approximation (~1e-9)."""
+    """Inverse standard normal CDF via bisection on math.erfc (~1e-13)."""
     if not (0.0 < p < 1.0):
         raise ValueError(f"p must be in (0, 1), got {p}")
     if p < 0.5:

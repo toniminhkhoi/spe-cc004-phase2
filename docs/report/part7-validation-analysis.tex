@@ -30,11 +30,31 @@
 %   The full design is 3 x 7 x 2 = 42 configurations, each repeated n = 3 times
 %   with different random seeds (126 runs in total).
 %
-% [Section 9.1 & 9.2 — replace machine / procedure TODOs if adopting this dataset]
-%   Machine: 13th Gen Intel Core i7-13620H (16 logical CPUs, 8 core pairs in WSL2),
-%   Windows 11 with WSL2 Ubuntu 24.04.2 LTS (kernel 5.15.167.4-microsoft-standard-WSL2).
-%   Core split: identical to Table 9.1 — service on logical CPUs 0, 2, 4, 6 (taskset),
-%   siblings 1, 3, 5, 7 left idle, load generator on 8, 9, 10, 11 (--pin-cpus).
+% [Table 7.1 — keep Ryzen 5 5600X wall-clock vs CPU-time bug proof; note host in caption]
+%   Measured on AMD Ryzen 5 5600X on 24/11 (wall clock) and 28/11 (CPU time);
+%   demonstrates the wall-clock bug independently of the final measurement host.
+%
+% [Section 9.1, 9.2, 9.3, 9.5 — official Intel i7-13620H host, Table 9.1, Table 9.2, Fig. 9.1]
+%   Machine: 13th Gen Intel Core i7-13620H — 10 physical cores, 16 logical CPUs
+%   (6 Performance cores with SMT on host logical CPUs 0-11 + 4 Efficiency cores
+%   without SMT on host logical CPUs 12-15; verified via GetLogicalProcessorInformationEx
+%   and WSL2 lscpu -e=CPU,CORE, see data/processed/bench_logs/evidence_lscpu.png).
+%   Hyper-V exposes 16 host logical CPUs uniformly to WSL2 as 8 virtual cores x 2 threads.
+%   Core split (Table 9.1):
+%     Service (every mechanism): 0, 2, 4, 6 (taskset) -> P-cores 0, 1, 2, 3
+%     Left idle: 1, 3, 5, 7 -> SMT siblings of P-cores 0-3
+%     Load generator: 8, 9, 10, 11 (--pin-cpus) -> P-cores 4, 5
+%     Unused: 12, 13, 14, 15 -> E-cores 6-9 (no SMT; never allocated)
+%   Spin-ms check on Intel WSL2 (Table 9.2, mech2, lambda = 320, S = 10 ms, D = 40 ms, seed = 1000):
+%     --spin-ms 0: CV_sched = 0.992, CV_sent = 1.012, \ell_{p99} = 1.26 ms (fails 1.0 ms limit)
+%     --spin-ms 2: CV_sched = 0.992, CV_sent = 0.992, \ell_{p99} = 0.13 ms (data/processed/bench_logs/spin_ms_check_intel.csv)
+%   Figure 9.1 (re-plotted from official Intel seed = 1010, rep 2, lambda = 440, D = 40 ms):
+%     data/processed/bench_logs/fig9_1_overload_lag_intel.png
+%     (mech3 peaks at 2,637 open requests, per-second \ell_{p99} up to 87.4 ms,
+%     overall measurement-window \ell_{p99} = 22.0 ms, |\Delta CV| = 0.130, 50 timeouts;
+%     mech2 stays <= 883 open requests, \ell_{p99} = 0.16 ms).
+%   Live saturation evidence PNGs (startup log, /health, per-CPU bars, top -H / ps -L):
+%     data/processed/bench_logs/evidence_{lscpu,mech1,mech2,mech3}.png
 %   Procedure: n = 3 repetitions, W = 3 s warm-up, \tau = 15 s measurement window,
 %   T_{\mathrm{out}} = 10 s, pause = 2 s, base_seed = 1000, shuffle = true,
 %   --spin-ms 2, --cpu-interval 0.5, --save-body. After any overload run (\rho >= 1),
@@ -49,7 +69,7 @@
 % [Appendix B — Code Versions, update/add rows]
 %   Simulation            & origin/simulation 0b41344 (engine a3342a4)
 %   Verification          & origin/verification c58aeaf (Part 6)
-%   Validation & analysis & origin/analysis (Part 7)
+%   Validation & analysis & origin/validation (Part 7)
 % ------------------------------------------------------------------------------
 
 
@@ -71,7 +91,10 @@ To eliminate random arrival differences between simulation and measurement,
 \texttt{analysis/\allowbreak sim\_bridge.py} builds a matched Part~5 configuration
 (\texttt{matched\_sim\_\allowbreak config.json}) that passes the exact arrival seed
 recorded in each real run's \texttt{\_meta.json} into \texttt{simulation/\allowbreak run\_sim.py}
-(Common Random Numbers). For each configuration and metric $Y \in \{\bar{R}, X, U_{\mathrm{cpu}}\}$,
+(Common Random Numbers on the Poisson arrival stream via \texttt{arrival\_seed};
+exponential CPU demands $T \sim \mathrm{Exp}(S)$ are drawn independently by each
+service's internal RNG and BkiTevSim's \texttt{service\_seed}).
+For each configuration and metric $Y \in \{\bar{R}, X, U_{\mathrm{cpu}}\}$,
 we compute:
 \begin{itemize}
   \item the replication mean and two-sided 95\% Student-$t$ confidence interval
@@ -89,11 +112,14 @@ transient episodes whose response time depends on window length $\tau$ rather
 than a stationary expectation. A stable point passes when all three primary
 engineering tolerances hold simultaneously: $|\epsilon_{\bar{R}}| \le 15\%$,
 $|\epsilon_X| \le 10\%$, and $|\epsilon_{U_{\mathrm{cpu}}}| \le 15\%$
-(configurable in \texttt{analysis/configs/analysis.json}). A mechanism
-is classified as \textbf{VALIDATED} if at least 75\% of its stable points pass,
-\textbf{PARTIAL} for 50--74\%, and \textbf{NOT\_VALIDATED} below 50\%. Following
-our evaluation workflow (Figure~6.1), simulation results are not used to draw
-final comparison conclusions for mechanisms that do not reach full
+(configurable in \texttt{analysis/configs/analysis.json}). These bounds follow
+standard queueing capacity-planning practice (Jain, 1991): throughput $X$ is
+first-order conservation-bound ($\le 10\%$), whereas mean response time $\bar{R}$
+and utilization $U_{\mathrm{cpu}}$ amplify queueing sensitivity near saturation
+($\le 15\%$). A mechanism is classified as \textbf{VALIDATED} if at least 75\% of
+its stable points pass, \textbf{PARTIAL} for 50--74\%, and \textbf{NOT\_VALIDATED}
+below 50\%. Following our evaluation workflow (Figure~6.1), simulation results are
+not used to draw final comparison conclusions for mechanisms that do not reach full
 \textbf{VALIDATED} status.
 
 We test two simulation parameterizations:
@@ -125,8 +151,14 @@ Mechanism 3 ($c = 4$) & 361.7 & 3.990 & 10.625 & 0.30 / 0.12 & 0.53 \\
 \bottomrule
 \end{tabular}
 \caption{Independent pre-sweep calibration inputs from \texttt{check\_mechanism.py} ($D = 0$, 5~s)
-and \texttt{check\_timer.py} (200 samples at 40~ms). Stored in
-\texttt{analysis/configs/calibrated\_overrides.json}.}
+and \texttt{check\_timer.py} (200 samples at 40~ms), stored in
+\texttt{analysis/configs/calibrated\_overrides.json}. Because \texttt{check\_mechanism.py}
+runs at $D = 0$, it identifies total per-request CPU overhead $\texttt{pre}+\texttt{post}$
+($0.10$, $0.14$, and $0.42\text{ ms}$); for mechanism~3 the $0.42\text{ ms}$ Spring
+Boot/Tomcat total is apportioned $\approx 70/30$ into request parsing ($0.30\text{ ms}$)
+and response serialization ($0.12\text{ ms}$) rather than fitted to $D = 40$ residuals,
+while for mechanism~1 keeping $0.10\text{ ms}$ in \texttt{pre} (\texttt{post}$= 0$)
+changes stable $\bar{R}$ negligibly ($< 0.2\text{ ms}$ at $\lambda \le 80$).}
 \label{tab:calib}
 \end{table}
 
@@ -210,7 +242,12 @@ $\lambda$ & $\bar{R}$ measured (ms) & $\bar{R}$ simulated (ms) & $\bar{R}$ measu
 \bottomrule
 \end{tabular}
 \caption{Validation of mean response time $\bar{R}$ (ms, mean $\pm$ 95\% CI over $n = 3$ runs) for
-$S = 10\text{ ms}$, $D = 0\text{ ms}$ (calibrated model). $^\dagger$Finite-horizon overload ($\rho \ge 1$).}
+$S = 10\text{ ms}$, $D = 0\text{ ms}$ (calibrated model). $^\dagger$Finite-horizon overload
+($\rho \ge 1$); symmetric Student-$t$ intervals on high-variance overload rows are physically
+bounded below at $0\text{ ms}$. Mechanism~2 at $\lambda = 20$ retains borderline run
+\texttt{mech2\_io0\_r20\_rep3} ($\ell_{p99} = 1.067\text{ ms}$ vs $1.0\text{ ms}$,
+$|\Delta\mathrm{CV}| = 0.0001$, zero failures); excluding it via
+\texttt{--exclude-flagged-stable} changes error only from $-16.8\%$ to $-16.1\%$.}
 \label{tab:val_io0}
 \end{table}
 
@@ -228,11 +265,21 @@ $S = 10\text{ ms}$, $D = 0\text{ ms}$ (calibrated model). $^\dagger$Finite-horiz
   \includegraphics[width=\textwidth]{../../data/processed/part7-validation-calibrated/charts/05_validation_rel_error_cpu10_io40.png}
   \caption{Signed relative error $100(\bar{Y}_{\mathrm{sim}} - \bar{Y}_{\mathrm{meas}})/\bar{Y}_{\mathrm{meas}}$
   across stable operating points ($\rho < 1$) for $S = 10\text{ ms}$, $D = 40\text{ ms}$. The shaded
-  band marks the $\pm 15\%$ latency engineering tolerance.}
+  green band marks the $\pm 15\%$ tolerance for $\bar{R}$ and $U_{\mathrm{cpu}}$, and dashed
+  orange lines mark the $\pm 10\%$ tolerance for $X$.}
   \label{fig:val_err}
 \end{figure}
 
 \subsection{Discussion of Validation Discrepancies}
+
+Note the distinction between statistical and engineering significance in
+Table~\ref{tab:val_verdicts}: mechanism~2's tight measurement variance
+($\pm 0.4\text{--}1.1\text{ ms}$) makes its physical $\approx 1.5\text{ ms}$ loopback
+TCP/HTTP round-trip time statistically non-zero ($0 \notin \mathrm{CI}$ on 6/12 points)
+even though relative error is only $1\text{--}4\%$; conversely, mechanism~3's wider
+run-to-run variance ($\pm 2.0\text{--}58.5\text{ ms}$) multiplied by $t_{0.975,2} = 4.303$
+yields wide paired-$t$ intervals that contain zero on 12/12 points even at $-27.9\%$
+error.
 
 Because Part~6 verification (\texttt{origin/verification} \texttt{c58aeaf}) verified
 the exact Part~5 engine (\texttt{origin/simulation} \texttt{a3342a4}/\texttt{0b41344})
@@ -310,7 +357,11 @@ $\lambda$ & $X$ & $\bar{R}$ & $R_{p99}$ & $U_{\mathrm{cpu}}$ & $X$ & $\bar{R}$ &
 $X$ in req/s, $\bar{R}$ and $R_{p99}$ in ms, $U_{\mathrm{cpu}}$ in cores). All stable points had
 $P_{\mathrm{fail}} = 0$. Overload failure ratios for mechanism~1: $^a P_{\mathrm{fail}} = 0.813$,
 $^b 0.992$ (only 1 run had successful requests), $^c 1.000$; mechanism~3 at $\lambda = 440$: $P_{\mathrm{fail}} = 0.002$.
-$^*$Contains run(s) flagged in deep overload (retained transparently; used only to illustrate overload).}
+$^*$Contains run(s) flagged in deep overload (retained transparently; used only to illustrate overload).
+Under high $P_{\mathrm{fail}}$, $\bar{R}$ is right-censored at $T_{\mathrm{out}} = 10\text{ s}$
+(surviving completions only); $R_{p99}$ slightly exceeds $10{,}000\text{ ms}$ when read timeouts
+fire per I/O operation after headers arrive. Symmetric Student-$t$ intervals on overload rows are
+physically clamped at $X \ge 0$ and $P_{\mathrm{fail}} \in [0, 1]$ in Figure~\ref{fig:res_thr}.}
 \label{tab:res_io40}
 \end{table}
 
@@ -334,7 +385,10 @@ $\lambda$ & $X$ & $\bar{R}$ & $R_{p99}$ & $U_{\mathrm{cpu}}$ & $X$ & $\bar{R}$ &
 \end{tabular}}
 \caption{Measured performance for $S = 10\text{ ms}$, $D = 0\text{ ms}$ ($n = 3$ runs, mean $\pm$ 95\% CI).
 All stable points and all mechanism~2 and~3 overload points had $P_{\mathrm{fail}} = 0$.
-Mechanism~1 overload failure ratios: $^a 0.577$, $^b 0.906$, $^c 0.935$.}
+Mechanism~1 overload failure ratios: $^a 0.577$, $^b 0.906$, $^c 0.935$ (right-censored at
+$T_{\mathrm{out}} = 10\text{ s}$; symmetric $t$-CIs physically bounded below at $0$).
+Mechanism~2 at $\lambda = 20$ retains borderline run \texttt{mech2\_io0\_r20\_rep3}
+($\ell_{p99} = 1.067\text{ ms}$ vs $1.0\text{ ms}$, $|\Delta\mathrm{CV}| = 0.0001$, zero failures).}
 \label{tab:res_io0}
 \end{table}
 
@@ -366,8 +420,9 @@ Mechanism~1 overload failure ratios: $^a 0.577$, $^b 0.906$, $^c 0.935$.}
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=\textwidth]{../../data/processed/part7-validation/charts/06_workload_effect_cpu_vs_io.png}
-  \caption{Workload effect in the stable regime ($\rho < 1$): CPU-only ($D = 0\text{ ms}$) versus
-  I/O-heavy ($D = 40\text{ ms}$) mean response time for each mechanism.}
+  \caption{Workload effect in the stable regime ($\rho < 1$, shared Y-axis from $0\text{ ms}$):
+  CPU-only ($D = 0\text{ ms}$) versus I/O-heavy ($D = 40\text{ ms}$) mean response time for each
+  mechanism.}
   \label{fig:res_wl}
 \end{figure}
 

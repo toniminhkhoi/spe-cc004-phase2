@@ -116,9 +116,9 @@ def build_matched_sim_configs(
             "post_io_returns_to_cpu": bool(
                 m_ov.get("post_io_returns_to_cpu", m_info.get("post_io_returns_to_cpu", False))
             ),
-            "overhead_pre_s": float(m_ov.get("overhead_pre_s", 0.0)),
-            "overhead_post_s": float(m_ov.get("overhead_post_s", 0.0)),
-            "io_timer_bias_s": float(m_ov.get("io_timer_bias_s", 0.0)),
+            "overhead_pre_s": float(m_ov.get("overhead_pre_s", m_info.get("overhead_pre_s", 0.0))),
+            "overhead_post_s": float(m_ov.get("overhead_post_s", m_info.get("overhead_post_s", 0.0))),
+            "io_timer_bias_s": float(m_ov.get("io_timer_bias_s", m_info.get("io_timer_bias_s", 0.0))),
             "arrival_seed": arrival_seed,
             "service_seed": arrival_seed + service_seed_offset,
             "drain": True,

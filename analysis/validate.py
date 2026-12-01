@@ -90,19 +90,37 @@ def compare_sim_vs_measured(
     measured_runs: Sequence[Dict[str, Any]],
     sim_runs: Sequence[Dict[str, Any]],
     cfg: Dict[str, Any],
+    exclude_flagged_stable: bool = False,
 ) -> List[Dict[str, Any]]:
-    """Build detailed per-(mechanism, workload, rate) validation comparison table."""
+    """Build detailed per-(mechanism, workload, rate) validation comparison table.
+
+    When exclude_flagged_stable=True, flagged stable measured runs (and their
+    seed-matched simulated counterparts) are excluded from steady-state comparison.
+    """
     confidence = float(cfg.get("confidence", 0.95))
     vc = cfg.get("validation_criteria", {})
     use_paired = bool(vc.get("use_paired_ci_when_seeds_match", True))
 
     meas_groups: Dict[Tuple[str, float, float, float], List[Dict[str, Any]]] = defaultdict(list)
     sim_groups: Dict[Tuple[str, float, float, float], List[Dict[str, Any]]] = defaultdict(list)
+    excluded_seeds: set = set()
 
     for r in measured_runs:
-        meas_groups[(str(r["mechanism"]), float(r["cpu_ms"]), float(r["io_ms"]), float(r["rate"]))].append(r)
+        key = (str(r["mechanism"]), float(r["cpu_ms"]), float(r["io_ms"]), float(r["rate"]))
+        if (
+            exclude_flagged_stable
+            and str(r.get("regime")) == "stable"
+            and not r.get("usable_for_validation", True)
+        ):
+            if r.get("seed") is not None:
+                excluded_seeds.add((key, int(r["seed"])))
+            continue
+        meas_groups[key].append(r)
     for r in sim_runs:
-        sim_groups[(str(r["mechanism"]), float(r["cpu_ms"]), float(r["io_ms"]), float(r["rate"]))].append(r)
+        key = (str(r["mechanism"]), float(r["cpu_ms"]), float(r["io_ms"]), float(r["rate"]))
+        if exclude_flagged_stable and r.get("seed") is not None and (key, int(r["seed"])) in excluded_seeds:
+            continue
+        sim_groups[key].append(r)
 
     all_keys = sorted(set(meas_groups) & set(sim_groups))
     rows: List[Dict[str, Any]] = []

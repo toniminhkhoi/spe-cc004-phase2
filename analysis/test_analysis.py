@@ -227,10 +227,13 @@ def _write_minimal_raw_run(
         )
     (out_dir / f"{tag}_requests.csv").write_text("\n".join(req_lines) + "\n", encoding="utf-8")
 
-    cpu_lines = ["t_s,cpu_pid9999,cpu_loadgen,cpu_system"]
+    # Match real loadgen.py long-format _cpu.csv schema (t_s,target,cpu_pct,num_threads,rss_bytes)
+    cpu_lines = ["t_s,target,cpu_pct,num_threads,rss_bytes"]
     for j in range(6):
         t_s = warmup_s + 0.25 + j * 0.5
-        cpu_lines.append(f"{t_s:.2f},{cpu_pct:.2f},5.00,10.00")
+        cpu_lines.append(f"{t_s:.2f},pid9999,{cpu_pct:.2f},4,41943040")
+        cpu_lines.append(f"{t_s:.2f},loadgen,5.00,1,20971520")
+        cpu_lines.append(f"{t_s:.2f},system,10.00,,")
     (out_dir / f"{tag}_cpu.csv").write_text("\n".join(cpu_lines) + "\n", encoding="utf-8")
 
 
@@ -263,6 +266,10 @@ class TestEndToEndPipeline(unittest.TestCase):
 
             runs = ingest_raw_directory(raw_dir, cfg)
             self.assertEqual(len(runs), 3 * 2 * 2 * 2)
+            # Ensure long-format _cpu.csv was parsed into finite CPU metrics (never NaN)
+            self.assertTrue(all(math.isfinite(r["cpu_service"]) and r["cpu_service"] > 0 for r in runs))
+            self.assertTrue(all(math.isfinite(r["cpu_loadgen"]) and r["cpu_loadgen"] > 0 for r in runs))
+            self.assertTrue(all(math.isfinite(r["cpu_system"]) and r["cpu_system"] > 0 for r in runs))
 
             matched_cfgs = build_matched_sim_configs(runs, cfg)
             self.assertEqual(len(matched_cfgs), len(runs))
@@ -295,6 +302,26 @@ class TestEndToEndPipeline(unittest.TestCase):
             self.assertTrue((out_dir / "validation_comparison.csv").exists())
             self.assertTrue((out_dir / "validation_summary.md").exists())
             self.assertTrue((out_dir / "matched_sim_config.json").exists())
+
+            # Verify CPU validation check actually ran and passed on finite values
+            import csv as _csv
+            with (out_dir / "validation_comparison.csv").open("r", encoding="utf-8") as cf_in:
+                cmp_rows = list(_csv.DictReader(cf_in))
+            self.assertGreater(len(cmp_rows), 0)
+            for crow in cmp_rows:
+                self.assertTrue(math.isfinite(float(crow["cpu_service_meas_mean"])))
+                self.assertTrue(math.isfinite(float(crow["cpu_service_sim_mean"])))
+                self.assertEqual(crow["cpu_service_within_tol"], "True")
+                self.assertEqual(crow["point_primary_pass"], "True")
+
+            # Verify optional --exclude-flagged-stable filtering works cleanly
+            runs_flagged = [dict(r) for r in runs]
+            runs_flagged[0]["usable_for_validation"] = False
+            runs_flagged[0]["has_severe_flag"] = True
+            agg_filtered = aggregate_runs(runs_flagged, exclude_flagged_stable=True)
+            key0 = (runs_flagged[0]["mechanism"], runs_flagged[0]["cpu_ms"], runs_flagged[0]["io_ms"], runs_flagged[0]["rate"])
+            matched_agg0 = [a for a in agg_filtered if (a["mechanism"], a["cpu_ms"], a["io_ms"], a["rate"]) == key0][0]
+            self.assertEqual(matched_agg0["replications"], 1)
 
             chart_files = list((out_dir / "charts").glob(f"*.{ext}"))
             self.assertGreaterEqual(len(chart_files), 11)

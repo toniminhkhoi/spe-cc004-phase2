@@ -1,12 +1,12 @@
 {
   "experiment_name": "shared_benchmark",
   "is_synthetic_demo": false,
-  "generated_at_utc": "2026-12-01T04:12:40.960293+00:00",
+  "generated_at_utc": "2026-12-01T10:01:44.957847+00:00",
   "confidence": 0.95,
   "measured_runs_count": 126,
   "simulated_runs_count": 126,
   "comparison_points_count": 42,
-  "matched_sim_config": "/mnt/c/Users/anhqu/Downloads/SPE/spe-cc004-phase2/data/processed/part7-validation/matched_sim_config.json",
+  "matched_sim_config": "data/processed/part7-validation/matched_sim_config.json",
   "calibration": {
     "mech1_single_cpu10_io0": {
       "mechanism": "mech1_single",
@@ -141,16 +141,16 @@
     }
   },
   "charts": [
-    "/mnt/c/Users/anhqu/Downloads/SPE/spe-cc004-phase2/data/processed/part7-validation/charts/01_compare_latency_cpu10_io0.png",
-    "/mnt/c/Users/anhqu/Downloads/SPE/spe-cc004-phase2/data/processed/part7-validation/charts/02_compare_throughput_failures_cpu10_io0.png",
-    "/mnt/c/Users/anhqu/Downloads/SPE/spe-cc004-phase2/data/processed/part7-validation/charts/03_compare_cpu_cpu10_io0.png",
-    "/mnt/c/Users/anhqu/Downloads/SPE/spe-cc004-phase2/data/processed/part7-validation/charts/04_validation_sim_vs_measured_cpu10_io0.png",
-    "/mnt/c/Users/anhqu/Downloads/SPE/spe-cc004-phase2/data/processed/part7-validation/charts/05_validation_rel_error_cpu10_io0.png",
-    "/mnt/c/Users/anhqu/Downloads/SPE/spe-cc004-phase2/data/processed/part7-validation/charts/01_compare_latency_cpu10_io40.png",
-    "/mnt/c/Users/anhqu/Downloads/SPE/spe-cc004-phase2/data/processed/part7-validation/charts/02_compare_throughput_failures_cpu10_io40.png",
-    "/mnt/c/Users/anhqu/Downloads/SPE/spe-cc004-phase2/data/processed/part7-validation/charts/03_compare_cpu_cpu10_io40.png",
-    "/mnt/c/Users/anhqu/Downloads/SPE/spe-cc004-phase2/data/processed/part7-validation/charts/04_validation_sim_vs_measured_cpu10_io40.png",
-    "/mnt/c/Users/anhqu/Downloads/SPE/spe-cc004-phase2/data/processed/part7-validation/charts/05_validation_rel_error_cpu10_io40.png",
-    "/mnt/c/Users/anhqu/Downloads/SPE/spe-cc004-phase2/data/processed/part7-validation/charts/06_workload_effect_cpu_vs_io.png"
+    "data/processed/part7-validation/charts/01_compare_latency_cpu10_io0.png",
+    "data/processed/part7-validation/charts/02_compare_throughput_failures_cpu10_io0.png",
+    "data/processed/part7-validation/charts/03_compare_cpu_cpu10_io0.png",
+    "data/processed/part7-validation/charts/04_validation_sim_vs_measured_cpu10_io0.png",
+    "data/processed/part7-validation/charts/05_validation_rel_error_cpu10_io0.png",
+    "data/processed/part7-validation/charts/01_compare_latency_cpu10_io40.png",
+    "data/processed/part7-validation/charts/02_compare_throughput_failures_cpu10_io40.png",
+    "data/processed/part7-validation/charts/03_compare_cpu_cpu10_io40.png",
+    "data/processed/part7-validation/charts/04_validation_sim_vs_measured_cpu10_io40.png",
+    "data/processed/part7-validation/charts/05_validation_rel_error_cpu10_io40.png",
+    "data/processed/part7-validation/charts/06_workload_effect_cpu_vs_io.png"
   ]
 }
