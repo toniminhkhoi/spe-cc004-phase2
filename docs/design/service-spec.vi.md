@@ -20,7 +20,7 @@ Mục tiêu: so sánh độ trễ, thông lượng và CPU khi cùng loại côn
 | Kiểm tra hoạt động | `GET /health` trả HTTP 200; JSON có thể khác theo runtime |
 | HTTP | HTTP/1.1, keep-alive, GET không có request body |
 | Đầu vào | Hai số hữu hạn không âm; tên và đơn vị giống nhau |
-| CPU | Lấy mẫu T_ms ~ Exponential(mean=S_ms), busy-wait theo đồng hồ đơn điệu độ phân giải cao |
+| CPU | Lấy mẫu T_ms ~ Exponential(mean=S_ms), rồi busy-wait đến khi **luồng chạy request đã dùng đủ T_ms CPU time**. Python: `time.thread_time()`. Java: `clock_gettime(CLOCK_THREAD_CPUTIME_ID)` gọi qua FFM trên carrier thread (`ThreadMXBean.getCurrentThreadCpuTime()` trả về -1 trên virtual thread nên không dùng được). Không dừng theo thời gian thực (`perf_counter`, `System.nanoTime`) |
 | CPU bằng 0 | Không lấy mẫu phân phối mũ |
 | Thứ tự | CPU trước, chờ I/O sau, cuối cùng gửi JSON |
 | I/O | Chờ không chiếm worker CPU, thời gian yêu cầu cố định D_ms |
@@ -30,7 +30,7 @@ Mục tiêu: so sánh độ trễ, thông lượng và CPU khi cùng loại côn
 | Cấu hình bắt buộc | `PORT`, `THREADS` qua môi trường hoặc `.env`; CLI tương đương vẫn hỗ trợ như cơ chế 2. Phần 1 bắt buộc `THREADS=1`, không tự dùng mặc định khi thiếu |
 | Chẩn đoán | `worker` và `cpu_wait_ms` tắt trong phép đo chung; `/work` chỉ có hai trường đã thống nhất |
 
-`cpu_ms` response là thời gian trôi qua của pha CPU, không phải CPU time thuần hay thời gian đáp ứng HTTP. Phải dùng đơn vị và nghĩa này thống nhất để giữ workload đang có. Mẫu T có thể ngắn hơn/lớn hơn S. I/O chỉ mô phỏng bằng timer, chưa có thao tác DB, đĩa hoặc mạng ngoài thực sự.
+`cpu_ms` response là thời gian thực trôi qua của pha CPU, không phải CPU time thuần hay thời gian đáp ứng HTTP. CPU time thật đã dùng được báo riêng trong `/health` (`cpu_work_stats` ở Python). Lý do điều kiện dừng phải là CPU time của luồng: khi luồng bị hệ điều hành tạm dừng (nhiều luồng hơn lõi) hoặc bị GIL chặn, thời gian thực vẫn chạy trong khi không có việc nào được làm, nên request sẽ xong khi chưa tốn đủ T_ms CPU. Với 8 luồng trên 4 lõi, dừng theo thời gian thực cho 506,5 req/s, vượt giới hạn vật lý 400; dừng theo CPU time cho 395,1 req/s (cơ chế 2, AMD Ryzen 5 5600X, ngày 24/11 và 28/11). Phải dùng đơn vị và nghĩa này thống nhất để giữ workload đang có. Mẫu T có thể ngắn hơn/lớn hơn S. I/O chỉ mô phỏng bằng timer, chưa có thao tác DB, đĩa hoặc mạng ngoài thực sự.
 
 `cpu_wait_ms` chưa là trường chung: mechanism 2 đo từ submit vào executor; mechanism 1 không quan sát toàn bộ chờ event loop bằng timestamp đầu handler. Thiếu trường phải được hiểu là chưa đo, không được tự điền 0. Phần 1 từ chối tham số lặp và framing không hợp lệ nghiêm hơn bản cơ chế 2; các request benchmark hợp lệ không bị ảnh hưởng. Kiểm thử tương thích chỉ kiểm tra đường công việc và schema cốt lõi, không chứng minh các HTTP stack tương đương hoàn toàn.
 

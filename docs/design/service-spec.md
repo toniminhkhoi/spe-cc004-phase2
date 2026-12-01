@@ -20,7 +20,7 @@ Goal: compare latency, throughput and CPU when the same kind of work runs under 
 | Health check | `GET /health` returns HTTP 200; the JSON may differ by runtime |
 | HTTP | HTTP/1.1, keep-alive, GET without a request body |
 | Input | Two finite non-negative numbers; same names and units |
-| CPU | Sample T_ms ~ Exponential(mean=S_ms), busy-wait on a high-resolution monotonic clock |
+| CPU | Sample T_ms ~ Exponential(mean=S_ms), then busy-wait until the **thread running the request has used T_ms of CPU time**. Python: `time.thread_time()`. Java: `clock_gettime(CLOCK_THREAD_CPUTIME_ID)` called through FFM on the carrier thread (`ThreadMXBean.getCurrentThreadCpuTime()` returns -1 on a virtual thread, so it cannot be used). Do not stop on wall time (`perf_counter`, `System.nanoTime`) |
 | CPU equal to 0 | Do not sample the exponential distribution |
 | Order | CPU first, then the I/O wait, then send the JSON |
 | I/O | The wait does not hold a CPU worker; fixed requested duration D_ms |
@@ -30,7 +30,7 @@ Goal: compare latency, throughput and CPU when the same kind of work runs under 
 | Required configuration | `PORT`, `THREADS` via environment or `.env`; the equivalent CLI options are supported as in mechanism 2. Part 1 requires `THREADS=1` and has no default when it is missing |
 | Diagnostics | `worker` and `cpu_wait_ms` are off in the shared measurements; `/work` returns only the two agreed fields |
 
-`cpu_ms` in the response is the elapsed time of the CPU phase, not pure CPU time and not the HTTP response time. This unit and meaning must be used consistently to keep the current workload. A sample T can be shorter or longer than S. I/O is only simulated with a timer; there is no real database, disk or external network operation.
+`cpu_ms` in the response is the elapsed (wall) time of the CPU phase, not pure CPU time and not the HTTP response time. The CPU time actually used is reported separately in `/health` (`cpu_work_stats` in Python). Why the stop condition must be thread CPU time: when a thread is paused by the OS (more threads than cores) or by the GIL, wall time keeps running while no work is done, so a request would finish with less than T_ms of real CPU work. With 8 threads on 4 cores, stopping on wall time gave 506.5 req/s, above the physical limit of 400; stopping on CPU time gave 395.1 req/s (mechanism 2, AMD Ryzen 5 5600X, 24/11 and 28/11). This unit and meaning must be used consistently to keep the current workload. A sample T can be shorter or longer than S. I/O is only simulated with a timer; there is no real database, disk or external network operation.
 
 `cpu_wait_ms` is not a shared field yet: mechanism 2 measures it from submission to the executor, while mechanism 1 cannot observe the whole event-loop wait with a timestamp at the start of the handler. A missing field means "not measured" and must not be filled with 0. Part 1 rejects repeated parameters and invalid framing more strictly than mechanism 2; valid benchmark requests are not affected. The compatibility test only checks the work path and the core schema. It does not prove the HTTP stacks are fully equivalent.
 
