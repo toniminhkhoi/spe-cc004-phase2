@@ -1,0 +1,18 @@
+{
+  "_comment": "Independently measured calibration parameters from pre-sweep check_timer.py and check_mechanism.py logs (data/processed/bench_logs/). Zero tuning on sweep residuals.",
+  "mech1_single": {
+    "overhead_pre_s": 0.00010,
+    "overhead_post_s": 0.0,
+    "io_timer_bias_s": 0.00053
+  },
+  "mech2_kernel": {
+    "overhead_pre_s": 0.00014,
+    "overhead_post_s": 0.0,
+    "io_timer_bias_s": 0.00053
+  },
+  "mech3_virtual": {
+    "overhead_pre_s": 0.00030,
+    "overhead_post_s": 0.00012,
+    "io_timer_bias_s": 0.00053
+  }
+}

@@ -1,0 +1,3 @@
+# Core Part 7 statistical, validation, and SVG charting pipeline uses Python 3.10+ stdlib only.
+# Install matplotlib optionally if you also want raster PNG and vector PDF chart outputs:
+matplotlib>=3.8

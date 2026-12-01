@@ -1,0 +1,27 @@
+{
+  "name": "mech1_io40",
+  "url": "http://127.0.0.1:8081/work?cpu_ms=10&io_ms=40",
+  "rates": [
+    20,
+    50,
+    80,
+    110,
+    200,
+    320,
+    440
+  ],
+  "repetitions": 3,
+  "duration": 15,
+  "warmup": 3,
+  "timeout": 10,
+  "pause": 2,
+  "base_seed": 1000,
+  "shuffle": true,
+  "arrivals": "poisson",
+  "cpu_interval": 0.5,
+  "service_pid": [],
+  "pin_cpus": "8,9,10,11",
+  "spin_ms": 2,
+  "save_body": true,
+  "out_dir": "/home/anhquan/spe-bench/data/raw/mech1/io40"
+}

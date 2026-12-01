@@ -1,0 +1,17 @@
+Server: mech3_java_loom, Java 25.0.5.1, virtual_threads_enabled = True
+  cpu_clock = clock_gettime(CLOCK_THREAD_CPUTIME_ID)
+  THREADS (carrier parallelism C) = 4
+
+JIT warm-up: 8 client threads, 2.0 s ...
+
+Saturation test: 8 client threads, cpu_ms = 10.0, io_ms = 0, 5.0 s ...
+
+Requests OK: 1816, errors: 0
+  wall time (perf_counter)       = 5.021 s  (process CPU = 20.060 s)
+  virtual thread requests        = 1816 (non-virtual = 0)
+  mean server cpu_ms (S)         = 10.625 ms  (CV = 1.001, Exp expected ~ 1.0)
+  throughput X                   = 361.7 req/s
+  single-thread limit 1/S        = 94.1 req/s
+  C-carrier limit C/S            = 376.5 req/s
+  X / (1/S)  (speed-up vs 1 thr) = 3.84
+  avg cores used by the process  = 3.99
