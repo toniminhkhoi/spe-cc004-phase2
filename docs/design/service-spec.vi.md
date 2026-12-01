@@ -103,27 +103,38 @@ Ngưỡng sàng lọc pilot hiện chọn lag p99 ≤ 0.1S và |CV_sent − CV_s
 
 ## Máy đo chung
 
-Máy thử của phần 1 chỉ báo hai lõi vật lý trong topology WSL. Nếu dành một lõi cho loadgen thì service chỉ còn một lõi, chưa phù hợp để chứng minh CPU parallelism với c>1. Phép so sánh cuối cần máy có ít nhất c+1 lõi vật lý.
-
-Đề xuất đo **cả ba cơ chế trên cùng một máy**:
+Cả ba cơ chế được đo trên **một máy**: laptop Intel đã chạy đợt đo chính thức 126 lần (người giữ máy: phần 7). Chốt ngày 01/12/2026, vì dữ liệu, phần hiệu chỉnh (`check_mechanism.py`, `check_timer.py`) và validation đều làm trên máy này, và không còn thời gian đo lại trên máy khác trước hạn nộp.
 
 | Mục | Giá trị |
 |---|---|
-| CPU | AMD Ryzen 5 5600X, 6 lõi vật lý / 12 luồng (`lscpu`) |
-| Hệ điều hành | WSL2 Ubuntu 24.04 trên Windows 11 |
-| Bộ tạo tải | Đã chạy thử trên máy này: λ = 100, lag p99 0.11 ms, CV gửi thật = CV lịch = 0.96 |
+| CPU | Intel Core i7-13620H thế hệ 13: 6 lõi hiệu năng (P, mỗi lõi 2 luồng) + 4 lõi tiết kiệm (E, mỗi lõi 1 luồng) = 10 lõi vật lý, 16 CPU logic |
+| Hệ điều hành | WSL2 Ubuntu 24.04.2 LTS trên Windows 11, kernel 5.15.167.4-microsoft-standard-WSL2, WSL có 7,8 GiB bộ nhớ |
+| Bằng chứng | `data/processed/bench_logs/` trên nhánh `validation`: `lscpu_topology.txt`, `windows_cpu_topology.txt`, `evidence_*.png`, `mech*_saturation_evidence.txt`, `spin_ms_check_intel.csv` |
 
-Trong WSL trên máy này, CPU logic 2k và 2k+1 là cùng lõi vật lý k (`lscpu -e=CPU,CORE`). Chia lõi:
+Topology. Windows báo CPU logic 0 đến 11 là sáu lõi P (2k và 2k+1 nằm trên lõi P thứ k), còn 12 đến 15 là bốn lõi E riêng lẻ (`windows_cpu_topology.txt`). Trong WSL, `lscpu -e=CPU,CORE` báo 8 lõi, mỗi lõi 2 luồng, tức là ghép 12/13 và 14/15 thành cặp dù thực ra là các lõi E riêng. Lấy cách nhìn của Windows làm bố trí vật lý. Chia lõi:
 
 | Dùng cho | CPU logic | Lõi vật lý |
 |---|---|---|
-| Service (mọi cơ chế) | `taskset -c 0,2,4,6` | 0, 1, 2, 3 (4 lõi = c) |
-| Để trống | 1, 3, 5, 7 | anh em SMT của lõi service, để luồng khác không chen vào lõi đó |
-| Bộ tạo tải | `--pin-cpus 8,9,10,11` | 4, 5 |
+| Service (mọi cơ chế) | `taskset -c 0,2,4,6` | lõi P 0, 1, 2, 3 (4 lõi = c) |
+| Để trống | 1, 3, 5, 7 | luồng thứ hai của các lõi P của service, để luồng khác không chen vào lõi đó |
+| Bộ tạo tải | `--pin-cpus 8,9,10,11` | lõi P 4, 5 |
+| Không dùng | 12, 13, 14, 15 | lõi E 6 đến 9 |
+
+Các phép kiểm tra trên máy này (01/12/2026):
+
+| Kiểm tra | Kết quả |
+|---|---|
+| Bão hòa closed-loop, $D = 0$, `check_mechanism.py` | CPU 0, 2, 4, 6 chạy 99 đến 100%; CPU 1, 3, 5, 7 và 12 đến 15 khoảng 0% với mọi cơ chế; bốn luồng pool của mech2 chạy 99,3 đến 99,9% CPU |
+| `--spin-ms` với mech2, λ = 320, 15 s | spin 0: lag p99 1,26 ms (vượt ngưỡng 1 ms), CV gửi thật 1,012 so với CV lịch 0,992; spin 2: lag p99 0,13 ms, CV 0,992 so với 0,992. Giữ `"spin_ms": 2` |
+| `check_timer.py`, 200 lần sleep 40 ms | trung bình 40,53 ms, p99 40,91 ms (timer trễ 0,53 ms) |
 
 Service bị giới hạn đúng 4 CPU nên năng lực tối đa là 4 lõi, khớp c = 4. Cơ chế 1 vẫn một worker dù được cấp 4 lõi.
 
-Trước mỗi đợt đo, kiểm tra lại `lscpu -e=CPU,CORE` và ghi vào metadata; nếu cách đánh số khác thì đổi bảng trên.
+Hạn chế: `taskset` ghim luồng vào CPU ảo của WSL. Lõi thật nào chạy CPU ảo đó là do hypervisor của Windows quyết định, nên bảng trên là cách Windows đánh số CPU logic, không đảm bảo cho mọi thời điểm của lần chạy. Mức tải từng CPU ở bảng kiểm tra là bằng chứng cách chia lõi được giữ trong lúc đo.
+
+Các lần chạy thử trước đó (pilot, kiểm tra lỗi busy-wait theo đồng hồ thực, lần thử `--spin-ms` đầu tiên) dùng AMD Ryzen 5 5600X (6 lõi, 12 luồng) với cùng cách đánh số CPU logic. Kết quả từ máy đó chỉ được trích khi ghi rõ tên máy, và không trộn với dữ liệu chính thức.
+
+Trước mỗi đợt đo, kiểm tra lại topology và ghi vào metadata; nếu cách đánh số khác thì đổi các bảng trên.
 
 ## Quy trình sửa đặc tả
 
