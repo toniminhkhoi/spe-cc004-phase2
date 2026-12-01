@@ -1,0 +1,10 @@
+% !TEX root = ../main.tex
+% 08b-mech2.tex  |  Owner: Part 2 (Khoa)
+% Edit only this file for this part. Compile main.tex to see the result.
+
+\subsection{Mechanism 2: kernel threads (Python 3.14t, GIL disabled)}
+The event loop (main thread) handles HTTP and the I/O wait. The CPU phase is submitted to
+a \texttt{ThreadPoolExecutor} with $c = 4$ kernel threads (\texttt{run\_in\_executor}). With
+the GIL disabled the four threads run in parallel on the four cores. The event loop is not
+blocked by CPU work, so replies after the I/O wait do not wait for a pool thread. At start-up
+the service prints the GIL state and \texttt{/health} reports \texttt{gil\_enabled: false}.

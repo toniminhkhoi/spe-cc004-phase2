@@ -1,0 +1,47 @@
+% !TEX root = ../main.tex
+% 03-metrics.tex  |  Owner: whole group (final review: Ngoc, Tu)
+% Edit only this file for this part. Compile main.tex to see the result.
+
+\section{Metrics (Step 3)}
+\label{sec:metrics}
+
+Each run has a warm-up phase of length $W$ and a measurement window of length $\tau$
+(Figure~\ref{fig:timeline}). Only requests scheduled inside the window are used.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\linewidth}{lcX}
+\toprule
+Metric & Symbol & Definition and source \\
+\midrule
+Response time & $R$ & $t_{\text{done}} - t_{\text{sent}}$ of one successful request, in ms. We report the mean and the 50th, 90th and 99th percentiles (\texttt{lat\_*} in \texttt{summarize.py}). \\
+Throughput & $X$ & Number of successful requests whose $t_{\text{done}}$ falls inside the window, divided by $\tau$, in requests per second (req/s). \\
+CPU use & $U_{\text{cpu}}$ & Average number of cores the service process uses during the window, sampled every 0.5 s with \texttt{psutil} (column \texttt{cpu\_pid<PID>} divided by 100). \\
+Failure ratio & $P_{\text{fail}}$ & Failed requests (timeout or connection error) divided by requests sent in the window. \\
+Send lag & $\ell$ & $t_{\text{sent}} - t_{\text{sched}}$: how late the load generator sent a request compared with its schedule. Used only to check the load generator. \\
+\bottomrule
+\end{tabularx}
+\caption{Metrics. Time stamps $t_{\text{sched}}$, $t_{\text{sent}}$, $t_{\text{done}}$ are columns \texttt{scheduled\_s}, \texttt{sent\_s}, \texttt{done\_s} of \texttt{<run>\_requests.csv}.}
+\label{tab:metrics}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\small]
+\draw[-{Stealth},thick] (0,0) -- (13,0) node[right]{time};
+\draw (0,0.15) -- (0,-0.15) node[below]{0};
+\draw (3,0.15) -- (3,-0.15) node[below]{$W$};
+\draw (10,0.15) -- (10,-0.15) node[below]{$W+\tau$};
+\node at (1.5,0.9) {warm-up};
+\node at (6.5,0.9) {measurement window};
+\node at (11.5,0.9) {last replies};
+\fill[mOne] (5,0) circle (2pt) node[below=3pt]{$t_{\text{sched}}$};
+\fill[mTwo] (5.4,0) circle (2pt) node[above=3pt]{$t_{\text{sent}}$};
+\fill[mThree] (8,0) circle (2pt) node[below=3pt]{$t_{\text{done}}$};
+\draw[|-|] (5,-0.9) -- node[below]{$\ell$} (5.4,-0.9);
+\draw[|-|] (5.4,-1.5) -- node[below]{$R$} (8,-1.5);
+\end{tikzpicture}
+\caption{Phases of one run and the time stamps of one request.}
+\label{fig:timeline}
+\end{figure}

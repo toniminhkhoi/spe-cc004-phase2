@@ -1,0 +1,19 @@
+% !TEX root = ../main.tex
+% 15b-manual-loadgen.tex  |  Owner: Part 4 (Khoi)
+% Edit only this file for this part. Compile main.tex to see the result.
+
+\subsection{Load generator}
+{\small
+\begin{verbatim}
+cd loadgen
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+.venv/bin/python loadgen.py --url "http://127.0.0.1:8082/work?cpu_ms=10&io_ms=40" \
+    --rate 200 --duration 15 --warmup 5 --timeout 10 --seed 42 \
+    --out-dir ../data/raw/mech2 --tag mech2_r200 --service-pid <PID> \
+    --cpu-interval 0.5 --spin-ms 2 --pin-cpus 8,9,10,11
+.venv/bin/python summarize.py ../data/raw/mech2 --csv ../data/processed/mech2.csv
+# several rates from a JSON config
+.venv/bin/python sweep.py sweeps/mech2_io40.json --service-pid <PID>
+\end{verbatim}
+}
+Keep the URL in double quotes: otherwise the shell treats \texttt{\&} as "run in background".

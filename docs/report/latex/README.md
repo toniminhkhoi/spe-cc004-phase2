@@ -6,23 +6,31 @@ The Phase 2 report is written in LaTeX in this folder. Everyone edits the part t
 
 ## Files
 
-| File | Content | Owner |
-|---|---|---|
-| `main.tex` | Title page, members, abstract, Sections 1 to 11, Section 15 (user manual), appendices | see the table below |
-| `part7.tex` | Sections 12 to 14: validation, results, conclusion, strengths and weaknesses, limitations | Part 7 |
-| `verification_table.tex` | Tables 11.1, 11.2 and Figure 11.1 (verification results) | Part 6 |
-| `figures/` | All images (PNG). New figures go here | everyone |
+Each section is **its own file in `sections/`**. Everyone edits only their own file, so two people never edit the same lines and conflicts are almost impossible. `main.tex` only holds the title page, member table, abstract and the list of `\input{...}`; everyone compiles `main.tex` to see the whole report.
 
-| Section | Owner |
-|---|---|
-| 1 to 7 (steps 1 to 7) | whole group; 7 Workload: Part 4 |
-| 8.1, 8.2, 8.3 | Parts 1, 2, 3 (mechanisms 1, 2, 3) |
-| 8.4, 9 | Part 4 |
-| 8.5, 10 | Part 5 |
-| 11 | Part 6 |
-| 12, 13, 14 | Part 7 |
-| 15 | each part writes its own subsection |
-| Final review (symbols, sources, style) | Ngọc, Tú |
+| File in `sections/` | Section | Owner |
+|---|---|---|
+| `01-goals` to `06-technique` | 1 to 6 (steps 1 to 6) | whole group; reviewed by Ngọc, Tú |
+| `07-workload` | 7 Workload | Khôi (Part 4) |
+| `08a-mech1` | 8.1 (also the Section 8 heading) | Quốc (Part 1) |
+| `08b-mech2` | 8.2 | Khoa (Part 2) |
+| `08c-mech3` | 8.3 (also Figure 8.1 for all three mechanisms) | Tuấn (Part 3) |
+| `08d-loadgen` | 8.4 | Khôi (Part 4) |
+| `08e-simulation` | 8.5 | Phú (Part 5) |
+| `09-experiments` | 9 | Khôi (Part 4) |
+| `10-models` | 10 | Phú (Part 5) |
+| `11-verification`, `11-verification-table` | 11 | Kiệt (Part 6) |
+| `12-validation`, `13-results` | 12, 13 | Quân (Part 7) |
+| `14-conclusion` | 14 (with the strengths and weaknesses table: each owner checks the row of their mechanism) | Quân (Part 7) |
+| `15a-manual-services` | 15.1 (also the Section 15 heading) | Quốc, Khoa, Tuấn |
+| `15b-manual-loadgen` | 15.2 | Khôi |
+| `15c-manual-simulation` | 15.3 | Phú, Kiệt |
+| `15d-manual-analysis` | 15.4 | Quân |
+| `appendix-a-symbols` | Appendix A: symbols | whoever adds a symbol adds it here |
+| `appendix-b-code-versions` | Appendix B: commit of each part | Khôi (update when a branch changes) |
+| `appendix-c-evidence` | Appendix C: hardware evidence | Quân |
+
+Other files: `main.tex` (title page, members, abstract; tell the group before changing it), `figures/` (all PNG images; new figures go here). Final review of the whole report (symbols, sources, style): Ngọc, Tú.
 
 ## One-time setup
 

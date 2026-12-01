@@ -1,0 +1,14 @@
+% !TEX root = ../main.tex
+% 08a-mech1.tex  |  Owner: Part 1 (Quoc). Also holds the Section 8 heading
+% Edit only this file for this part. Compile main.tex to see the result.
+
+\section{Architecture and Class Diagrams}
+\label{sec:arch}
+
+\subsection{Mechanism 1: one thread (Python asyncio)}
+One process runs one asyncio event loop (\texttt{asyncio.start\_server}). Each connection
+is a coroutine that reads a request, runs the CPU phase directly in the coroutine and then
+awaits \texttt{asyncio.sleep}$(D)$. During the CPU phase the event loop is blocked: it
+cannot accept new requests, and it cannot send the replies of requests whose I/O wait has
+ended. During the I/O wait the loop is free. So $c = 1$, and the replies also wait behind
+the CPU work of other requests.

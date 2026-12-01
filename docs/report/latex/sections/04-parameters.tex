@@ -1,0 +1,36 @@
+% !TEX root = ../main.tex
+% 04-parameters.tex  |  Owner: whole group (final review: Ngoc, Tu)
+% Edit only this file for this part. Compile main.tex to see the result.
+
+\section{Parameters (Step 4)}
+\label{sec:params}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\linewidth}{llX}
+\toprule
+Parameter & Symbol & Value and source \\
+\midrule
+\multicolumn{3}{l}{\emph{System parameters}}\\
+Mechanism & & 1, 2 or 3 (Section~\ref{sec:arch}) \\
+CPU threads & $c$ & 1 for mechanism 1 (one event loop); 4 for mechanisms 2 and 3 (pool threads, carrier threads). Chosen equal to the 4 physical cores given to the service. \\
+Service cores & & 4 physical cores, logical CPUs 0, 2, 4, 6 (Section~\ref{sec:experiments}) \\
+Runtimes & & Python 3.12 (mech. 1), Python 3.14.10 free-threaded (mech. 2), Java 25.0.5.1 with Spring Boot 4.2.0 (mech. 3) \\
+\midrule
+\multicolumn{3}{l}{\emph{Workload parameters}}\\
+Arrival rate & $\lambda$ & Requests per second offered by the load generator \\
+Arrival process & & Poisson: gaps between requests are exponential with mean $1/\lambda$ \\
+Mean CPU demand & $S$ & 10 ms. Each request draws $T \sim \mathrm{Exp}$ with mean $S$ \\
+CPU service rate & $\mu$ & $\mu = 1/S = 100$ req/s per thread \\
+I/O wait & $D$ & 0 or 40 ms, the same for every request \\
+\bottomrule
+\end{tabularx}
+\caption{System and workload parameters.}
+\label{tab:params}
+\end{table}
+
+We define the offered CPU load per thread as $\rho = \lambda S / c$. With $\rho < 1$ the CPU
+threads can on average keep up with the arrivals; with $\rho \ge 1$ they cannot, and the
+number of waiting requests grows during the run. The nominal saturation rate is therefore
+$c/S$: 100 req/s for mechanism 1 and 400 req/s for mechanisms 2 and 3.

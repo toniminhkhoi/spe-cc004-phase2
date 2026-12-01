@@ -1,0 +1,134 @@
+% !TEX root = ../main.tex
+% 14-conclusion.tex  |  Owner: Part 7 (Quan); strengths and weaknesses table: all owners check their row
+% Edit only this file for this part. Compile main.tex to see the result.
+
+% ==============================================================================
+\section{Conclusion and Limitations (Step 10)}
+\label{sec:conclusion}
+% ==============================================================================
+
+\subsection{Conclusions}
+
+\begin{enumerate}
+  \item \textbf{Mechanism~1 (single-thread \texttt{asyncio})} is bounded by one
+        core ($1/S = 100\text{ req/s}$). Because CPU work blocks the same event loop
+        that sends replies after I/O, latency degrades rapidly above $\lambda = 50\text{ req/s}$
+        and the service collapses for $\lambda \ge 200\text{ req/s}$.
+  \item \textbf{Mechanism~2 (free-threaded Python 3.14t kernel pool)} scales cleanly
+        to four physical cores ($X_{\max} \approx 380\text{--}385\text{ req/s}$) and
+        achieved the best overall performance under both workloads. Decoupling the
+        event loop from the four CPU workers prevents post-I/O reply contention and
+        allowed the BkiTevSim model to pass full validation (11/12 stable points,
+        mean latency error $5.5\%$).
+  \item \textbf{Mechanism~3 (Java 25 + Project Loom virtual threads)} matches
+        mechanism~2 up to $\lambda = 200\text{ req/s}$ ($\rho = 0.5$) with negligible
+        cost per sleeping virtual thread, but degrades faster near and above saturation
+        ($\lambda \ge 320$) under $D = 40\text{ ms}$ because virtual threads must
+        remount onto the four busy carrier threads while sharing those cores with
+        Spring Boot/Tomcat HTTP handling ($+0.42\text{ ms/req}$ CPU overhead).
+\end{enumerate}
+
+\subsection{Strengths and weaknesses of each mechanism}
+\label{sec:proscons}
+
+Table~\ref{tab:proscons} sums up what the measurements show for each mechanism. Every entry
+comes from a measured value in Tables~\ref{tab:calib}, \ref{tab:res_io40} and~\ref{tab:res_io0}
+($S = 10$ ms, 4 service cores); the runtimes differ (Python and Java), so part of each
+difference may come from the runtime and its HTTP stack rather than from the mechanism alone
+(Section~\ref{sec:conclusion}, Limitations).
+
+\begin{table}[H]
+\centering
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+Mechanism & Strengths (measured) & Weaknesses (measured) \\
+\midrule
+1: one thread (Python asyncio) &
+\begin{itemize}[nosep,leftmargin=*]
+\item Simplest design: one thread, no shared state between threads, no locks.
+\item Lowest CPU use at light load: $U_{\text{cpu}} = 0.21$ cores at $\lambda = 20$, $D = 40$ ms
+(0.23 for mechanism 2, 0.26 for mechanism 3).
+\item The model follows it at $D = 40$ ms: all three stable points within tolerance.
+\end{itemize}
+&
+\begin{itemize}[nosep,leftmargin=*]
+\item Limited to one core: saturation $X = 100.2$ req/s at $D = 0$; at $\lambda = 110$ it serves
+only 84.2 req/s ($D = 40$ ms) and 94.1 req/s ($D = 0$).
+\item CPU work blocks the loop, so replies after the I/O wait queue behind it: at
+$\lambda = 80$, $\bar R = 135.8$ ms against 51.6 ms for mechanism 2 ($D = 40$ ms).
+\item Collapses for $\lambda \ge 200$: $P_{\text{fail}} = 0.813$ ($D = 40$ ms) and 0.577 ($D = 0$).
+\end{itemize}
+\\
+\midrule
+2: kernel threads (Python 3.14t, GIL off) &
+\begin{itemize}[nosep,leftmargin=*]
+\item Uses the four cores: $X$ follows $\lambda$ up to 320 req/s with no failures, and still
+serves 384.8 req/s at $\lambda = 440$ ($D = 40$ ms).
+\item Lowest response time near saturation: $\bar R = 60.8 \pm 4.2$ ms, $R_{p99} = 128.6$ ms at
+$\lambda = 320$, $D = 40$ ms.
+\item Replies are not blocked by CPU work: $\bar R_{D=40} - \bar R_{D=0}$ stays at 40.7 to
+42.6 ms at all stable rates.
+\item Its model passes validation (11/12 stable points).
+\end{itemize}
+&
+\begin{itemize}[nosep,leftmargin=*]
+\item Needs the free-threaded build with the GIL off; with the GIL on the same code reached
+only 102.3 req/s (Table~\ref{tab:clock}, Ryzen 5600X), so the GIL state must be checked at every start.
+\item The pool threads and the event loop thread share the four cores: saturation is
+387.0 req/s, below $4/S = 400$.
+\item Data shared between threads needs locks (the service's own statistics use one).
+\end{itemize}
+\\
+\midrule
+3: virtual threads (Java 25, Loom) &
+\begin{itemize}[nosep,leftmargin=*]
+\item Request code is written in blocking style (\texttt{Thread.sleep}), and the wait does not
+hold a carrier thread: up to $\lambda = 200$ it matches mechanism 2 ($\bar R = 53.4$ against
+52.7 ms, $D = 40$ ms).
+\item Thousands of waiting requests on only 4 carriers (4,435 virtual-thread requests and 0 on
+platform threads in the saturation check, Appendix~\ref{app:evidence}).
+\item Full HTTP stack (Spring Boot, Tomcat) without extra code.
+\end{itemize}
+&
+\begin{itemize}[nosep,leftmargin=*]
+\item After the I/O wait a request needs a carrier again: at $\lambda = 320$, $D = 40$ ms,
+$\bar R = 101.8 \pm 58.5$ ms and $R_{p99} = 468.3$ ms, against 60.8 ms and 128.6 ms for
+mechanism 2.
+\item Most CPU per request: 0.42 ms of server overhead (0.14 ms for mechanism 2), saturation
+361.7 req/s; in overload ($\lambda = 440$, $D = 40$ ms) $X$ falls to 315.5 req/s against
+384.8 for mechanism 2.
+\item Needs a JIT warm-up after each start, and the standard per-thread CPU clock
+(\texttt{ThreadMXBean}) returns $-1$ on virtual threads, so the CPU phase needed a native clock.
+\end{itemize}
+\\
+\bottomrule
+\end{tabularx}
+\caption{Strengths and weaknesses of the three mechanisms, from the official measurements
+on the Intel i7-13620H ($S = 10$ ms, 4 service cores, $n = 3$ runs per point).}
+\label{tab:proscons}
+\end{table}
+
+\subsection{Limitations}
+
+\begin{itemize}
+  \item \textbf{Runtime and HTTP-stack confounding:} Mechanisms~1 and~2 use minimal
+        standard-library Python HTTP servers, whereas mechanism~3 runs Spring Boot~4.2
+        and Tomcat on JVM~25. Part of mechanism~3's higher CPU use and earlier knee
+        comes from framework/JVM overhead rather than virtual threads alone.
+  \item \textbf{Partial model validation for mechanisms~1 and~3:} Only mechanism~2
+        reached full \textbf{VALIDATED} status across the entire stable range;
+        mechanisms~1 and~3 were \textbf{PARTIAL} because the discrete-event model
+        omits loopback TCP/HTTP client latency and JVM background CPU (and possibly GC pauses, not measured).
+  \item \textbf{Sample size near saturation:} With $n = 3$ replications ($t_{0.975,2} = 4.303$)
+        and $\tau = 15\text{ s}$, confidence intervals widen near $\rho = 0.8$
+        (e.g., $\pm 58.5\text{ ms}$ for mechanism~3 at $\lambda = 320$, $D = 40$).
+        Longer windows or $n \ge 5$ replications would tighten tail estimates.
+  \item \textbf{Environment and workload scope:} Measurements ran on one WSL2
+        Linux host (Intel Core i7-13620H) with timer-simulated I/O; real databases,
+        network links, or native bare-metal Linux can shift absolute overheads.
+        Deep-overload runs ($\lambda \ge 320$ for mechanism~1) exceed the single-loop
+        load generator's schedule accuracy and illustrate collapse rather than exact
+        steady-state values.
+\end{itemize}

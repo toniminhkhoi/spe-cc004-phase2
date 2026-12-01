@@ -1,0 +1,42 @@
+% !TEX root = ../main.tex
+% 01-goals.tex  |  Owner: whole group (final review: Ngoc, Tu)
+% Edit only this file for this part. Compile main.tex to see the result.
+
+\section{Goals and System Boundary (Step 1)}
+\label{sec:goals}
+
+The question of this study is: for the same work per request, how do the three mechanisms
+differ in response time, throughput and CPU use, and at which request rate does each one
+stop keeping up?
+
+The \emph{system} is one HTTP service process and the load generator that sends requests
+to it, both on the same machine. Figure~\ref{fig:boundary} shows the boundary. A request
+starts when the load generator hands it to its HTTP client and ends when the full
+response has been received. Everything between these two moments belongs to the
+measured response time: the loopback network, the wait for the server to accept and
+read the request, the wait for a CPU thread, the CPU phase, the I/O wait and sending the
+response.
+
+Outside the boundary are databases, real network links and disks. The I/O phase is
+simulated with a timer, so no real I/O device is involved.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw,rounded corners,minimum height=1cm,minimum width=2.4cm,align=center,font=\small},
+  arr/.style={-{Stealth[length=2mm]},thick}]
+\node[box] (lg) {Load generator\\(Poisson, open loop)};
+\node[box,right=1.6cm of lg] (q) {Wait for\\a CPU thread};
+\node[box,right=0.6cm of q] (cpu) {CPU phase\\$T \sim \mathrm{Exp}(S)$};
+\node[box,right=0.6cm of cpu] (io) {I/O wait\\$D$ (fixed)};
+\node[draw,dashed,rounded corners,inner sep=8pt,fit=(q)(cpu)(io),label={[font=\small]above:Service process}] (svc) {};
+\draw[arr] (lg) -- node[above,font=\scriptsize]{request} (q);
+\draw[arr] (q) -- (cpu);
+\draw[arr] (cpu) -- (io);
+\draw[arr] (io.south) |- ++(0,-1.0) -| node[pos=0.25,below,font=\scriptsize]{response} (lg.south);
+\node[draw,red,dashed,rounded corners,inner sep=14pt,fit=(lg)(svc),label={[red,font=\small]above:Measured response time $R$}] {};
+\end{tikzpicture}
+\caption{System boundary. $R$ is measured by the load generator from sending a request to
+receiving its full response.}
+\label{fig:boundary}
+\end{figure}

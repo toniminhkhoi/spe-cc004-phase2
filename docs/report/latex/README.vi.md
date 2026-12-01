@@ -6,23 +6,31 @@ Báo cáo Phase 2 viết bằng LaTeX trong thư mục này. Mỗi người sử
 
 ## Các file
 
-| File | Nội dung | Người phụ trách |
-|---|---|---|
-| `main.tex` | Trang bìa, thành viên, tóm tắt, mục 1 đến 11, mục 15 (user manual), phụ lục | xem bảng dưới |
-| `part7.tex` | Mục 12 đến 14: validation, kết quả, kết luận, ưu nhược điểm, hạn chế | Phần 7 |
-| `verification_table.tex` | Bảng 11.1, 11.2 và Hình 11.1 (kết quả verification) | Phần 6 |
-| `figures/` | Toàn bộ ảnh (PNG). Hình mới để vào đây | mọi người |
+Mỗi mục là **một file riêng trong `sections/`**. Mỗi người chỉ sửa file của mình, nên hai người không sửa trùng chỗ và gần như không bao giờ conflict. `main.tex` chỉ chứa trang bìa, bảng thành viên, tóm tắt và danh sách `\input{...}`; ai cũng biên dịch `main.tex` để xem cả báo cáo.
 
-| Mục | Người viết |
-|---|---|
-| 1 đến 7 (bước 1 đến 7) | cả nhóm; mục 7 Workload: Phần 4 |
-| 8.1, 8.2, 8.3 | Phần 1, 2, 3 (cơ chế 1, 2, 3) |
-| 8.4, 9 | Phần 4 |
-| 8.5, 10 | Phần 5 |
-| 11 | Phần 6 |
-| 12, 13, 14 | Phần 7 |
-| 15 | mỗi phần viết mục con của mình |
-| Soát cuối (ký hiệu, nguồn số liệu, văn phong) | Ngọc, Tú |
+| File trong `sections/` | Mục | Người sửa |
+|---|---|---|
+| `01-goals` đến `06-technique` | 1 đến 6 (bước 1 đến 6) | cả nhóm; Ngọc, Tú soát |
+| `07-workload` | 7 Workload | Khôi (Phần 4) |
+| `08a-mech1` | 8.1 (kèm tiêu đề mục 8) | Quốc (Phần 1) |
+| `08b-mech2` | 8.2 | Khoa (Phần 2) |
+| `08c-mech3` | 8.3 (kèm Hình 8.1 của cả 3 cơ chế) | Tuấn (Phần 3) |
+| `08d-loadgen` | 8.4 | Khôi (Phần 4) |
+| `08e-simulation` | 8.5 | Phú (Phần 5) |
+| `09-experiments` | 9 | Khôi (Phần 4) |
+| `10-models` | 10 | Phú (Phần 5) |
+| `11-verification`, `11-verification-table` | 11 | Kiệt (Phần 6) |
+| `12-validation`, `13-results` | 12, 13 | Quân (Phần 7) |
+| `14-conclusion` | 14 (kèm bảng ưu nhược điểm: mỗi người kiểm tra dòng cơ chế của mình) | Quân (Phần 7) |
+| `15a-manual-services` | 15.1 (kèm tiêu đề mục 15) | Quốc, Khoa, Tuấn |
+| `15b-manual-loadgen` | 15.2 | Khôi |
+| `15c-manual-simulation` | 15.3 | Phú, Kiệt |
+| `15d-manual-analysis` | 15.4 | Quân |
+| `appendix-a-symbols` | Phụ lục A: ký hiệu | ai thêm ký hiệu mới thì thêm vào đây |
+| `appendix-b-code-versions` | Phụ lục B: commit của từng phần | Khôi (cập nhật khi nhánh đổi) |
+| `appendix-c-evidence` | Phụ lục C: bằng chứng phần cứng | Quân |
+
+Các file khác: `main.tex` (trang bìa, thành viên, tóm tắt; ai sửa thì báo cả nhóm trước), `figures/` (toàn bộ ảnh PNG, hình mới để vào đây). Soát cuối toàn báo cáo (ký hiệu, nguồn số liệu, văn phong): Ngọc, Tú.
 
 ## Cài đặt (làm một lần)
 

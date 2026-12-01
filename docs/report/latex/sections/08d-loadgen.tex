@@ -1,0 +1,34 @@
+% !TEX root = ../main.tex
+% 08d-loadgen.tex  |  Owner: Part 4 (Khoi)
+% Edit only this file for this part. Compile main.tex to see the result.
+
+\subsection{Load generator (Part 4)}
+The load generator is a Python program built on asyncio and aiohttp
+(Figure~\ref{fig:loadgen}). \texttt{loadgen.py} runs one rate: it draws the schedule,
+sends each request at its scheduled time without waiting for earlier replies, samples the
+CPU use of the service and of itself, and writes three files per run. \texttt{sweep.py} runs
+\texttt{loadgen.py} for every rate and repetition of a JSON configuration, with seed
+\texttt{base\_seed}$+i$ for run $i$. \texttt{summarize.py} computes the metrics of
+Table~\ref{tab:metrics} and the checks of Section~\ref{sec:quality}.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw,rounded corners,minimum height=0.8cm,align=center,font=\small},
+  file/.style={draw,minimum height=0.6cm,font=\scriptsize\ttfamily,fill=gray!10},
+  arr/.style={-{Stealth[length=2mm]},thick}]
+\node[box] (sw) {\texttt{sweep.py}\\JSON config};
+\node[box,right=1.7cm of sw,text width=5cm] (lg) {\texttt{loadgen.py}\\Poisson scheduler, HTTP client,\\CPU sampler};
+\node[box,right=1.3cm of lg] (svc) {Service\\under test};
+\node[file,below left=0.9cm and -1.2cm of lg] (f1) {\_requests.csv};
+\node[file,right=0.2cm of f1] (f2) {\_cpu.csv};
+\node[file,right=0.2cm of f2] (f3) {\_meta.json};
+\node[box,below=2.2cm of lg] (sm) {\texttt{summarize.py} $\rightarrow$ summary CSV};
+\draw[arr] (sw) -- node[above,font=\scriptsize]{rate, seed} (lg);
+\draw[arr] (lg) -- node[above,font=\scriptsize]{HTTP} (svc);
+\draw[arr] (lg) -- (f1); \draw[arr] (lg) -- (f2); \draw[arr] (lg) -- (f3);
+\draw[arr] (f2) -- (sm);
+\end{tikzpicture}
+\caption{Load generator components and output files.}
+\label{fig:loadgen}
+\end{figure}

@@ -1,0 +1,46 @@
+% !TEX root = ../main.tex
+% 06-technique.tex  |  Owner: whole group (final review: Ngoc, Tu)
+% Edit only this file for this part. Compile main.tex to see the result.
+
+\section{Evaluation Technique (Step 6)}
+\label{sec:technique}
+
+We use three techniques together (Figure~\ref{fig:workflow}):
+\begin{itemize}[nosep]
+\item \textbf{Measurement} of the real services gives the reference data.
+\item \textbf{Simulation} in BkiTevSim lets us vary the parameters freely and run much
+longer than a measurement.
+\item \textbf{Analytical formulas} of six queueing models give exact values to check the
+simulator.
+\end{itemize}
+
+Following Section 5.1 of the assignment, \textbf{verification} asks whether the simulator
+is built right: does it reproduce the analytical values of models whose answer is known?
+\textbf{Validation} asks whether we built the right model: does the simulation of each
+mechanism reproduce the measured response time and throughput? We use the simulation
+to compare mechanisms only for a mechanism whose model passes validation.
+
+Simulation time in BkiTevSim is virtual: it jumps from one event time stamp to the next
+and does not depend on the wall clock of the computer.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw,rounded corners,minimum height=0.9cm,align=center,font=\small,text width=2.6cm},
+  arr/.style={-{Stealth[length=2mm]},thick}]
+\node[box] (sys) {Real services\\(Parts 1 to 3)};
+\node[box,right=1.3cm of sys] (meas) {Measurement\\(Part 4)};
+\node[box,right=1.6cm of meas] (model) {BkiTevSim model\\(Part 5)};
+\node[box,below=1cm of model] (ver) {Verification\\vs formulas (Part 6)};
+\node[box,below=1cm of meas] (val) {Validation\\vs measurement (Part 7)};
+\node[box,below=1cm of sys] (cmp) {Comparison of\\mechanisms};
+\draw[arr] (sys) -- (meas);
+\draw[arr] (meas) -- node[above,font=\scriptsize]{$S$, $D$, $c$} (model);
+\draw[arr] (model) -- (ver);
+\draw[arr] (model) -- (val);
+\draw[arr] (meas) -- (val);
+\draw[arr] (val) -- node[below,font=\scriptsize]{if passed} (cmp);
+\end{tikzpicture}
+\caption{Evaluation workflow.}
+\label{fig:workflow}
+\end{figure}

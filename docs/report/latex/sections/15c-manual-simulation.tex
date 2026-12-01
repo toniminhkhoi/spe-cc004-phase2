@@ -1,0 +1,18 @@
+% !TEX root = ../main.tex
+% 15c-manual-simulation.tex  |  Owner: Parts 5 and 6 (Phu, Kiet)
+% Edit only this file for this part. Compile main.tex to see the result.
+
+\subsection{Simulation and verification (Parts 5 and 6)}
+{\small
+\begin{verbatim}
+python3 -m unittest simulation/test_sim.py -v
+python3 simulation/run_sim.py --config simulation/configs/verify_6models.example.json \
+    --csv data/processed/sim_verify_6models.csv
+python3 simulation/run_sim.py --sweep simulation/configs/validate_sweep.example.json \
+    --csv data/processed/sim_validate_summary.csv
+# Part 6 verification suite
+python3 -m unittest verification/test_theory.py -v
+python3 verification/run_verify.py --config verification/configs/verify.json \
+    --out data/processed/verification --jobs 8
+\end{verbatim}
+}
