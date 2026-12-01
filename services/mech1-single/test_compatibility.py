@@ -4,7 +4,6 @@ import importlib.util
 import json
 import os
 from pathlib import Path
-import subprocess
 import sys
 import tempfile
 import unittest
@@ -16,11 +15,12 @@ import server
 class MechanismCompatibility(unittest.IsolatedAsyncioTestCase):
     @classmethod
     def setUpClass(cls):
+        # Compare against the mechanism 2 server that sits in the same checkout,
+        # so the test also runs without git (e.g. from the submitted zip).
         root = Path(__file__).resolve().parents[2]
-        source = subprocess.check_output(['git', 'show', 'origin/cpu-time-busy-wait:services/mech2-kernel/server.py'], cwd=root)
-        cls.directory = tempfile.TemporaryDirectory()
-        path = Path(cls.directory.name) / 'reference.py'
-        path.write_bytes(source)
+        path = root / 'services' / 'mech2-kernel' / 'server.py'
+        if not path.is_file():
+            raise unittest.SkipTest(f'mechanism 2 source not found at {path}')
         spec = importlib.util.spec_from_file_location('mech2_reference', path)
         cls.reference = importlib.util.module_from_spec(spec)
         sys.modules[spec.name] = cls.reference
@@ -29,7 +29,6 @@ class MechanismCompatibility(unittest.IsolatedAsyncioTestCase):
     @classmethod
     def tearDownClass(cls):
         sys.modules.pop('mech2_reference', None)
-        cls.directory.cleanup()
 
     async def test_core_contract_matches_mechanism_two(self):
         ours = server.Config('127.0.0.1', 8081, 511, False)
