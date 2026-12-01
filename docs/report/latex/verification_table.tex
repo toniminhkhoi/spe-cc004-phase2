@@ -1,0 +1,65 @@
+% Generated from data of: python3 simulation/run_sim.py --config simulation/configs/verify_6models.example.json
+% simulation commit 7deacd4, 10 seeds (101..110), 550 s per run, first 50 s discarded. Run on 01/12/2026.
+\begin{table}[H]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccc|ccc|ccc}
+\toprule
+ & & & & & \multicolumn{3}{c|}{$\bar R$ (ms)} & \multicolumn{3}{c}{$\bar L$ (requests)} \\
+Model & $\lambda$ & $c$ & $K$ & $\rho$ & theory & simulation & in & theory & simulation & in \\
+\midrule
+M/M/1       & 50  & 1        & $\infty$ & 0.50 & 20.000 & $20.004 \pm 0.310$ & yes & 1.000 & $1.002 \pm 0.018$ & yes \\
+M/M/1/K     & 80  & 1        & 10       & 0.80 & 37.971 & $38.323 \pm 0.563$ & yes & 2.966 & $2.998 \pm 0.050$ & yes \\
+M/M/$\infty$& 80  & $\infty$ & $\infty$ &      & 10.000 & $10.017 \pm 0.041$ & yes & 0.800 & $0.803 \pm 0.005$ & yes \\
+M/M/n/n     & 300 & 4        & 4        & 0.75 & 10.000 & $10.001 \pm 0.010$ & yes & 2.382 & $2.381 \pm 0.003$ & yes \\
+M/M/c       & 320 & 4        & $\infty$ & 0.80 & 17.455 & $17.389 \pm 0.154$ & yes & 5.586 & $5.559 \pm 0.053$ & yes \\
+M/M/c/K     & 320 & 4        & 12       & 0.80 & 14.671 & $14.702 \pm 0.053$ & yes & 4.592 & $4.598 \pm 0.020$ & yes \\
+\bottomrule
+\end{tabular}
+\caption{Verification of the six models, $S = 10$ ms. Simulation values are the mean of 10
+runs $\pm$ the half-width of the 95\% confidence interval. ``in'': the analytical value lies
+inside the interval. $\rho = \lambda S / c$ is the offered load per server.}
+\label{tab:verification}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lccc}
+\toprule
+Model & drop probability, theory & simulation & in \\
+\midrule
+M/M/1/K & 0.0235 & $0.0242 \pm 0.0017$ & yes \\
+M/M/n/n & 0.2061 & $0.2059 \pm 0.0007$ & yes \\
+M/M/c/K & 0.0218 & $0.0218 \pm 0.0007$ & yes \\
+\bottomrule
+\end{tabular}
+\caption{Drop probability $p_K$ of the finite models (same runs as Table~\ref{tab:verification}).}
+\label{tab:drop}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.9\linewidth,height=5.2cm,ybar=2pt,bar width=9pt,
+  ylabel={simulation / theory},ymin=0.97,ymax=1.03,
+  symbolic x coords={M/M/1,M/M/1/K,M/M/inf,M/M/n/n,M/M/c,M/M/c/K},xtick=data,
+  xticklabels={M/M/1,M/M/1/K,M/M/$\infty$,M/M/n/n,M/M/c,M/M/c/K},
+  x tick label style={font=\small},
+  legend style={font=\scriptsize,at={(0.5,1.03)},anchor=south,legend columns=2},
+  extra y ticks={1},extra y tick style={grid=major,grid style={black,dashed}}]
+\addplot[fill=mOne!60,draw=mOne,error bars/.cd,y dir=both,y explicit] coordinates {
+ (M/M/1,1.0002) +- (0,0.0155) (M/M/1/K,1.0093) +- (0,0.0148) (M/M/inf,1.0017) +- (0,0.0041)
+ (M/M/n/n,1.0001) +- (0,0.0010) (M/M/c,0.9962) +- (0,0.0088) (M/M/c/K,1.0021) +- (0,0.0036)};
+\addlegendentry{$\bar R$}
+\addplot[fill=mThree!60,draw=mThree,error bars/.cd,y dir=both,y explicit] coordinates {
+ (M/M/1,1.0020) +- (0,0.0180) (M/M/1/K,1.0108) +- (0,0.0169) (M/M/inf,1.0038) +- (0,0.0063)
+ (M/M/n/n,0.9996) +- (0,0.0013) (M/M/c,0.9952) +- (0,0.0095) (M/M/c/K,1.0013) +- (0,0.0044)};
+\addlegendentry{$\bar L$}
+\end{axis}
+\end{tikzpicture}
+\caption{Simulation mean divided by the analytical value, with the 95\% confidence interval
+divided by the same value. Every bar crosses the dashed line at 1.}
+\label{fig:verification}
+\end{figure}

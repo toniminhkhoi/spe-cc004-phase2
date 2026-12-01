@@ -1,0 +1,539 @@
+% Sections 12-14, from Part 7 (Tran Anh Quan), origin/validation a346ab6,
+% edited: threshold reason, dashes, figure paths, unmeasured causes marked.
+\section{Validation (Part 7)}
+\label{sec:validation}
+% ==============================================================================
+
+\subsection{Method and Parameter Estimation}
+
+Validation compares the verified Part~5 BkiTevSim model (Sections~10 and~11)
+against the 126 real measurements collected across all three mechanisms, both
+workloads ($D = 0\text{ ms}$ and $D = 40\text{ ms}$), and all seven arrival
+rates ($\lambda \in \{20, 50, 80, 110, 200, 320, 440\}\text{ req/s}$, $n = 3$
+replications per configuration, $W = 3\text{ s}$, $\tau = 15\text{ s}$,
+$T_{\mathrm{out}} = 10\text{ s}$, $\texttt{base\_seed} = 1000$, shuffled order).
+
+To eliminate random arrival differences between simulation and measurement,
+\texttt{analysis/\allowbreak sim\_bridge.py} builds a matched Part~5 configuration
+(\texttt{matched\_sim\_\allowbreak config.json}) that passes the exact arrival seed
+recorded in each real run's \texttt{\_meta.json} into \texttt{simulation/\allowbreak run\_sim.py}
+(Common Random Numbers on the Poisson arrival stream via \texttt{arrival\_seed};
+exponential CPU demands $T \sim \mathrm{Exp}(S)$ are drawn independently by each
+service's internal RNG and BkiTevSim's \texttt{service\_seed}).
+For each configuration and metric $Y \in \{\bar{R}, X, U_{\mathrm{cpu}}\}$,
+we compute:
+\begin{itemize}
+  \item the replication mean and two-sided 95\% Student-$t$ confidence interval
+        ($n = 3$, $t_{0.975,2} = 4.303$): $\bar{Y} \pm 4.303\, s_Y / \sqrt{3}$,
+        where $s_Y$ is the sample standard deviation across the three runs;
+  \item the signed relative error $\epsilon = 100\,(\bar{Y}_{\mathrm{sim}} - \bar{Y}_{\mathrm{meas}}) / \bar{Y}_{\mathrm{meas}}$;
+  \item the paired-$t$ 95\% confidence interval on the seed-matched differences
+        $d_i = Y_{\mathrm{sim},i} - Y_{\mathrm{meas},i}$ ($i = 1, 2, 3$):
+        $\bar{d} \pm 4.303\, s_d / \sqrt{3}$.
+\end{itemize}
+
+Validation verdicts are evaluated strictly on \textbf{stable} operating points
+($\rho = \lambda S / c < 1$), because overload runs ($\rho \ge 1$) are finite
+transient episodes whose response time depends on window length $\tau$ rather
+than a stationary expectation. A stable point passes when all three primary
+engineering tolerances hold simultaneously: $|\epsilon_{\bar{R}}| \le 15\%$,
+$|\epsilon_X| \le 10\%$, and $|\epsilon_{U_{\mathrm{cpu}}}| \le 15\%$
+(configurable in \texttt{analysis/configs/analysis.json}). These bounds are our
+own engineering choice, not a value taken from a reference or a statistical test.
+We allow less error for $X$ than for $\bar{R}$ and $U_{\mathrm{cpu}}$ because in a
+stable open system $X$ is fixed by the arrival rate (every request that arrives is
+eventually served), while $\bar{R}$ grows quickly with load near saturation, so a
+small error in the model's service time produces a much larger error in $\bar{R}$.
+For this reason we also report the paired-$t$ test on every point (last column of
+Table~\ref{tab:val_verdicts}) and discuss both in Section~12.3. A mechanism is classified as \textbf{VALIDATED} if at least 75\% of
+its stable points pass, \textbf{PARTIAL} for 50--74\%, and \textbf{NOT\_VALIDATED}
+below 50\%. Following our evaluation workflow (Figure~6.1), simulation results are
+not used to draw final comparison conclusions for mechanisms that do not reach full
+\textbf{VALIDATED} status.
+
+We test two simulation parameterizations:
+\begin{enumerate}
+  \item \textbf{Uncalibrated baseline:} nominal $S = 10\text{ ms}$, $D \in \{0, 40\}\text{ ms}$,
+        zero HTTP/runtime overhead, and zero timer bias.
+  \item \textbf{Independently calibrated model:} retains nominal $S = 10\text{ ms}$
+        and adds only two physical quantities measured \emph{before} the open-loop
+        sweeps (Table~\ref{tab:calib}): the WSL2 sleep overshoot
+        $\delta_{\mathrm{timer}} = 0.53\text{ ms}$ from \texttt{check\_timer.py}
+        (\texttt{asyncio.sleep(40 ms)} measured mean $40.530\text{ ms}$, $p99 = 40.914\text{ ms}$),
+        and the server-side CPU overhead per request from each mechanism's closed-loop
+        saturation check (\texttt{check\_mechanism.py}),
+        $\Delta S_{\mathrm{cpu}} = U_{\mathrm{cpu}} / X - \bar{S}_{\mathrm{consumed}}$.
+        No parameter was tuned to the sweep residuals.
+\end{enumerate}
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Mechanism & Saturation $X$ & $U_{\mathrm{cpu}}$ & $\bar{S}_{\mathrm{consumed}}$ & Server overhead & $\delta_{\mathrm{timer}}$ \\
+ & (req/s) & (cores) & (ms) & (\texttt{pre} / \texttt{post}, ms) & (ms) \\
+\midrule
+Mechanism 1 ($c = 1$) & 100.2 & 0.995 & 9.826 & 0.10 / 0.00 & 0.53 \\
+Mechanism 2 ($c = 4$) & 387.0 & 3.980 & 10.144 & 0.14 / 0.00 & 0.53 \\
+Mechanism 3 ($c = 4$) & 361.7 & 3.990 & 10.625 & 0.30 / 0.12 & 0.53 \\
+\bottomrule
+\end{tabular}
+\caption{Independent pre-sweep calibration inputs from \texttt{check\_mechanism.py} ($D = 0$, 5~s)
+and \texttt{check\_timer.py} (200 samples at 40~ms), stored in
+\texttt{analysis/configs/calibrated\_overrides.json}. Because \texttt{check\_mechanism.py}
+runs at $D = 0$, it identifies total per-request CPU overhead $\texttt{pre}+\texttt{post}$
+($0.10$, $0.14$, and $0.42\text{ ms}$); for mechanism~3 the $0.42\text{ ms}$ Spring
+Boot/Tomcat total is apportioned $\approx 70/30$ into request parsing ($0.30\text{ ms}$)
+and response serialization ($0.12\text{ ms}$) rather than fitted to $D = 40$ residuals,
+while for mechanism~1 keeping $0.10\text{ ms}$ in \texttt{pre} (\texttt{post}$= 0$)
+changes stable $\bar{R}$ negligibly ($< 0.2\text{ ms}$ at $\lambda \le 80$).}
+\label{tab:calib}
+\end{table}
+
+Low-load response bodies (\texttt{--save-body}) confirmed that all three services
+generated exponential CPU phases with mean near $10\text{ ms}$ and $\mathrm{CV} \approx 1$:
+mechanism~1 measured $9.73\text{ ms}$ ($\mathrm{CV}=1.018$) at $D=0$ and $9.57\text{ ms}$ ($1.061$) at $D=40$;
+mechanism~2 measured $10.10\text{ ms}$ ($0.998$) and $10.02\text{ ms}$ ($0.985$);
+mechanism~3 measured $10.13\text{ ms}$ ($1.004$) and $9.86\text{ ms}$ ($0.997$).
+
+\subsection{Validation Results}
+
+Table~\ref{tab:val_verdicts} summarizes the per-mechanism validation verdicts for
+both parameterizations, and Tables~\ref{tab:val_io40}--\ref{tab:val_io0} report
+the pointwise measured versus simulated $\bar{R}$ and $X$ with 95\% confidence
+intervals for the independently calibrated model. Figures~\ref{fig:val_io40}
+and~\ref{fig:val_err} plot the full comparison and stable-regime relative errors
+for $D = 40\text{ ms}$.
+
+\begin{table}[htbp]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lllrrrrrc@{}}
+\toprule
+Mechanism & Model & Verdict & Passed & Mean $|\epsilon_{\bar{R}}|$ & Max $|\epsilon_{\bar{R}}|$ & Mean $|\epsilon_X|$ & Mean $|\epsilon_U|$ & $0 \in \mathrm{CI}(\Delta\bar{R})$ \\
+ & & & (stable) & (\%) & (\%) & (\%) & (\%) & (paired-$t$) \\
+\midrule
+Mech.~1 ($c=1$) & Uncalibrated & PARTIAL   & 4/6   & 13.0 & 23.2 & 0.3 & 3.8 & 6/6 \\
+Mech.~1 ($c=1$) & Calibrated   & PARTIAL   & 4/6   & 12.3 & 22.0 & 0.2 & 3.2 & 6/6 \\
+Mech.~2 ($c=4$) & Uncalibrated & VALIDATED & 11/12 &  6.3 & 18.0 & 0.0 & 4.6 & 4/12 \\
+Mech.~2 ($c=4$) & Calibrated   & VALIDATED & 11/12 &  5.5 & 16.8 & 0.0 & 3.6 & 6/12 \\
+Mech.~3 ($c=4$) & Uncalibrated & PARTIAL   & 7/12  & 10.4 & 34.2 & 0.1 & 8.0 & 10/12 \\
+Mech.~3 ($c=4$) & Calibrated   & PARTIAL   & 8/12  &  6.9 & 27.9 & 0.1 & 6.0 & 12/12 \\
+\bottomrule
+\end{tabular}}
+\caption{Per-mechanism validation verdicts on stable operating points ($\rho < 1$).
+Only mechanism~2 reaches \textbf{VALIDATED} ($\ge 75\%$ pass rate); mechanisms~1
+and~3 are \textbf{PARTIAL}, so cross-mechanism conclusions in Section~\ref{sec:results}
+rely on real measurements.}
+\label{tab:val_verdicts}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}r|cc|cc|cc@{}}
+\toprule
+ & \multicolumn{2}{c|}{Mechanism 1 ($c = 1$)} & \multicolumn{2}{c|}{Mechanism 2 ($c = 4$)} & \multicolumn{2}{c}{Mechanism 3 ($c = 4$)} \\
+$\lambda$ & $\bar{R}$ measured (ms) & $\bar{R}$ simulated (ms) & $\bar{R}$ measured (ms) & $\bar{R}$ simulated (ms) & $\bar{R}$ measured (ms) & $\bar{R}$ simulated (ms) \\
+\midrule
+ 20 & $57.0 \pm 1.6$    & $54.8 \pm 3.3$    & $52.5 \pm 0.6$   & $50.2 \pm 1.4$   & $52.4 \pm 2.4$    & $50.5 \pm 1.4$ \\
+ 50 & $74.6 \pm 15.2$   & $67.5 \pm 2.1$    & $51.7 \pm 1.1$   & $50.2 \pm 0.8$   & $51.3 \pm 1.6$    & $50.5 \pm 0.8$ \\
+ 80 & $135.8 \pm 23.1$  & $149.0 \pm 109.6$ & $51.6 \pm 0.4$   & $50.8 \pm 1.0$   & $50.9 \pm 2.1$    & $51.1 \pm 1.0$ \\
+110 & $2363.5 \pm 1250.5^\dagger$ & $2641.4 \pm 2081.4^\dagger$ & $52.0 \pm 0.9$ & $50.9 \pm 0.4$ & $51.2 \pm 1.4$ & $51.3 \pm 0.3$ \\
+200 & $7999.3 \pm 3411.9^\dagger$ & $9738.7 \pm 652.3^\dagger$  & $52.7 \pm 0.7$ & $51.8 \pm 0.6$ & $53.4 \pm 2.6$ & $53.3 \pm 0.7$ \\
+320 & $8272.4^\dagger$  & --$^\dagger$      & $60.8 \pm 4.2$   & $60.1 \pm 3.3$   & $101.8 \pm 58.5$  & $73.4 \pm 7.5$ \\
+440 & --$^\dagger$      & --$^\dagger$      & $1284.4 \pm 255.4^\dagger$ & $1288.9 \pm 484.4^\dagger$ & $3678.5 \pm 244.8^\dagger$ & $3133.3 \pm 981.3^\dagger$ \\
+\bottomrule
+\end{tabular}
+\caption{Validation of mean response time $\bar{R}$ (ms, mean $\pm$ 95\% Student-$t$ CI over $n = 3$
+seed-matched runs) for $S = 10\text{ ms}$, $D = 40\text{ ms}$ (calibrated model). Throughput $X$ matched
+within $0.5\%$ across all stable points. $^\dagger$Finite-horizon overload ($\rho \ge 1$), excluded from
+steady-state verdicts; ``--'' indicates 100\% client timeouts.}
+\label{tab:val_io40}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}r|cc|cc|cc@{}}
+\toprule
+ & \multicolumn{2}{c|}{Mechanism 1 ($c = 1$)} & \multicolumn{2}{c|}{Mechanism 2 ($c = 4$)} & \multicolumn{2}{c}{Mechanism 3 ($c = 4$)} \\
+$\lambda$ & $\bar{R}$ measured (ms) & $\bar{R}$ simulated (ms) & $\bar{R}$ measured (ms) & $\bar{R}$ simulated (ms) & $\bar{R}$ measured (ms) & $\bar{R}$ simulated (ms) \\
+\midrule
+ 20 & $13.5 \pm 3.2$    & $12.1 \pm 2.4$    & $11.6 \pm 1.3$   & $9.6 \pm 1.4$    & $11.9 \pm 2.7$    & $9.9 \pm 1.4$ \\
+ 50 & $23.5 \pm 7.4$    & $18.3 \pm 1.1$    & $11.0 \pm 0.4$   & $9.7 \pm 0.8$    & $11.3 \pm 2.0$    & $10.0 \pm 0.8$ \\
+ 80 & $72.3 \pm 56.1$   & $59.4 \pm 54.9$   & $10.8 \pm 0.4$   & $10.3 \pm 1.0$   & $11.0 \pm 1.0$    & $10.5 \pm 1.0$ \\
+110 & $1335.0 \pm 1400.1^\dagger$ & $1312.8 \pm 1057.2^\dagger$ & $10.9 \pm 0.2$ & $10.3 \pm 0.4$ & $10.8 \pm 0.7$ & $10.6 \pm 0.4$ \\
+200 & $6660.7 \pm 986.3^\dagger$  & $6625.4 \pm 282.6^\dagger$  & $11.9 \pm 0.4$ & $11.3 \pm 0.6$ & $11.5 \pm 0.2$ & $11.6 \pm 0.6$ \\
+320 & $6900.8 \pm 3776.6^\dagger$ & $8446.8 \pm 1045.8^\dagger$ & $18.2 \pm 3.1$ & $19.5 \pm 3.3$ & $24.7 \pm 4.3$ & $20.9 \pm 3.7$ \\
+440 & $7251.9 \pm 592.4^\dagger$  & --$^\dagger$                & $1365.4 \pm 178.2^\dagger$ & $1248.4 \pm 484.4^\dagger$ & $1538.3 \pm 537.5^\dagger$ & $1432.4 \pm 491.1^\dagger$ \\
+\bottomrule
+\end{tabular}
+\caption{Validation of mean response time $\bar{R}$ (ms, mean $\pm$ 95\% CI over $n = 3$ runs) for
+$S = 10\text{ ms}$, $D = 0\text{ ms}$ (calibrated model). $^\dagger$Finite-horizon overload
+($\rho \ge 1$); symmetric Student-$t$ intervals on high-variance overload rows are physically
+bounded below at $0\text{ ms}$. Mechanism~2 at $\lambda = 20$ retains borderline run
+\texttt{mech2\_io0\_r20\_rep3} ($\ell_{p99} = 1.067\text{ ms}$ vs $1.0\text{ ms}$,
+$|\Delta\mathrm{CV}| = 0.0001$, zero failures); excluding it via
+\texttt{--exclude-flagged-stable} changes error only from $-16.8\%$ to $-16.1\%$.}
+\label{tab:val_io0}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/val_dashboard_io40.png}
+  \caption{Validation dashboard ($S = 10\text{ ms}$, $D = 40\text{ ms}$, calibrated model):
+  measured (solid markers, 95\% CI) versus BkiTevSim simulation (dashed open diamonds, 95\% CI)
+  for $\bar{R}$, $X$, and $U_{\mathrm{cpu}}$. Vertical dashed lines mark nominal capacity $c/S$.}
+  \label{fig:val_io40}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/val_relerr_io40.png}
+  \caption{Signed relative error $100(\bar{Y}_{\mathrm{sim}} - \bar{Y}_{\mathrm{meas}})/\bar{Y}_{\mathrm{meas}}$
+  across stable operating points ($\rho < 1$) for $S = 10\text{ ms}$, $D = 40\text{ ms}$. The shaded
+  green band marks the $\pm 15\%$ tolerance for $\bar{R}$ and $U_{\mathrm{cpu}}$, and dashed
+  orange lines mark the $\pm 10\%$ tolerance for $X$.}
+  \label{fig:val_err}
+\end{figure}
+
+\subsection{Discussion of Validation Discrepancies}
+
+Note the distinction between statistical and engineering significance in
+Table~\ref{tab:val_verdicts}: mechanism~2's tight measurement variance
+($\pm 0.4\text{--}1.1\text{ ms}$) makes its physical $\approx 1.5\text{ ms}$ loopback
+TCP/HTTP round-trip time statistically non-zero ($0 \notin \mathrm{CI}$ on 6/12 points)
+even though relative error is only $1\text{--}4\%$; conversely, mechanism~3's wider
+run-to-run variance ($\pm 2.0\text{--}58.5\text{ ms}$) multiplied by $t_{0.975,2} = 4.303$
+yields wide paired-$t$ intervals that contain zero on 12/12 points even at $-27.9\%$
+error.
+
+Because Part~6 verification (\texttt{origin/verification} \texttt{c58aeaf}) verified
+the exact Part~5 engine (\texttt{origin/simulation} \texttt{a3342a4}; later commits only add checks)
+across 220 runs (127/129 interval checks and 49/49 exact checks passing, including
+the \texttt{tandem} structure with $D = 40\text{ ms}$ for mechanism~2 and the
+\texttt{feedback} structure with $D = 40\text{ ms}$ for mechanisms~1 and~3), we
+attribute the gaps below to effects the model does not contain rather than to
+simulator defects:
+
+\begin{itemize}
+  \item \textbf{Mechanism~2 (VALIDATED, 11/12 stable points):} With the event loop
+        decoupled from the four kernel CPU workers and low Python HTTP overhead
+        ($0.14\text{ ms}$), calibrated errors at $D = 40\text{ ms}$ remain between
+        $-4.5\%$ and $-1.2\%$ across all six stable rates, and even at $\lambda = 440$
+        overload the model predicts $1288.9\text{ ms}$ against $1284.4\text{ ms}$ measured
+        ($+0.3\%$). The single stable point outside tolerance ($D = 0$, $\lambda = 20$:
+        $-16.8\%$) comes from $\approx 1.5\text{ ms}$ of unmodeled loopback TCP/HTTP
+        round-trip time on a $10\text{ ms}$ baseline.
+  \item \textbf{Mechanism~1 (PARTIAL, 4/6 stable points):} All six stable points
+        contain zero in the paired-$t$ difference CI, and all three $D = 40\text{ ms}$
+        points pass ($-3.9\%$, $-9.6\%$, $+9.8\%$). The two misses at $D = 0$
+        ($\lambda = 50, 80$: $-22.0\%$ and $-17.9\%$) reflect unmodeled loopback
+        HTTP latency plus the larger sampling variance of a single server over
+        three $15\text{ s}$ runs.
+  \item \textbf{Mechanism~3 (PARTIAL, 8/12 stable points):} Adding the independent
+        $0.42\text{ ms}$ Spring Boot/Tomcat CPU overhead from \texttt{check\_mechanism.py}
+        reduces mean latency error from $10.4\%$ to $6.9\%$ and puts zero inside
+        the paired-$t$ CI for all 12 stable points (and brings $\lambda = 440$,
+        $D = 40$ throughput from $347.5$ down to $314.4\text{ req/s}$ against
+        $315.5\text{ req/s}$ measured). Four stable points still miss the strict
+        $\pm 15\%$ bar: at $\lambda = 20$ due to $\approx 0.04\text{ cores}$ of
+        background JVM/Tomcat CPU and $\approx 1.5\text{ ms}$ HTTP RTT; at $D = 0, \lambda = 320$
+        ($-15.1\%$); and at $D = 40, \lambda = 320$ ($101.8 \pm 58.5\text{ ms}$
+        measured against $73.4 \pm 7.5\text{ ms}$ simulated). We have not measured the
+        cause of this last gap; possible contributors are Tomcat request parsing,
+        garbage collection pauses and the wait to remount on a carrier thread, which
+        all grow near saturation.
+\end{itemize}
+
+
+% ==============================================================================
+\section{Results and Analysis (Step 9)}
+\label{sec:results}
+% ==============================================================================
+
+Because mechanisms~1 and~3 achieved \textbf{PARTIAL} validation, all comparisons
+below are based directly on the 126 shared-machine measurements (mean $\pm$ 95\%
+Student-$t$ CI over $n = 3$ replications). Across all 90 stable runs, 89/90
+(98.9\%) passed every check of Section~9.4 (median $\ell_{p99} = 0.356\text{ ms}$,
+$\max |\mathrm{CV}_{\mathrm{sent}} - \mathrm{CV}_{\mathrm{sched}}| = 0.0013$,
+$\max$ load-generator CPU $= 0.41\text{ cores}$, zero failed requests).
+
+Tables~\ref{tab:res_io40} and~\ref{tab:res_io0} list throughput $X$, mean and
+99th-percentile response time ($\bar{R}$, $R_{p99}$), CPU cores used ($U_{\mathrm{cpu}}$),
+and failure ratio ($P_{\mathrm{fail}}$) for $D = 40\text{ ms}$ and $D = 0\text{ ms}$.
+Figures~\ref{fig:res_lat}--\ref{fig:res_wl} compare all three mechanisms visually.
+
+\begin{table}[htbp]
+\centering
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}r|rrrr|rrrr|rrrr@{}}
+\toprule
+ & \multicolumn{4}{c|}{Mechanism 1 ($c=1$)} & \multicolumn{4}{c|}{Mechanism 2 ($c=4$)} & \multicolumn{4}{c}{Mechanism 3 ($c=4$)} \\
+$\lambda$ & $X$ & $\bar{R}$ & $R_{p99}$ & $U_{\mathrm{cpu}}$ & $X$ & $\bar{R}$ & $R_{p99}$ & $U_{\mathrm{cpu}}$ & $X$ & $\bar{R}$ & $R_{p99}$ & $U_{\mathrm{cpu}}$ \\
+\midrule
+ 20 & $21.0 \pm 2.8$  & $57.0 \pm 1.6$    & $118.0$ & 0.21 & $21.0 \pm 2.8$  & $52.5 \pm 0.6$   & $85.2$  & 0.23 & $21.0 \pm 2.8$  & $52.4 \pm 2.4$   & $88.4$  & 0.26 \\
+ 50 & $50.3 \pm 5.1$  & $74.6 \pm 15.2$   & $181.7$ & 0.50 & $50.4 \pm 5.3$  & $51.7 \pm 1.1$   & $86.1$  & 0.51 & $50.4 \pm 5.3$  & $51.3 \pm 1.6$   & $88.2$  & 0.56 \\
+ 80 & $78.9 \pm 12.8$ & $135.8 \pm 23.1$  & $445.2$ & 0.79 & $80.2 \pm 9.8$  & $51.6 \pm 0.4$   & $84.2$  & 0.83 & $80.2 \pm 9.7$  & $50.9 \pm 2.1$   & $85.3$  & 0.84 \\
+110 & $84.2 \pm 2.8$  & $2363.5 \pm 1250$ & $5014$  & 1.00 & $109.2 \pm 4.8$ & $52.0 \pm 0.9$   & $91.4$  & 1.17 & $109.2 \pm 5.0$ & $51.2 \pm 1.4$   & $86.3$  & 1.16 \\
+200 & $37.8 \pm 28.1$ & $7999 \pm 3412^a$ & $10554$ & 1.00 & $201.3 \pm 8.7$ & $52.7 \pm 0.7$   & $90.6$  & 2.07 & $201.2 \pm 8.4$ & $53.4 \pm 2.6$   & $98.7$  & 2.08 \\
+320 & $2.7 \pm 11.6^*$ & $8272^{b*}$      & $8412$  & 1.00 & $319.4 \pm 7.1$ & $60.8 \pm 4.2$   & $128.6$ & 3.28 & $319.5 \pm 7.2$ & $101.8 \pm 58.5$ & $468.3$ & 3.34 \\
+440 & $0.0^*$         & --$^{c*}$         & --      & 1.00 & $384.8 \pm 11.0$& $1284.4 \pm 255$ & $2292$  & 4.00 & $315.5 \pm 93^*$ & $3678.5 \pm 245^*$ & $7445^*$ & 3.98 \\
+\bottomrule
+\end{tabular}}
+\caption{Measured performance for $S = 10\text{ ms}$, $D = 40\text{ ms}$ ($n = 3$ runs, mean $\pm$ 95\% CI;
+$X$ in req/s, $\bar{R}$ and $R_{p99}$ in ms, $U_{\mathrm{cpu}}$ in cores). All stable points had
+$P_{\mathrm{fail}} = 0$. Overload failure ratios for mechanism~1: $^a P_{\mathrm{fail}} = 0.813$,
+$^b 0.992$ (only 1 run had successful requests), $^c 1.000$; mechanism~3 at $\lambda = 440$: $P_{\mathrm{fail}} = 0.002$.
+$^*$Contains run(s) flagged in deep overload (retained transparently; used only to illustrate overload).
+Under high $P_{\mathrm{fail}}$, $\bar{R}$ is right-censored at $T_{\mathrm{out}} = 10\text{ s}$
+(surviving completions only); $R_{p99}$ slightly exceeds $10{,}000\text{ ms}$ when read timeouts
+fire per I/O operation after headers arrive. Symmetric Student-$t$ intervals on overload rows are
+physically clamped at $X \ge 0$ and $P_{\mathrm{fail}} \in [0, 1]$ in Figure~\ref{fig:res_thr}.}
+\label{tab:res_io40}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}r|rrrr|rrrr|rrrr@{}}
+\toprule
+ & \multicolumn{4}{c|}{Mechanism 1 ($c=1$)} & \multicolumn{4}{c|}{Mechanism 2 ($c=4$)} & \multicolumn{4}{c}{Mechanism 3 ($c=4$)} \\
+$\lambda$ & $X$ & $\bar{R}$ & $R_{p99}$ & $U_{\mathrm{cpu}}$ & $X$ & $\bar{R}$ & $R_{p99}$ & $U_{\mathrm{cpu}}$ & $X$ & $\bar{R}$ & $R_{p99}$ & $U_{\mathrm{cpu}}$ \\
+\midrule
+ 20 & $21.1 \pm 3.1$  & $13.5 \pm 3.2$    & $61.0$  & 0.21 & $21.1 \pm 2.7$  & $11.6 \pm 1.3$   & $46.8$  & 0.23 & $21.0 \pm 2.8$  & $11.9 \pm 2.7$   & $50.2$  & 0.25 \\
+ 50 & $50.4 \pm 5.3$  & $23.5 \pm 7.4$    & $103.7$ & 0.51 & $50.4 \pm 5.3$  & $11.0 \pm 0.4$   & $51.1$  & 0.53 & $50.4 \pm 5.3$  & $11.3 \pm 2.0$   & $47.3$  & 0.57 \\
+ 80 & $79.4 \pm 12.0$ & $72.3 \pm 56.1$   & $340.5$ & 0.82 & $80.4 \pm 9.7$  & $10.8 \pm 0.4$   & $46.0$  & 0.83 & $80.4 \pm 9.8$  & $11.0 \pm 1.0$   & $46.4$  & 0.86 \\
+110 & $94.1 \pm 8.2$  & $1335.0 \pm 1400$ & $3351$  & 1.00 & $109.6 \pm 4.6$ & $10.9 \pm 0.2$   & $47.6$  & 1.12 & $109.7 \pm 4.3$ & $10.8 \pm 0.7$   & $47.3$  & 1.15 \\
+200 & $58.7 \pm 34.0$ & $6661 \pm 986^a$  & $10181$ & 1.00 & $202.0 \pm 8.4$ & $11.9 \pm 0.4$   & $49.2$  & 2.08 & $202.0 \pm 8.2$ & $11.5 \pm 0.2$   & $47.1$  & 2.04 \\
+320 & $19.3 \pm 11.6$ & $6901 \pm 3777^b$ & $9230$  & 1.00 & $320.2 \pm 6.5$ & $18.2 \pm 3.1$   & $65.2$  & 3.25 & $320.1 \pm 6.9$ & $24.7 \pm 4.3$   & $93.8$  & 3.38 \\
+440 & $22.4 \pm 43.5^*$ & $7252 \pm 592^{c*}$ & $8453^*$ & 1.00 & $379.8 \pm 8.6$ & $1365.4 \pm 178$ & $2417$ & 3.99 & $375.9 \pm 11.7$ & $1538.3 \pm 538$ & $2610$ & 4.00 \\
+\bottomrule
+\end{tabular}}
+\caption{Measured performance for $S = 10\text{ ms}$, $D = 0\text{ ms}$ ($n = 3$ runs, mean $\pm$ 95\% CI).
+All stable points and all mechanism~2 and~3 overload points had $P_{\mathrm{fail}} = 0$.
+Mechanism~1 overload failure ratios: $^a 0.577$, $^b 0.906$, $^c 0.935$ (right-censored at
+$T_{\mathrm{out}} = 10\text{ s}$; symmetric $t$-CIs physically bounded below at $0$).
+Mechanism~2 at $\lambda = 20$ retains borderline run \texttt{mech2\_io0\_r20\_rep3}
+($\ell_{p99} = 1.067\text{ ms}$ vs $1.0\text{ ms}$, $|\Delta\mathrm{CV}| = 0.0001$, zero failures).}
+\label{tab:res_io0}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/01_compare_latency_cpu10_io40.png}
+  \caption{Mean response time $\bar{R}$ (left) and 99th-percentile response time $R_{p99}$ (right)
+  versus arrival rate $\lambda$ for $S = 10\text{ ms}$, $D = 40\text{ ms}$ (log scale, 95\% Student-$t$ CIs).
+  Dashed vertical lines mark nominal capacities $1/S = 100$ and $4/S = 400\text{ req/s}$.}
+  \label{fig:res_lat}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/02_compare_throughput_failures_cpu10_io40.png}
+  \caption{Throughput $X$ against ideal $X = \lambda$ (left) and failure/timeout share (right)
+  for $S = 10\text{ ms}$, $D = 40\text{ ms}$ (95\% Student-$t$ CIs).}
+  \label{fig:res_thr}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.78\textwidth]{figures/03_compare_cpu_cpu10_io40.png}
+  \caption{CPU cores used $U_{\mathrm{cpu}}$ versus arrival rate $\lambda$ for $S = 10\text{ ms}$,
+  $D = 40\text{ ms}$ (95\% Student-$t$ CIs). Dashed curve: theoretical busy-wait demand $\lambda S$.}
+  \label{fig:res_cpu}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/06_workload_effect_cpu_vs_io.png}
+  \caption{Workload effect in the stable regime ($\rho < 1$, shared Y-axis from $0\text{ ms}$):
+  CPU-only ($D = 0\text{ ms}$) versus I/O-heavy ($D = 40\text{ ms}$) mean response time for each
+  mechanism.}
+  \label{fig:res_wl}
+\end{figure}
+
+\subsection{Key Observations}
+
+\begin{itemize}
+  \item \textbf{Low load ($\lambda = 20\text{ req/s}$):} All three mechanisms have
+        similar mean response time near $S + D$ plus $\approx 1.5\text{--}2.5\text{ ms}$
+        of HTTP/timer overhead ($11.6\text{--}13.5\text{ ms}$ at $D = 0$;
+        $52.4\text{--}57.0\text{ ms}$ at $D = 40$), because queueing is rare.
+  \item \textbf{Single-core ceiling of mechanism~1:} Mechanism~1 saturates near
+        $1/S = 100\text{ req/s}$ ($U_{\mathrm{cpu}} = 1.00\text{ core}$). At
+        $\lambda = 80$ ($\rho = 0.8$) queueing already pushes $\bar{R}$ to
+        $72.3 \pm 56.1\text{ ms}$ ($D=0$) and $135.8 \pm 23.1\text{ ms}$ ($D=40$).
+        At $\lambda = 110$, throughput caps at $94.1\text{ req/s}$ ($D=0$) and
+        $84.2\text{ req/s}$ ($D=40$); for $\lambda \ge 200$, $P_{\mathrm{fail}}$
+        climbs from $0.58$ to $1.00$.
+  \item \textbf{Four-core scaling of mechanisms~2 and~3:} Both follow $X \approx \lambda$
+        with $P_{\mathrm{fail}} = 0$ up to $\lambda = 320\text{ req/s}$ and scale
+        $U_{\mathrm{cpu}}$ linearly to $4.00\text{ cores}$ at $\lambda = 440$
+        (Figure~\ref{fig:res_cpu}). Both stay slightly above the $\lambda S$ busy-wait
+        line because HTTP handling shares the same four cores; mechanism~3 uses
+        $0.03\text{--}0.13\text{ cores}$ more than mechanism~2 at equal $\lambda$
+        due to Spring Boot, Tomcat, and JVM runtime work.
+  \item \textbf{Effect of non-blocking I/O ($D = 40\text{ ms}$ vs $D = 0\text{ ms}$,
+        Figure~\ref{fig:res_wl}):}
+        \begin{itemize}
+          \item In \textbf{mechanism~2}, the main event loop handles I/O and replies
+                independently of the four CPU worker threads. Consequently,
+                $\bar{R}_{D=40} - \bar{R}_{D=0}$ stays nearly constant at
+                $40.7\text{--}42.6\text{ ms}$ across all stable rates ($\lambda \le 320$),
+                and overload performance at $\lambda = 440$ is virtually unchanged
+                ($X = 384.8$ vs $379.8\text{ req/s}$; $\bar{R} = 1284$ vs $1365\text{ ms}$).
+          \item In \textbf{mechanism~1}, post-I/O callbacks re-enter the single event
+                loop behind CPU busy-waits: at $\lambda = 80$, $\bar{R}$ rises by
+                $+63.5\text{ ms}$ ($+23.5\text{ ms}$ beyond $D$), and at $\lambda = 200$
+                timeouts jump from $57.7\%$ ($D=0$) to $81.3\%$ ($D=40$).
+          \item In \textbf{mechanism~3}, virtual threads unmount cleanly during
+                \texttt{Thread.sleep(40)}, keeping $\bar{R} \approx 51\text{--}53\text{ ms}$
+                up to $\lambda = 200$. Near saturation ($\lambda = 320$, $\rho = 0.8$),
+                however, returning virtual threads must remount onto the four busy
+                carrier threads: $\bar{R}$ rises from $24.7\text{ ms}$ ($D=0$) to
+                $101.8 \pm 58.5\text{ ms}$ ($D=40$, $+37.1\text{ ms}$ beyond $D$) and
+                $R_{p99}$ jumps to $468.3\text{ ms}$ (against $128.6\text{ ms}$ for
+                mechanism~2). At $\lambda = 440$, mechanism~3 slows to
+                $\bar{R} = 3678.5\text{ ms}$ and $X = 315.5\text{ req/s}$ compared with
+                mechanism~2's $1284.4\text{ ms}$ and $384.8\text{ req/s}$.
+        \end{itemize}
+\end{itemize}
+
+
+% ==============================================================================
+\section{Conclusion and Limitations (Step 10)}
+\label{sec:conclusion}
+% ==============================================================================
+
+\subsection{Conclusions}
+
+\begin{enumerate}
+  \item \textbf{Mechanism~1 (single-thread \texttt{asyncio})} is bounded by one
+        core ($1/S = 100\text{ req/s}$). Because CPU work blocks the same event loop
+        that sends replies after I/O, latency degrades rapidly above $\lambda = 50\text{ req/s}$
+        and the service collapses for $\lambda \ge 200\text{ req/s}$.
+  \item \textbf{Mechanism~2 (free-threaded Python 3.14t kernel pool)} scales cleanly
+        to four physical cores ($X_{\max} \approx 380\text{--}385\text{ req/s}$) and
+        achieved the best overall performance under both workloads. Decoupling the
+        event loop from the four CPU workers prevents post-I/O reply contention and
+        allowed the BkiTevSim model to pass full validation (11/12 stable points,
+        mean latency error $5.5\%$).
+  \item \textbf{Mechanism~3 (Java 25 + Project Loom virtual threads)} matches
+        mechanism~2 up to $\lambda = 200\text{ req/s}$ ($\rho = 0.5$) with negligible
+        cost per sleeping virtual thread, but degrades faster near and above saturation
+        ($\lambda \ge 320$) under $D = 40\text{ ms}$ because virtual threads must
+        remount onto the four busy carrier threads while sharing those cores with
+        Spring Boot/Tomcat HTTP handling ($+0.42\text{ ms/req}$ CPU overhead).
+\end{enumerate}
+
+\subsection{Strengths and weaknesses of each mechanism}
+\label{sec:proscons}
+
+Table~\ref{tab:proscons} sums up what the measurements show for each mechanism. Every entry
+comes from a measured value in Tables~\ref{tab:calib}, \ref{tab:res_io40} and~\ref{tab:res_io0}
+($S = 10$ ms, 4 service cores); the runtimes differ (Python and Java), so part of each
+difference may come from the runtime and its HTTP stack rather than from the mechanism alone
+(Section~\ref{sec:conclusion}, Limitations).
+
+\begin{table}[H]
+\centering
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+Mechanism & Strengths (measured) & Weaknesses (measured) \\
+\midrule
+1: one thread (Python asyncio) &
+\begin{itemize}[nosep,leftmargin=*]
+\item Simplest design: one thread, no shared state between threads, no locks.
+\item Lowest CPU use at light load: $U_{\text{cpu}} = 0.21$ cores at $\lambda = 20$, $D = 40$ ms
+(0.23 for mechanism 2, 0.26 for mechanism 3).
+\item The model follows it at $D = 40$ ms: all three stable points within tolerance.
+\end{itemize}
+&
+\begin{itemize}[nosep,leftmargin=*]
+\item Limited to one core: saturation $X = 100.2$ req/s at $D = 0$; at $\lambda = 110$ it serves
+only 84.2 req/s ($D = 40$ ms) and 94.1 req/s ($D = 0$).
+\item CPU work blocks the loop, so replies after the I/O wait queue behind it: at
+$\lambda = 80$, $\bar R = 135.8$ ms against 51.6 ms for mechanism 2 ($D = 40$ ms).
+\item Collapses for $\lambda \ge 200$: $P_{\text{fail}} = 0.813$ ($D = 40$ ms) and 0.577 ($D = 0$).
+\end{itemize}
+\\
+\midrule
+2: kernel threads (Python 3.14t, GIL off) &
+\begin{itemize}[nosep,leftmargin=*]
+\item Uses the four cores: $X$ follows $\lambda$ up to 320 req/s with no failures, and still
+serves 384.8 req/s at $\lambda = 440$ ($D = 40$ ms).
+\item Lowest response time near saturation: $\bar R = 60.8 \pm 4.2$ ms, $R_{p99} = 128.6$ ms at
+$\lambda = 320$, $D = 40$ ms.
+\item Replies are not blocked by CPU work: $\bar R_{D=40} - \bar R_{D=0}$ stays at 40.7 to
+42.6 ms at all stable rates.
+\item Its model passes validation (11/12 stable points).
+\end{itemize}
+&
+\begin{itemize}[nosep,leftmargin=*]
+\item Needs the free-threaded build with the GIL off; with the GIL on the same code reached
+only 102.3 req/s (Table~\ref{tab:clock}, Ryzen 5600X), so the GIL state must be checked at every start.
+\item The pool threads and the event loop thread share the four cores: saturation is
+387.0 req/s, below $4/S = 400$.
+\item Data shared between threads needs locks (the service's own statistics use one).
+\end{itemize}
+\\
+\midrule
+3: virtual threads (Java 25, Loom) &
+\begin{itemize}[nosep,leftmargin=*]
+\item Request code is written in blocking style (\texttt{Thread.sleep}), and the wait does not
+hold a carrier thread: up to $\lambda = 200$ it matches mechanism 2 ($\bar R = 53.4$ against
+52.7 ms, $D = 40$ ms).
+\item Thousands of waiting requests on only 4 carriers (4,435 virtual-thread requests and 0 on
+platform threads in the saturation check, Appendix~\ref{app:evidence}).
+\item Full HTTP stack (Spring Boot, Tomcat) without extra code.
+\end{itemize}
+&
+\begin{itemize}[nosep,leftmargin=*]
+\item After the I/O wait a request needs a carrier again: at $\lambda = 320$, $D = 40$ ms,
+$\bar R = 101.8 \pm 58.5$ ms and $R_{p99} = 468.3$ ms, against 60.8 ms and 128.6 ms for
+mechanism 2.
+\item Most CPU per request: 0.42 ms of server overhead (0.14 ms for mechanism 2), saturation
+361.7 req/s; in overload ($\lambda = 440$, $D = 40$ ms) $X$ falls to 315.5 req/s against
+384.8 for mechanism 2.
+\item Needs a JIT warm-up after each start, and the standard per-thread CPU clock
+(\texttt{ThreadMXBean}) returns $-1$ on virtual threads, so the CPU phase needed a native clock.
+\end{itemize}
+\\
+\bottomrule
+\end{tabularx}
+\caption{Strengths and weaknesses of the three mechanisms, from the official measurements
+on the Intel i7-13620H ($S = 10$ ms, 4 service cores, $n = 3$ runs per point).}
+\label{tab:proscons}
+\end{table}
+
+\subsection{Limitations}
+
+\begin{itemize}
+  \item \textbf{Runtime and HTTP-stack confounding:} Mechanisms~1 and~2 use minimal
+        standard-library Python HTTP servers, whereas mechanism~3 runs Spring Boot~4.2
+        and Tomcat on JVM~25. Part of mechanism~3's higher CPU use and earlier knee
+        comes from framework/JVM overhead rather than virtual threads alone.
+  \item \textbf{Partial model validation for mechanisms~1 and~3:} Only mechanism~2
+        reached full \textbf{VALIDATED} status across the entire stable range;
+        mechanisms~1 and~3 were \textbf{PARTIAL} because the discrete-event model
+        omits loopback TCP/HTTP client latency and JVM background CPU (and possibly GC pauses, not measured).
+  \item \textbf{Sample size near saturation:} With $n = 3$ replications ($t_{0.975,2} = 4.303$)
+        and $\tau = 15\text{ s}$, confidence intervals widen near $\rho = 0.8$
+        (e.g., $\pm 58.5\text{ ms}$ for mechanism~3 at $\lambda = 320$, $D = 40$).
+        Longer windows or $n \ge 5$ replications would tighten tail estimates.
+  \item \textbf{Environment and workload scope:} Measurements ran on one WSL2
+        Linux host (Intel Core i7-13620H) with timer-simulated I/O; real databases,
+        network links, or native bare-metal Linux can shift absolute overheads.
+        Deep-overload runs ($\lambda \ge 320$ for mechanism~1) exceed the single-loop
+        load generator's schedule accuracy and illustrate collapse rather than exact
+        steady-state values.
+\end{itemize}
