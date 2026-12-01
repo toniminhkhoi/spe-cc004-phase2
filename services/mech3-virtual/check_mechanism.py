@@ -6,11 +6,17 @@ Run BEFORE measuring:
   3. Closed-loop saturation test: K client threads send GET /work?cpu_ms=S&io_ms=0
      back-to-back, so carrier threads always have CPU work.
   4. GET /health again: reports throughput X vs 1/S and C/S, avg cores used,
-     mean/CV of cpu_ms, and virtual vs non-virtual request counts.
+     and virtual vs non-virtual request counts.
+
+S is the CPU time actually used per request, taken from cpu_work_stats in /health.
+The cpu_ms field of each reply is wall time: when there are more carriers than
+cores it also contains the time a carrier waited for a core, so it is printed
+only for reference and never used as S.
 
 Run: python3 check_mechanism.py --port <port> --cpu_ms <S> --duration <s> [--warmup <s>] [--concurrency K]
 """
 import argparse
+import math
 import http.client
 import json
 import statistics
@@ -99,8 +105,18 @@ def main():
         return
 
     x = len(results) / elapsed
-    s_ms = statistics.mean(results)
-    cv = statistics.stdev(results) / s_ms if len(results) > 1 and s_ms > 0 else 0.0
+    wall_ms = statistics.mean(results)  # wall time of the CPU phase, includes waits for a core
+
+    # S = CPU time actually used per request, from the server's totals over this test only.
+    s0, s1 = h0.get("cpu_work_stats"), h1.get("cpu_work_stats")
+    if not s0 or not s1:
+        print("Server has no cpu_work_stats in /health; rebuild mech3 with the current code.")
+        return
+    n = s1["count"] - s0["count"]
+    s_ms = (s1["cpu_ms_sum"] - s0["cpu_ms_sum"]) / n
+    target_ms = (s1["target_ms_sum"] - s0["target_ms_sum"]) / n
+    var = (s1["cpu_ms_sq_sum"] - s0["cpu_ms_sq_sum"]) / n - s_ms * s_ms
+    cv = math.sqrt(max(var, 0.0)) / s_ms if s_ms > 0 else 0.0
     proc_cpu_s = h1["process_cpu_s"] - h0["process_cpu_s"]
     cores = proc_cpu_s / (h1["wall_s"] - h0["wall_s"])
     v_reqs = h1["virtual_thread_requests"] - h0["virtual_thread_requests"]
@@ -109,7 +125,9 @@ def main():
     print(f"\nRequests OK: {len(results)}, errors: {len(errors)}")
     print(f"  wall time (perf_counter)       = {elapsed:.3f} s  (process CPU = {proc_cpu_s:.3f} s)")
     print(f"  virtual thread requests        = {v_reqs} (non-virtual = {nv_reqs})")
-    print(f"  mean server cpu_ms (S)         = {s_ms:.3f} ms  (CV = {cv:.3f}, Exp expected ~ 1.0)")
+    print(f"  mean sampled target            = {target_ms:.3f} ms")
+    print(f"  mean CPU time used (S)         = {s_ms:.3f} ms  (CV = {cv:.3f}, Exp expected ~ 1.0)")
+    print(f"  mean cpu_ms returned (wall)    = {wall_ms:.3f} ms  (> S means carriers waited for a core)")
     print(f"  throughput X                   = {x:.1f} req/s")
     print(f"  single-thread limit 1/S        = {1000 / s_ms:.1f} req/s")
     print(f"  C-carrier limit C/S            = {c * 1000 / s_ms:.1f} req/s")

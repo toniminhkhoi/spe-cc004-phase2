@@ -17,7 +17,7 @@ Nền tảng: **Java 25 + Spring Boot 4.2 + Project Loom** (`spring.threads.virt
 |---|---|
 | `GET /work?cpu_ms=<float>&io_ms=<float>` | `200 {"cpu_ms": <thời gian wall pha CPU qua System.nanoTime(), ms>, "io_ms": <io_ms>}` |
 | thiếu hoặc sai `cpu_ms` / `io_ms` | `400 {"error": ...}` |
-| `GET /health` | `200` + JSON: runtime, `virtual_threads_enabled`, `threads`, `process_cpu_s`, `wall_s` (`System.nanoTime()`), số request trên virtual thread |
+| `GET /health` | `200` + JSON: runtime, `virtual_threads_enabled`, `threads`, `process_cpu_s`, `wall_s` (`System.nanoTime()`), số request trên virtual thread, `cpu_work_stats` (số request và tổng của target đã lấy mẫu và của CPU time thực sự đã dùng, tính bằng ms; cùng tên trường với cơ chế 1 và 2) |
 
 Khi bật `--extra_fields` / `EXTRA_FIELDS=1`, `/work` trả thêm `worker` (id của virtual thread) và `is_virtual`. **Mặc định tắt** trong các lần đo chung.
 
@@ -68,11 +68,11 @@ taskset -c 0,2,4,6 ./mvnw spring-boot:run -Dspring-boot.run.arguments="--port 80
 python3 check_mechanism.py --port 8080 --cpu_ms 10 --duration 5 --warmup 2
 ```
 
-Script chạy một pha khởi động JIT rồi thực hiện kiểm tra bão hòa vòng kín (`K = 2*C` client đồng thời, `io_ms = 0`), báo cáo thông lượng `X` so với `1/S` và `C/S`, số nhân CPU trung bình sử dụng, trung bình/CV của `cpu_ms` và số request chạy trên virtual thread.
+Script chạy một pha khởi động JIT rồi thực hiện kiểm tra bão hòa vòng kín (`K = 2*C` client đồng thời, `io_ms = 0`), báo cáo thông lượng `X` so với `1/S` và `C/S`, số nhân CPU trung bình sử dụng, số request chạy trên virtual thread, và S kèm CV. S là CPU time thực sự đã dùng cho mỗi request, lấy từ `cpu_work_stats` trong `/health`. Trung bình của `cpu_ms` trong phản hồi chỉ in để tham khảo: đó là thời gian thực, nên lớn hơn S mỗi khi carrier phải chờ lõi (ví dụ nhiều carrier hơn số lõi).
 
 ### Kết quả kiểm tra mẫu (máy dev cục bộ, KHÔNG phải máy đo chính thức)
 
-Java `25.0.5.1`, Spring Boot `4.2.0`, `THREADS = 4`, `cpu_ms = 10`, `io_ms = 0`, `K = 8`, `warmup = 2 s`, `duration = 5 s`:
+Java `25.0.5.1`, Spring Boot `4.2.0`, `THREADS = 4`, `cpu_ms = 10`, `io_ms = 0`, `K = 8`, `warmup = 2 s`, `duration = 5 s` (đo bằng script cũ, khi đó lấy trung bình `cpu_ms` làm S):
 
 - `virtual_threads_enabled`: `True` (`1798` request trên virtual thread, `0` non-virtual)
 - `mean server cpu_ms (S)`: `10.351 ms` (`CV = 0.981`, kỳ vọng `~ 1.0` với phân phối mũ)
@@ -85,4 +85,4 @@ Trình biên dịch JIT của JVM cần 1–2 giây đầu để tối ưu hóa 
 
 ## Hiệu chỉnh phần CPU
 
-Trong OpenJDK, `ThreadMXBean.getCurrentThreadCpuTime()` trả về `-1` trên virtual thread. Vì vậy `WorkController` đọc `clock_gettime(CLOCK_THREAD_CPUTIME_ID)` thông qua FFM API của Java 25 (`java.lang.foreign`, với `--enable-native-access=ALL-UNNAMED` cấu hình sẵn trong `pom.xml`) để busy-wait đo đúng thời gian CPU thực của carrier thread thay vì thời gian đồng hồ treo tường; đồng thời `System.nanoTime()` (tương đương `time.perf_counter()` trong Python) ghi nhận thời gian wall trả về ở `cpu_ms` và `/health` (`wall_s`), còn `check_mechanism.py` in kèm thời gian wall `perf_counter` bên cạnh thời gian CPU của tiến trình. Việc hiệu chỉnh kiểm tra `mean(cpu_ms)` khớp `S` và `CV ≈ 1.0` (kết quả đo mẫu ở trên: `mean = 10.351 ms`, `CV = 0.981` với `S = 10 ms`).
+Trong OpenJDK, `ThreadMXBean.getCurrentThreadCpuTime()` trả về `-1` trên virtual thread. Vì vậy `WorkController` đọc `clock_gettime(CLOCK_THREAD_CPUTIME_ID)` thông qua FFM API của Java 25 (`java.lang.foreign`, với `--enable-native-access=ALL-UNNAMED` cấu hình sẵn trong `pom.xml`) để busy-wait đo đúng thời gian CPU thực của carrier thread thay vì thời gian đồng hồ treo tường; đồng thời `System.nanoTime()` (tương đương `time.perf_counter()` trong Python) ghi nhận thời gian wall trả về ở `cpu_ms` và `/health` (`wall_s`), còn `check_mechanism.py` in kèm thời gian wall `perf_counter` bên cạnh thời gian CPU của tiến trình. Việc hiệu chỉnh kiểm tra CPU time trung bình thực sự đã dùng cho mỗi request (`cpu_work_stats`) khớp `S` và `CV ≈ 1.0`. Với 4 carrier trên 4 lõi, trung bình thời gian thực của `cpu_ms` gần bằng giá trị này (`10.351 ms`, `CV = 0.981` ở trên); với 8 carrier trên 4 lõi, trung bình thời gian thực là 18,7 ms trong khi CPU time đã dùng vẫn là 9,9 ms, nên chỉ giá trị CPU time mới là S.

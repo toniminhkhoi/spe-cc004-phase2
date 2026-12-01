@@ -94,6 +94,22 @@ class WorkControllerTest {
     }
 
     @Test
+    void healthReportsCpuTimeActuallyUsed() throws Exception {
+        for (int i = 0; i < 5; i++) {
+            assertEquals(200, send("GET", "/work?cpu_ms=2&io_ms=0").statusCode());
+        }
+        HttpResponse<String> health = send("GET", "/health");
+        assertEquals(200, health.statusCode());
+        assertTrue(health.body().contains("\"cpu_work_stats\""));
+        assertTrue(extractNumber(health.body(), "count") >= 5.0);
+        double target = extractNumber(health.body(), "target_ms_sum");
+        double used = extractNumber(health.body(), "cpu_ms_sum");
+        assertTrue(target > 0.0);
+        // The loop stops as soon as the CPU clock passes the target, so used >= target.
+        assertTrue(used >= target, "cpu_ms_sum " + used + " < target_ms_sum " + target);
+    }
+
+    @Test
     void configPrecedenceAndValidation(@TempDir Path tmp) throws Exception {
         Path envFile = tmp.resolve(".env");
         Files.writeString(envFile, "PORT=8082\nTHREADS=2\nBACKLOG=99\nEXTRA_FIELDS=1\n");

@@ -19,6 +19,7 @@ import java.util.Map;
 import java.util.Random;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.DoubleAdder;
 import java.util.concurrent.atomic.LongAdder;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -34,9 +35,11 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 /**
  * HTTP endpoints for Mechanism 3 (Java Spring Boot + Project Loom virtual threads).
  *
- * <p>GET /work?cpu_ms=<S_ms>&io_ms=<D_ms>: samples T ~ Exp(S_ms), busy-waits on
- * ThreadMXBean.getCurrentThreadCpuTime(), then sleeps io_ms on the virtual thread.
- * GET /health: reports runtime, carrier-thread budget, process CPU time, and virtual-thread counts.
+ * <p>GET /work?cpu_ms=<S_ms>&io_ms=<D_ms>: samples T ~ Exp(S_ms), busy-waits until the
+ * carrier thread has used T of CPU time (clock_gettime(CLOCK_THREAD_CPUTIME_ID) via FFM,
+ * because ThreadMXBean returns -1 on virtual threads), then sleeps io_ms on the virtual thread.
+ * GET /health: reports runtime, carrier-thread budget, process CPU time, virtual-thread counts,
+ * and cpu_work_stats (sampled target and CPU time actually used, same keys as mechanisms 1 and 2).
  */
 @RestController
 public class WorkController {
@@ -56,6 +59,15 @@ public class WorkController {
     private final LongAdder totalRequests = new LongAdder();
     private final LongAdder virtualRequests = new LongAdder();
     private final LongAdder nonVirtualRequests = new LongAdder();
+
+    // CPU work totals: sampled target T and CPU time actually used, in ms.
+    // Same keys as CPU_WORK_STATS in mechanisms 1 and 2, so S can be computed from CPU time
+    // instead of the wall time reported in cpu_ms (which also contains waits for a core).
+    private final LongAdder cpuWorkCount = new LongAdder();
+    private final DoubleAdder targetMsSum = new DoubleAdder();
+    private final DoubleAdder targetMsSqSum = new DoubleAdder();
+    private final DoubleAdder cpuMsSum = new DoubleAdder();
+    private final DoubleAdder cpuMsSqSum = new DoubleAdder();
 
     public WorkController(
             @Value("${mech3.threads:4}") int threads,
@@ -86,10 +98,17 @@ public class WorkController {
         // 1. CPU phase: sample T_ms ~ Exp(cpuMs) and busy-wait on this thread's CPU time.
         long wallStartNs = System.nanoTime();
         double sampledMs = cpuMs > 0.0 ? -cpuMs * Math.log(1.0 - nextDouble()) : 0.0;
+        long consumedNs = 0L;
         if (sampledMs > 0.0) {
-            busyWaitCpuNanos(Math.round(sampledMs * 1_000_000.0));
+            consumedNs = busyWaitCpuNanos(Math.round(sampledMs * 1_000_000.0));
         }
         double cpuElapsedMs = (System.nanoTime() - wallStartNs) / 1_000_000.0;
+        double consumedMs = consumedNs / 1_000_000.0;
+        cpuWorkCount.increment();
+        targetMsSum.add(sampledMs);
+        targetMsSqSum.add(sampledMs * sampledMs);
+        cpuMsSum.add(consumedMs);
+        cpuMsSqSum.add(consumedMs * consumedMs);
 
         // 2. I/O phase: Thread.sleep unmounts the virtual thread without holding a carrier thread.
         if (ioMs > 0.0) {
@@ -148,37 +167,54 @@ public class WorkController {
         body.put("total_requests", totalRequests.sum());
         body.put("virtual_thread_requests", virtualRequests.sum());
         body.put("non_virtual_thread_requests", nonVirtualRequests.sum());
+        Map<String, Object> stats = new LinkedHashMap<>();
+        stats.put("count", cpuWorkCount.sum());
+        stats.put("target_ms_sum", targetMsSum.sum());
+        stats.put("target_ms_sq_sum", targetMsSqSum.sum());
+        stats.put("cpu_ms_sum", cpuMsSum.sum());
+        stats.put("cpu_ms_sq_sum", cpuMsSqSum.sum());
+        body.put("cpu_work_stats", stats);
         return body;
     }
 
-    private void busyWaitCpuNanos(long targetDurationNs) {
+    /**
+     * Busy-waits until the running thread has used targetDurationNs of CPU time.
+     * Returns the CPU time actually used, read from the same clock that stopped the loop
+     * (wall time only in the last-resort fallback, which /health reports as such).
+     */
+    private long busyWaitCpuNanos(long targetDurationNs) {
         if (targetDurationNs <= 0L) {
-            return;
+            return 0L;
         }
         // ThreadMXBean.getCurrentThreadCpuTime() returns -1 on virtual threads in OpenJDK.
         long jmxStart = threadBean.getCurrentThreadCpuTime();
         if (jmxStart >= 0L) {
             long target = jmxStart + targetDurationNs;
-            while (threadBean.getCurrentThreadCpuTime() < target) {
+            long now;
+            while ((now = threadBean.getCurrentThreadCpuTime()) < target) {
                 Thread.onSpinWait();
             }
-            return;
+            return now - jmxStart;
         }
         if (NativeThreadCpuClock.AVAILABLE) {
             try (Arena arena = Arena.ofConfined()) {
                 MemorySegment ts = arena.allocate(NativeThreadCpuClock.TIMESPEC);
                 long start = NativeThreadCpuClock.readNanos(ts);
                 long target = start + targetDurationNs;
-                while (NativeThreadCpuClock.readNanos(ts) < target) {
+                long now;
+                while ((now = NativeThreadCpuClock.readNanos(ts)) < target) {
                     Thread.onSpinWait();
                 }
-                return;
+                return now - start;
             }
         }
-        long wallTarget = System.nanoTime() + targetDurationNs;
-        while (System.nanoTime() < wallTarget) {
+        long wallStart = System.nanoTime();
+        long wallTarget = wallStart + targetDurationNs;
+        long now;
+        while ((now = System.nanoTime()) < wallTarget) {
             Thread.onSpinWait();
         }
+        return now - wallStart;
     }
 
     /**
