@@ -2,15 +2,16 @@
 
 **Tiếng Việt:** [README.vi.md](README.vi.md)
 
-Submission: `Spe-Ass-final-<GroupName>.zip`.
+The report source is in [latex/](latex/) (how to compile: [latex/README.md](latex/README.md)).
+Submission file: `Spe-Ass-final-SPE-CC-004.zip`.
 
-Contents (from Section 6.2 of the original assignment):
+Where each required item of Section 6.2 of the assignment is:
 
-- [ ] Phase 1 submission
-- [ ] Architecture diagram and class diagram
-- [ ] Workload description
-- [ ] Experiment description
-- [ ] Validation and evaluation
-- [ ] User manual
-
-Whoever does a part writes that part. The person assembling the report only assembles it and does not write on behalf of others.
+| Required item | Where |
+|---|---|
+| Phase 1 submission | attach `Spe-Ass-Spec-CC-004.pdf` to the zip |
+| Architecture and class diagrams | report Section 8 |
+| Workload description | report Section 7 |
+| Experiment description | report Section 9 |
+| Validation and evaluation | report Sections 11 to 14 |
+| User manual | report Section 15 and the README of each code folder |

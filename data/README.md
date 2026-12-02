@@ -2,13 +2,23 @@
 
 **Tiếng Việt:** [README.vi.md](README.vi.md)
 
-- `raw/`: raw measurements from the load generator. **Not committed** (blocked in `.gitignore`). Share via Google Drive or a GitHub Release and put the link here.
-- `processed/`: aggregated data, small files, committed.
+All official measurements: 3 mechanisms × 2 workloads ($D$ = 0 and 40 ms) × 7 rates × 3
+repetitions = 126 runs, on the Intel i7-13620H machine (see the report, Section 9).
 
-## File naming convention
+## raw/ (not committed)
 
-_(to be decided, for example: `<mechanism>_<cpu-io-ratio>_<lambda>_<repetition>.csv`)_
+One folder per mechanism and workload, `raw/<mech>/io<D>/`, and per run the three files
+written by `loadgen.py`: `<mech>_io<D>_r<rate>_rep<k>_requests.csv`, `_cpu.csv` and
+`_meta.json`. These files are large and are not committed (`.gitignore`).
 
-## Raw data link
+Raw data link: **to be added by Part 7 before submission.**
 
-_(fill in later)_
+## processed/ (committed)
+
+| Path | Content |
+|---|---|
+| `mech{1,2,3}_io{0,40}_summary.csv` | `loadgen/summarize.py` output, one row per run (126 runs) |
+| `bench_logs/` | calibration and evidence: `check_mechanism.py` and `check_timer.py` logs, `/health` snapshots, CPU topology, `--spin-ms` check, fixed-delay run, the six sweep configurations |
+| `part7-validation/` | validation against the uncalibrated model, with charts |
+| `part7-validation-calibrated/` | validation against the calibrated model (official), with charts |
+| `verification/` | Part 6 verification runs and checks |

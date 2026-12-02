@@ -2,7 +2,7 @@
 
 **Tiếng Việt:** [README.vi.md](README.vi.md)
 
-The Phase 2 report is written in LaTeX in this folder. Everyone edits the part they own, compiles locally, and pushes to the branch `report`. The section outline and the figure list are in [../OUTLINE.md](../OUTLINE.md).
+The Phase 2 report is written in LaTeX in this folder. Everyone edits the part they own, compiles locally, and pushes to the branch `main`.
 
 ## Files
 
@@ -37,7 +37,7 @@ Other files: `main.tex` (title page, members, abstract; tell the group before ch
 1. Get the branch:
    ```bash
    git fetch origin
-   git switch report
+   git switch main
    ```
 2. Install LaTeX:
    - **Windows:** [MiKTeX](https://miktex.org/download). During setup choose "install missing packages on the fly: Yes".
@@ -56,7 +56,7 @@ Use **pdfLaTeX**, not XeLaTeX: Vietnamese names need the `T5` font encoding. The
 ## Every time you edit
 
 ```bash
-git switch report
+git switch main
 git pull --rebase            # get the others' changes first
 # edit your section, compile, check the PDF
 git add docs/report/latex

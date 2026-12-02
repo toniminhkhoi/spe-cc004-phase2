@@ -2,21 +2,23 @@
 
 **English:** [README.md](README.md)
 
-- `raw/`: số đo thô từ bộ tạo tải. **Không commit** (đã chặn trong `.gitignore`). Chia sẻ qua Google Drive hoặc GitHub Release, ghi link vào đây.
-- `processed/`: số liệu đã tổng hợp, dung lượng nhỏ, được commit.
+Toàn bộ số đo chính thức: 3 cơ chế × 2 workload ($D$ = 0 và 40 ms) × 7 mức tải × 3 lần lặp
+= 126 lần chạy, trên máy Intel i7-13620H (xem báo cáo, Mục 9).
 
-## Quy ước đặt tên file
+## raw/ (không commit)
 
-_(chờ chốt, ví dụ: `<co-che>_<ti-le-cpu-io>_<lambda>_<lan-lap>.csv`)_
+Mỗi cơ chế và workload một thư mục, `raw/<mech>/io<D>/`; mỗi lần chạy có ba file do
+`loadgen.py` ghi: `<mech>_io<D>_r<rate>_rep<k>_requests.csv`, `_cpu.csv` và `_meta.json`.
+Các file này lớn nên không commit (`.gitignore`).
 
-## Link dữ liệu thô
+Link dữ liệu thô: **Phần 7 bổ sung trước khi nộp.**
 
-_(điền sau)_
+## processed/ (có commit)
 
-## Dữ liệu phần 1
-
-`raw/mech1-revised/` và `processed/mech1-revised/` là thí nghiệm phát triển có cấu hình mới. Raw gồm CSV, metadata, log và snapshot; manifest trong processed kiểm tra tính toàn vẹn. Raw chưa upload, chưa có link chia sẻ. `mech1-pilot` là dữ liệu lịch sử 5 ms, không trộn vào kết quả mới; đọc `status.json` của từng gói trước khi sử dụng. Trạng thái completed chỉ nói script chạy xong, không xác nhận validation.
-
-## Bản CPU-time hiện tại
-
-Source/công cụ đã kiểm tra tích hợp tại processed/mech1-handoff-check-20261126, đọc handoff-status.json và integration-check.json. Đây là 8 lượt smoke, không phải benchmark cuối. Profile smoke.example.json xuất mech1-smoke-v1; pilot.example.json xuất mech1-thread-cpu-v1. Các gói mech1-pilot/mech1-revised là lịch sử. Raw cho gói bàn giao ở raw/mech1-handoff-check-20261126, chưa upload; manifest không thay thế raw.
+| Đường dẫn | Nội dung |
+|---|---|
+| `mech{1,2,3}_io{0,40}_summary.csv` | kết quả của `loadgen/summarize.py`, mỗi lần chạy một dòng (126 lần) |
+| `bench_logs/` | hiệu chỉnh và bằng chứng: log `check_mechanism.py`, `check_timer.py`, ảnh chụp `/health`, topology CPU, kiểm tra `--spin-ms`, lần đo khoảng trễ cố định, sáu file cấu hình sweep |
+| `part7-validation/` | validation với mô hình chưa hiệu chỉnh, kèm biểu đồ |
+| `part7-validation-calibrated/` | validation với mô hình đã hiệu chỉnh (chính thức), kèm biểu đồ |
+| `verification/` | các lần chạy và kết quả kiểm tra của Phần 6 |

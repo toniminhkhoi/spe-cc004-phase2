@@ -2,29 +2,19 @@
 
 **Tiếng Việt:** [README.vi.md](README.vi.md)
 
-The same protocol and workload across three mechanisms. Runtime and HTTP implementation overhead remain potential confounders and must be reported.
+The same service in three mechanisms. The full contract is in
+[docs/design/service-spec.md](../docs/design/service-spec.md); each folder's README is the
+user manual of that service.
 
-## Common interface supplied by the group
+| Item | Value |
+|---|---|
+| Work request | `GET /work?cpu_ms=<S>&io_ms=<D>`: CPU phase $T \sim$ Exp(mean S ms), busy-wait until the thread has used T of CPU time, then wait D ms without holding a CPU thread, then reply `{"cpu_ms": ..., "io_ms": ...}` |
+| Health | `GET /health`: mechanism state (threads, GIL or virtual threads, CPU clock, `cpu_work_stats`) |
+| Configuration | `PORT` and `THREADS` from the environment or `.env` (mechanism 1 accepts only `THREADS=1`) |
+| Errors | 400 for missing or invalid parameters, 404 / 405 for other paths or methods |
 
-- One endpoint, for example `GET /work`.
-- Each request does: a CPU part, then an I/O wait part (asynchronous sleep), then returns a short JSON.
-- Parameters (CPU time, I/O wait time, port, number of threads...) are passed via **environment variables or query string**, never hard-coded.
-- Parameter names and the JSON response format: agree on them across the 3 parts before writing code, and record them in the table below.
-
-| Parameter | Meaning | Unit | Passed via |
-|---|---|---|---|
-| _(to be decided)_ | | | |
-
-## Calibrating the CPU part
-
-The existing mechanism 2 and mechanism 1 services use an exponential CPU-demand sample and a thread-CPU-time busy-wait. Calibrate the observed mean/CV and timer behavior rather than tune a fixed iteration count. See the [integration contract](../docs/design/service-spec.md); workload proposals still require group agreement.
-
-## Each folder must contain
-
-- The service code.
-- Installation and run instructions (README).
-- Evidence that the mechanism is enabled correctly (log or check output).
-
-PORT và THREADS là cấu hình bắt buộc theo thông báo nhóm; cơ chế 1 chỉ nhận THREADS=1. /work trả cpu_ms và io_ms, tắt worker/cpu_wait_ms trong benchmark chung. Xem docs/design/service-spec.md để phân biệt hợp đồng service với thông số thí nghiệm còn đề xuất.
-
-Cập nhật 26/11/2026: nhóm đã chốt CPU busy-wait dừng theo CPU time của luồng; phần 1 dùng thread_time, còn cpu_ms response vẫn đo elapsed CPU-phase bằng perf_counter. Xem đặc tả song ngữ hiện tại; không dùng số đo clock cũ để validation clock mới.
+| Mechanism | Folder | Check that the mechanism is on |
+|---|---|---|
+| 1 Single thread (Python asyncio) | [mech1-single](mech1-single) | `check_mechanism.py` |
+| 2 Kernel threads (Python 3.14t, GIL off) | [mech2-kernel](mech2-kernel) | `check_mechanism.py` |
+| 3 Virtual threads (Java 25, Loom) | [mech3-virtual](mech3-virtual) | `check_mechanism.py` |

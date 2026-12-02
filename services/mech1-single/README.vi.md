@@ -116,4 +116,4 @@ Bài tích hợp tạo tên output mới, chọn cổng rảnh và CPU không tr
 - Phần 5: dùng `model-inputs.json`, calibration và hành vi callback event loop. Không lấy elapsed `cpu_ms` làm S khi có chờ CPU; không mặc định I/O cố định là M/M/∞.
 - Phần 6/7: unit/integration test không thay verification sáu hàng đợi hoặc validation mô hình. Chỉ dùng số đo qua kiểm tra chất lượng và đúng clock/máy/workload.
 
-Các gói `mech1-pilot`, `mech1-revised`, `mech1-contract-smoke` là lịch sử trước CPU-time workload; không trộn với dữ liệu mới. Raw nằm trong `data/raw/<name>/` và không commit; processed chứa kết quả nhỏ và manifest. Raw chưa được upload tới kênh chung. [Báo cáo phần 1](../../docs/report/mech1-report.vi.md) ghi rõ mức sẵn sàng bàn giao và giới hạn số liệu.
+Số đo chính thức của cả ba cơ chế nằm trong `data/processed/` (xem [data/README.vi.md](../../data/README.vi.md)) và được phân tích trong báo cáo nhóm ([docs/report/latex](../../docs/report/latex)).

@@ -97,7 +97,7 @@ Inside `--out-dir` (`data/processed/part7-validation/` and `data/processed/part7
 Additional committed evidence:
 - `data/processed/mech{1,2,3}_{io0,io40}_summary.csv`: Part 4 `summarize.py` CSVs for all 126 runs.
 - `data/processed/bench_logs/`: pre-sweep `check_timer.txt`, `mech{1,2,3}_check.txt`, `/health` snapshots, and sweep configs used for independent calibration.
-- `docs/report/part7-validation-analysis.{tex,md,vi.md}`: drop-in report sections (Sections 12, 13, 14, and 15.4).
+- `docs/report/latex/sections/12-validation.tex`, `13-results.tex`, `14-conclusion.tex`, `15d-manual-analysis.tex`: the report sections of Part 7.
 
 ---
 

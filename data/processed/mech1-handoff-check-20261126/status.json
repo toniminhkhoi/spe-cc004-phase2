@@ -1,5 +1,0 @@
-{
-  "state": "complete",
-  "purpose": "functional pipeline smoke only; not a final benchmark or validation dataset",
-  "validation_ready": false
-}

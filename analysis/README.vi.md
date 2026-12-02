@@ -92,7 +92,7 @@ Trong `--out-dir` (`data/processed/part7-validation/` và `data/processed/part7-
 Dữ liệu và báo cáo đi kèm:
 - `data/processed/mech{1,2,3}_{io0,io40}_summary.csv`: file tổng hợp của `loadgen/summarize.py` cho cả 126 lượt đo.
 - `data/processed/bench_logs/`: log đo trước sweep (`check_timer.txt`, `mech{1,2,3}_check.txt`, `/health`) làm bằng chứng hiệu chuẩn độc lập.
-- `docs/report/part7-validation-analysis.{tex,md,vi.md}`: nội dung báo cáo ghép trực tiếp vào các Mục 12, 13, 14 và 15.4.
+- `docs/report/latex/sections/12-validation.tex`, `13-results.tex`, `14-conclusion.tex`, `15d-manual-analysis.tex`: các mục báo cáo của Phần 7.
 
 ---
 
