@@ -2,7 +2,7 @@
 
 **English:** [README.md](README.md)
 
-Phần 7 kiểm tra **tính hợp lệ của mô hình** (*validation* — "build the right system"): đối chiếu kết quả mô phỏng BkiTevSim (Phần 5) với số đo thực trên máy chung của **từng** cơ chế, tính khoảng tin cậy Student-$t$ 95% theo các lần lặp và vẽ biểu đồ so sánh 3 cơ chế.
+Phần 7 kiểm tra **tính hợp lệ của mô hình** (*validation*: "build the right system"): đối chiếu kết quả mô phỏng BkiTevSim (Phần 5) với số đo thực trên máy chung của **từng** cơ chế, tính khoảng tin cậy Student-$t$ 95% theo các lần lặp và vẽ biểu đồ so sánh 3 cơ chế.
 
 ---
 

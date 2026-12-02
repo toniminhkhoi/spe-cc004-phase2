@@ -169,10 +169,20 @@ def run_part5_simulation(
     return out_csv_path
 
 
-def load_simulation_csv(csv_path: Path, cfg: Dict[str, Any]) -> List[Dict[str, Any]]:
-    """Load Part 5 simulation summary CSV and normalize columns for validation."""
+def load_simulation_csv(
+    csv_path: Path,
+    cfg: Dict[str, Any],
+    mechanism_param_overrides: Optional[Dict[str, Dict[str, Any]]] = None,
+) -> List[Dict[str, Any]]:
+    """Load Part 5 simulation summary CSV and normalize columns for validation.
+
+    If a mechanism specifies a non-CPU fixed round-trip delay (fixed_delay_s,
+    measured independently at low load), it is added in series to simulated
+    response-time statistics without altering CPU utilization or queueing.
+    """
     mechs_cfg = cfg.get("mechanisms", {})
     wdefaults = cfg.get("workload_defaults", {})
+    overrides = mechanism_param_overrides or {}
     rows: List[Dict[str, Any]] = []
 
     with csv_path.open("r", newline="", encoding="utf-8-sig") as f:
@@ -203,6 +213,13 @@ def load_simulation_csv(csv_path: Path, cfg: Dict[str, Any]) -> List[Dict[str, A
             nominal_rho = (rate * (cpu_ms / 1000.0) / servers_c) if (servers_c > 0 and cpu_ms > 0) else 0.0
             regime = "finite_transient_overload" if nominal_rho >= 1.0 else "stable"
 
+            m_ov = overrides.get(mech, {})
+            m_info = mechs_cfg.get(mech, {})
+            fixed_delay_s = float(m_ov.get("fixed_delay_s", m_info.get("fixed_delay_s", 0.0)))
+
+            def _shift_lat(val: float) -> float:
+                return (val + fixed_delay_s) if math.isfinite(val) else val
+
             rows.append({
                 "source_type": "simulation",
                 "source_path": str(csv_path),
@@ -225,11 +242,12 @@ def load_simulation_csv(csv_path: Path, cfg: Dict[str, Any]) -> List[Dict[str, A
                 "dropped": _to_int(r.get("dropped"), 0),
                 "fail_rate_pct": (100.0 * failed / sent) if sent > 0 else math.nan,
                 "throughput_rps": _to_float(r.get("throughput_rps")),
-                "lat_mean": _to_float(r.get("lat_mean")),
-                "lat_p50": _to_float(r.get("lat_p50")),
-                "lat_p90": _to_float(r.get("lat_p90")),
-                "lat_p99": _to_float(r.get("lat_p99")),
-                "lat_max": _to_float(r.get("lat_max")),
+                "lat_mean": _shift_lat(_to_float(r.get("lat_mean"))),
+                "lat_p50": _shift_lat(_to_float(r.get("lat_p50"))),
+                "lat_p90": _shift_lat(_to_float(r.get("lat_p90"))),
+                "lat_p99": _shift_lat(_to_float(r.get("lat_p99"))),
+                "lat_max": _shift_lat(_to_float(r.get("lat_max"))),
+                "fixed_delay_s": fixed_delay_s,
                 "mean_Wq_cpu1": _to_float(r.get("mean_Wq_cpu1")),
                 "mean_Wq_post_io": _to_float(r.get("mean_Wq_post_io")),
                 "mean_Lq": _to_float(r.get("mean_Lq")),

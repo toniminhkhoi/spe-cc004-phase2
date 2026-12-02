@@ -517,7 +517,7 @@ def _write_svg_figure(
             f'<rect x="0" y="0" width="{width:.0f}" height="{banner_h:.0f}" fill="#fef2f2"/>'
             f'<text x="{width / 2:.1f}" y="17" text-anchor="middle" font-size="11.5" '
             f'font-weight="700" fill="#b91c1c">'
-            f'SYNTHETIC DEMO DATA — PIPELINE VERIFICATION ONLY — DO NOT USE IN FINAL REPORT'
+            f'SYNTHETIC DEMO DATA: PIPELINE VERIFICATION ONLY (DO NOT USE IN FINAL REPORT)'
             f'</text>'
         )
         y_cursor += banner_h
@@ -722,7 +722,7 @@ def _render_matplotlib_figure(
 
     full_title = suptitle + "\n" + subtitle
     if is_synthetic:
-        full_title = "[SYNTHETIC DEMO — DO NOT USE IN FINAL REPORT]\n" + full_title
+        full_title = "[SYNTHETIC DEMO: DO NOT USE IN FINAL REPORT]\n" + full_title
     title_fs = 9.5 if ncols == 1 else 11.5
     fig.suptitle(full_title, fontsize=title_fs, fontweight="bold", y=0.985)
     if shared_legend_top and shared_labels:
@@ -965,7 +965,7 @@ def generate_all_charts(
                 for c_idx, mech in enumerate(cmp_mechs):
                     label, color, marker = _mech_style(mech, c_idx, mechs_cfg)
                     v_status = verdicts.get(mech, {}).get("verdict", "")
-                    title = f"{label} [{v_status}]" if r_idx == 0 else f"{label} — {ylabel}"
+                    title = f"{label} [{v_status}]" if r_idx == 0 else f"{label}: {ylabel}"
                     panel = _SvgPanel(
                         c_idx * pw, r_idx * ph, pw, ph,
                         title,
@@ -1045,13 +1045,13 @@ def generate_all_charts(
                     if "svg" in formats:
                         written.append(_write_svg_figure(
                             stem.with_suffix(".svg"), len(err_panels) * pw_e, ph_e,
-                            f"Validation Relative Error Profile — Stable Regime (S={cpu_ms:g} ms, D={io_ms:g} ms)",
+                            f"Validation Relative Error Profile: Stable Regime (S={cpu_ms:g} ms, D={io_ms:g} ms)",
                             f"Signed error = 100*(Sim-Meas)/Meas; green band = ±{tol_lat:g}% (R, U_cpu), dashed orange = ±{tol_x:g}% (X)",
                             err_panels, is_synthetic=is_synthetic,
                         ))
                     written.extend(_render_matplotlib_figure(
                         stem, formats, len(err_panels), 1,
-                        f"Validation Relative Error — Stable Regime (S={cpu_ms:g} ms, D={io_ms:g} ms)",
+                        f"Validation Relative Error: Stable Regime (S={cpu_ms:g} ms, D={io_ms:g} ms)",
                         f"Signed relative error (%) across stable points (rho < 1); green band = ±{tol_lat:g}% (R, U_cpu), dashed = ±{tol_x:g}% (X)",
                         err_panels, is_synthetic=is_synthetic,
                         share_y=True,

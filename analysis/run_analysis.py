@@ -88,7 +88,7 @@ def write_markdown_summary(
     lines: List[str] = []
 
     if is_synthetic:
-        lines.append("> **WARNING: SYNTHETIC DEMO DATA — PIPELINE VERIFICATION ONLY.**")
+        lines.append("> **WARNING: SYNTHETIC DEMO DATA (PIPELINE VERIFICATION ONLY).**")
         lines.append("> The numbers below were generated synthetically to verify the Part 7 scripts before")
         lines.append("> shared-machine measurements are finalized. **DO NOT copy these numbers into the final report.**")
         lines.append("")
@@ -145,7 +145,7 @@ def write_markdown_summary(
         lines.append("")
         for mech, v in verdicts.items():
             if v["limitations"]:
-                lines.append(f"### Limitations & Notes — {v['label']}")
+                lines.append(f"### Limitations & Notes: {v['label']}")
                 for lim in v["limitations"]:
                     lines.append(f"- {lim}")
                 lines.append("")
@@ -157,7 +157,7 @@ def write_markdown_summary(
     if measured_runs:
         lines.append(f"## 3. Measured Performance Summary ({conf_pct}% Student-t CI)")
     else:
-        lines.append(f"## 3. Part 5 BkiTevSim Simulation Summary ({conf_pct}% Student-t CI — Unvalidated, Pending Real Measurements)")
+        lines.append(f"## 3. Part 5 BkiTevSim Simulation Summary ({conf_pct}% Student-t CI; Unvalidated, Pending Real Measurements)")
     lines.append("")
     lines.append("| Mechanism | Workload | $\\lambda$ (req/s) | $\\rho_{\\text{nom}}$ | Regime | $n$ | $R_{\\text{mean}}$ (ms) | $R_{p99}$ (ms) | $X$ (req/s) | $U_{\\text{cpu}}$ (cores) | Fail (%) | Flagged |")
     lines.append("|---|---|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|")
@@ -178,8 +178,8 @@ def write_markdown_summary(
     if comparison_rows:
         lines.append(f"## 4. Simulation vs Real Measurement Comparison ({conf_pct}% CI)")
         lines.append("")
-        lines.append("| Mechanism | Workload | $\\lambda$ | Regime | $R_{\\text{meas}}$ (ms) | $R_{\\text{sim}}$ (ms) | $\\epsilon_R$ (%) | Diff CI ($0 \\in \\text{CI}$?) | $X_{\\text{meas}}$ | $X_{\\text{sim}}$ | $\\epsilon_X$ (%) | Pass? |")
-        lines.append("|---|---|---:|---|---:|---:|---:|---|---:|---:|---:|---|")
+        lines.append("| Mechanism | Workload | $\\lambda$ | Regime | $R_{\\text{meas}}$ (ms) | $R_{\\text{sim}}$ (ms) | $\\Delta R$ (ms) | $\\epsilon_R$ (%) | Diff CI ($0 \\in \\text{CI}$?) | $X_{\\text{meas}}$ | $X_{\\text{sim}}$ | $\\epsilon_X$ (%) | Pass? |")
+        lines.append("|---|---|---:|---|---:|---:|---:|---:|---|---:|---:|---:|---|")
         for r in comparison_rows:
             z_in = r.get("lat_mean_diff_zero_in_ci")
             z_str = "Yes" if z_in is True else ("No" if z_in is False else "N/A")
@@ -188,6 +188,7 @@ def write_markdown_summary(
                 f"| {r['mechanism']} | {r['workload']} | {r['rate']:g} | {r['regime']} | "
                 f"{_fmt_ci(r['lat_mean_meas_mean'], r['lat_mean_meas_ci_hw'], 2, 1000.0)} | "
                 f"{_fmt_ci(r['lat_mean_sim_mean'], r['lat_mean_sim_ci_hw'], 2, 1000.0)} | "
+                f"{_fmt_num(r['lat_mean_diff'], 2, 1000.0)} | "
                 f"{_fmt_num(r['lat_mean_rel_err_signed_pct'], 1)} | "
                 f"{z_str} ({d_meth}) | "
                 f"{_fmt_num(r['throughput_rps_meas_mean'], 1)} | "
@@ -361,7 +362,11 @@ def run_pipeline(
         resolved_sim_csv = (base_dir / inputs_cfg["simulation_summary_csv"]).resolve()
 
     if resolved_sim_csv is not None and resolved_sim_csv.exists():
-        sim_runs = load_simulation_csv(resolved_sim_csv, cfg)
+        sim_runs = load_simulation_csv(
+            resolved_sim_csv,
+            cfg,
+            mechanism_param_overrides=sim_param_overrides,
+        )
         write_csv(resolved_out / "runs_simulated.csv", sim_runs)
         sim_agg = aggregate_runs(sim_runs, confidence=confidence, metrics=[
             "lat_mean", "lat_p50", "lat_p90", "lat_p99", "lat_max",

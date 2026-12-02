@@ -1,6 +1,6 @@
 # Part 7 Validation & Analysis Summary (`shared_benchmark`)
 
-- **Generated (UTC):** 2026-12-01 10:01:53 UTC
+- **Generated (UTC):** 2026-12-02 07:10:11 UTC
 - **Confidence level:** 95% two-sided Student-t intervals
 - **Measured runs ingested:** 126
 - **Simulated runs loaded:** 126
@@ -17,24 +17,24 @@ Engineering tolerances (from config): $R_{\text{mean}}$ relative error $\le 15\%
 
 | Mechanism | Verdict | Stable Passed | Mean $|\epsilon_R|$ (%) | Max $|\epsilon_R|$ (%) | Mean $|\epsilon_X|$ (%) | Mean $|\epsilon_U|$ (%) | Sim Conclusions Allowed? |
 |---|---|---:|---:|---:|---:|---:|---|
-| Mech 1: Single-thread (asyncio) | **PARTIAL** | 4/6 | 12.3 | 22.0 | 0.2 | 3.2 | **No** |
-| Mech 2: Kernel threads (Python 3.14t) | **VALIDATED** | 11/12 | 5.5 | 16.8 | 0.0 | 3.6 | Yes |
-| Mech 3: Virtual threads (Java Loom) | **PARTIAL** | 8/12 | 6.9 | 27.9 | 0.1 | 6.0 | **No** |
+| Mech 1: Single-thread (asyncio) | **PARTIAL** | 4/6 | 10.0 | 18.2 | 0.2 | 3.2 | **No** |
+| Mech 2: Kernel threads (Python 3.14t) | **VALIDATED** | 11/12 | 5.3 | 17.5 | 0.0 | 3.6 | Yes |
+| Mech 3: Virtual threads (Java Loom) | **PARTIAL** | 7/12 | 7.6 | 23.1 | 0.0 | 5.8 | **No** |
 
-### Limitations & Notes — Mech 1: Single-thread (asyncio)
+### Limitations & Notes: Mech 1: Single-thread (asyncio)
 - Only 4/6 stable points (66.7%) met engineering validation tolerances; restrict simulation commentary strictly to validated points.
 - 8 overload point(s) (nominal rho >= 1) describe finite-horizon transient episodes only and are excluded from steady-state validation.
-- Largest stable latency mismatch: 22.0% at cpu10_io0, lambda=50 req/s (meas=23.53 ms vs sim=18.34 ms).
+- Largest stable latency mismatch: 18.2% at cpu10_io0, lambda=50 req/s (meas=23.53 ms vs sim=19.24 ms).
 
-### Limitations & Notes — Mech 2: Kernel threads (Python 3.14t)
+### Limitations & Notes: Mech 2: Kernel threads (Python 3.14t)
 - 1/12 stable operating point(s) contain runs with severe quality flags (e.g., send lag or CV distortion); inspect run-level flags.
 - 2 overload point(s) (nominal rho >= 1) describe finite-horizon transient episodes only and are excluded from steady-state validation.
-- Largest stable latency mismatch: 16.8% at cpu10_io0, lambda=20 req/s (meas=11.60 ms vs sim=9.65 ms).
+- Largest stable latency mismatch: 17.5% at cpu10_io0, lambda=320 req/s (meas=18.17 ms vs sim=21.34 ms).
 
-### Limitations & Notes — Mech 3: Virtual threads (Java Loom)
-- Only 8/12 stable points (66.7%) met engineering validation tolerances; restrict simulation commentary strictly to validated points.
+### Limitations & Notes: Mech 3: Virtual threads (Java Loom)
+- Only 7/12 stable points (58.3%) met engineering validation tolerances; restrict simulation commentary strictly to validated points.
 - 2 overload point(s) (nominal rho >= 1) describe finite-horizon transient episodes only and are excluded from steady-state validation.
-- Largest stable latency mismatch: 27.9% at cpu10_io40, lambda=320 req/s (meas=101.75 ms vs sim=73.35 ms).
+- Largest stable latency mismatch: 23.1% at cpu10_io40, lambda=320 req/s (meas=101.75 ms vs sim=78.28 ms).
 
 ## 3. Measured Performance Summary (95% Student-t CI)
 
@@ -85,50 +85,50 @@ Engineering tolerances (from config): $R_{\text{mean}}$ relative error $\le 15\%
 
 ## 4. Simulation vs Real Measurement Comparison (95% CI)
 
-| Mechanism | Workload | $\lambda$ | Regime | $R_{\text{meas}}$ (ms) | $R_{\text{sim}}$ (ms) | $\epsilon_R$ (%) | Diff CI ($0 \in \text{CI}$?) | $X_{\text{meas}}$ | $X_{\text{sim}}$ | $\epsilon_X$ (%) | Pass? |
-|---|---|---:|---|---:|---:|---:|---|---:|---:|---:|---|
-| mech1_single | cpu10_io0 | 20 | stable | 13.52 ± 3.18 | 12.06 ± 2.43 | -10.8 | Yes (paired_t) | 21.1 | 21.1 | 0.1 | PASS |
-| mech1_single | cpu10_io0 | 50 | stable | 23.53 ± 7.36 | 18.34 ± 1.14 | -22.0 | Yes (paired_t) | 50.4 | 50.4 | -0.0 | FAIL |
-| mech1_single | cpu10_io0 | 80 | stable | 72.33 ± 56.06 | 59.40 ± 54.91 | -17.9 | Yes (paired_t) | 79.4 | 79.9 | 0.7 | FAIL |
-| mech1_single | cpu10_io0 | 110 | finite_transient_overload | 1334.95 ± 1400.06 | 1312.81 ± 1057.16 | -1.7 | Yes (paired_t) | 94.1 | 95.0 | 0.9 | PASS |
-| mech1_single | cpu10_io0 | 200 | finite_transient_overload | 6660.67 ± 986.28 | 6625.45 ± 282.57 | -0.5 | Yes (paired_t) | 58.7 | 77.2 | 31.5 | FAIL |
-| mech1_single | cpu10_io0 | 320 | finite_transient_overload | 6900.79 ± 3776.55 | 8446.76 ± 1045.85 | 22.4 | Yes (paired_t) | 19.3 | 29.2 | 51.2 | FAIL |
-| mech1_single | cpu10_io0 | 440 | finite_transient_overload | 7251.94 ± 592.38 | N/A | N/A | N/A (insufficient) | 22.4 | 0.0 | -100.0 | FAIL |
-| mech1_single | cpu10_io40 | 20 | stable | 57.01 ± 1.61 | 54.78 ± 3.32 | -3.9 | Yes (paired_t) | 21.0 | 21.0 | 0.1 | PASS |
-| mech1_single | cpu10_io40 | 50 | stable | 74.62 ± 15.20 | 67.49 ± 2.11 | -9.6 | Yes (paired_t) | 50.3 | 50.4 | 0.0 | PASS |
-| mech1_single | cpu10_io40 | 80 | stable | 135.77 ± 23.13 | 149.03 ± 109.64 | 9.8 | Yes (paired_t) | 78.9 | 79.2 | 0.5 | PASS |
-| mech1_single | cpu10_io40 | 110 | finite_transient_overload | 2363.50 ± 1250.49 | 2641.38 ± 2081.35 | 11.8 | Yes (paired_t) | 84.2 | 82.3 | -2.3 | PASS |
-| mech1_single | cpu10_io40 | 200 | finite_transient_overload | 7999.28 ± 3411.89 | 9738.70 ± 652.33 | 21.7 | Yes (paired_t) | 37.8 | 2.3 | -93.8 | FAIL |
-| mech1_single | cpu10_io40 | 320 | finite_transient_overload | 8272.37 (n<2) | N/A | N/A | N/A (insufficient) | 2.7 | 0.0 | -100.0 | FAIL |
-| mech1_single | cpu10_io40 | 440 | finite_transient_overload | N/A | N/A | N/A | N/A (insufficient) | 0.0 | 0.0 | N/A | FAIL |
-| mech2_kernel | cpu10_io0 | 20 | stable | 11.60 ± 1.28 | 9.65 ± 1.40 | -16.8 | No (paired_t) | 21.1 | 21.1 | 0.1 | FAIL |
-| mech2_kernel | cpu10_io0 | 50 | stable | 11.04 ± 0.37 | 9.72 ± 0.82 | -11.9 | No (paired_t) | 50.4 | 50.4 | -0.0 | PASS |
-| mech2_kernel | cpu10_io0 | 80 | stable | 10.81 ± 0.44 | 10.26 ± 0.95 | -5.1 | Yes (paired_t) | 80.4 | 80.4 | 0.0 | PASS |
-| mech2_kernel | cpu10_io0 | 110 | stable | 10.95 ± 0.15 | 10.35 ± 0.38 | -5.5 | No (paired_t) | 109.6 | 109.6 | 0.0 | PASS |
-| mech2_kernel | cpu10_io0 | 200 | stable | 11.88 ± 0.41 | 11.28 ± 0.63 | -5.0 | Yes (paired_t) | 202.0 | 202.0 | 0.0 | PASS |
-| mech2_kernel | cpu10_io0 | 320 | stable | 18.17 ± 3.11 | 19.55 ± 3.34 | 7.6 | Yes (paired_t) | 320.2 | 320.2 | -0.0 | PASS |
-| mech2_kernel | cpu10_io0 | 440 | finite_transient_overload | 1365.36 ± 178.18 | 1248.35 ± 484.42 | -8.6 | Yes (paired_t) | 379.8 | 387.5 | 2.0 | PASS |
-| mech2_kernel | cpu10_io40 | 20 | stable | 52.53 ± 0.63 | 50.18 ± 1.40 | -4.5 | No (paired_t) | 21.0 | 21.0 | 0.1 | PASS |
-| mech2_kernel | cpu10_io40 | 50 | stable | 51.67 ± 1.10 | 50.25 ± 0.82 | -2.8 | Yes (paired_t) | 50.4 | 50.4 | 0.0 | PASS |
-| mech2_kernel | cpu10_io40 | 80 | stable | 51.56 ± 0.44 | 50.79 ± 0.95 | -1.5 | No (paired_t) | 80.2 | 80.1 | -0.0 | PASS |
-| mech2_kernel | cpu10_io40 | 110 | stable | 52.00 ± 0.87 | 50.88 ± 0.38 | -2.2 | No (paired_t) | 109.2 | 109.3 | 0.1 | PASS |
-| mech2_kernel | cpu10_io40 | 200 | stable | 52.66 ± 0.65 | 51.81 ± 0.63 | -1.6 | Yes (paired_t) | 201.3 | 201.4 | 0.0 | PASS |
-| mech2_kernel | cpu10_io40 | 320 | stable | 60.80 ± 4.16 | 60.08 ± 3.34 | -1.2 | Yes (paired_t) | 319.4 | 319.6 | 0.0 | PASS |
-| mech2_kernel | cpu10_io40 | 440 | finite_transient_overload | 1284.40 ± 255.36 | 1288.88 ± 484.42 | 0.3 | Yes (paired_t) | 384.8 | 386.6 | 0.5 | PASS |
-| mech3_virtual | cpu10_io0 | 20 | stable | 11.90 ± 2.72 | 9.93 ± 1.40 | -16.6 | Yes (paired_t) | 21.0 | 21.1 | 0.2 | FAIL |
-| mech3_virtual | cpu10_io0 | 50 | stable | 11.27 ± 2.03 | 10.00 ± 0.82 | -11.3 | Yes (paired_t) | 50.4 | 50.4 | -0.0 | PASS |
-| mech3_virtual | cpu10_io0 | 80 | stable | 10.97 ± 1.02 | 10.54 ± 0.95 | -3.9 | Yes (paired_t) | 80.4 | 80.4 | -0.0 | PASS |
-| mech3_virtual | cpu10_io0 | 110 | stable | 10.77 ± 0.67 | 10.63 ± 0.38 | -1.3 | Yes (paired_t) | 109.7 | 109.6 | -0.1 | PASS |
-| mech3_virtual | cpu10_io0 | 200 | stable | 11.48 ± 0.16 | 11.63 ± 0.62 | 1.2 | Yes (paired_t) | 202.0 | 202.0 | 0.0 | PASS |
-| mech3_virtual | cpu10_io0 | 320 | stable | 24.67 ± 4.28 | 20.94 ± 3.75 | -15.1 | Yes (paired_t) | 320.1 | 320.2 | 0.0 | FAIL |
-| mech3_virtual | cpu10_io0 | 440 | finite_transient_overload | 1538.28 ± 537.53 | 1432.44 ± 491.13 | -6.9 | Yes (paired_t) | 375.9 | 380.0 | 1.1 | PASS |
-| mech3_virtual | cpu10_io40 | 20 | stable | 52.38 ± 2.39 | 50.46 ± 1.40 | -3.7 | Yes (paired_t) | 21.0 | 21.0 | 0.1 | FAIL |
-| mech3_virtual | cpu10_io40 | 50 | stable | 51.32 ± 1.57 | 50.54 ± 0.82 | -1.5 | Yes (paired_t) | 50.4 | 50.4 | 0.0 | PASS |
-| mech3_virtual | cpu10_io40 | 80 | stable | 50.91 ± 2.10 | 51.11 ± 0.95 | 0.4 | Yes (paired_t) | 80.2 | 80.1 | -0.0 | PASS |
-| mech3_virtual | cpu10_io40 | 110 | stable | 51.18 ± 1.35 | 51.27 ± 0.27 | 0.2 | Yes (paired_t) | 109.2 | 109.3 | 0.1 | PASS |
-| mech3_virtual | cpu10_io40 | 200 | stable | 53.37 ± 2.60 | 53.28 ± 0.70 | -0.2 | Yes (paired_t) | 201.2 | 201.3 | 0.0 | PASS |
-| mech3_virtual | cpu10_io40 | 320 | stable | 101.75 ± 58.49 | 73.35 ± 7.46 | -27.9 | Yes (paired_t) | 319.5 | 319.5 | 0.0 | FAIL |
-| mech3_virtual | cpu10_io40 | 440 | finite_transient_overload | 3678.48 ± 244.84 | 3133.32 ± 981.27 | -14.8 | Yes (paired_t) | 315.5 | 314.4 | -0.3 | PASS |
+| Mechanism | Workload | $\lambda$ | Regime | $R_{\text{meas}}$ (ms) | $R_{\text{sim}}$ (ms) | $\Delta R$ (ms) | $\epsilon_R$ (%) | Diff CI ($0 \in \text{CI}$?) | $X_{\text{meas}}$ | $X_{\text{sim}}$ | $\epsilon_X$ (%) | Pass? |
+|---|---|---:|---|---:|---:|---:|---:|---|---:|---:|---:|---|
+| mech1_single | cpu10_io0 | 20 | stable | 13.52 ± 3.18 | 12.96 ± 2.43 | -0.56 | -4.2 | Yes (paired_t) | 21.1 | 21.1 | 0.1 | PASS |
+| mech1_single | cpu10_io0 | 50 | stable | 23.53 ± 7.36 | 19.24 ± 1.14 | -4.29 | -18.2 | Yes (paired_t) | 50.4 | 50.4 | -0.0 | FAIL |
+| mech1_single | cpu10_io0 | 80 | stable | 72.33 ± 56.06 | 60.30 ± 54.91 | -12.03 | -16.6 | Yes (paired_t) | 79.4 | 79.9 | 0.7 | FAIL |
+| mech1_single | cpu10_io0 | 110 | finite_transient_overload | 1334.95 ± 1400.06 | 1313.71 ± 1057.16 | -21.24 | -1.6 | Yes (paired_t) | 94.1 | 95.0 | 0.9 | PASS |
+| mech1_single | cpu10_io0 | 200 | finite_transient_overload | 6660.67 ± 986.28 | 6626.35 ± 282.57 | -34.32 | -0.5 | Yes (paired_t) | 58.7 | 77.2 | 31.5 | FAIL |
+| mech1_single | cpu10_io0 | 320 | finite_transient_overload | 6900.79 ± 3776.55 | 8447.66 ± 1045.85 | 1546.87 | 22.4 | Yes (paired_t) | 19.3 | 29.2 | 51.2 | FAIL |
+| mech1_single | cpu10_io0 | 440 | finite_transient_overload | 7251.94 ± 592.38 | N/A | N/A | N/A | N/A (insufficient) | 22.4 | 0.0 | -100.0 | FAIL |
+| mech1_single | cpu10_io40 | 20 | stable | 57.01 ± 1.61 | 55.68 ± 3.32 | -1.33 | -2.3 | Yes (paired_t) | 21.0 | 21.0 | 0.1 | PASS |
+| mech1_single | cpu10_io40 | 50 | stable | 74.62 ± 15.20 | 68.39 ± 2.11 | -6.23 | -8.3 | Yes (paired_t) | 50.3 | 50.4 | 0.0 | PASS |
+| mech1_single | cpu10_io40 | 80 | stable | 135.77 ± 23.13 | 149.93 ± 109.64 | 14.16 | 10.4 | Yes (paired_t) | 78.9 | 79.2 | 0.5 | PASS |
+| mech1_single | cpu10_io40 | 110 | finite_transient_overload | 2363.50 ± 1250.49 | 2642.28 ± 2081.35 | 278.79 | 11.8 | Yes (paired_t) | 84.2 | 82.3 | -2.3 | PASS |
+| mech1_single | cpu10_io40 | 200 | finite_transient_overload | 7999.28 ± 3411.89 | 9739.60 ± 652.33 | 1740.32 | 21.8 | Yes (paired_t) | 37.8 | 2.3 | -93.8 | FAIL |
+| mech1_single | cpu10_io40 | 320 | finite_transient_overload | 8272.37 (n<2) | N/A | N/A | N/A | N/A (insufficient) | 2.7 | 0.0 | -100.0 | FAIL |
+| mech1_single | cpu10_io40 | 440 | finite_transient_overload | N/A | N/A | N/A | N/A | N/A (insufficient) | 0.0 | 0.0 | N/A | FAIL |
+| mech2_kernel | cpu10_io0 | 20 | stable | 11.60 ± 1.28 | 11.44 ± 1.40 | -0.16 | -1.4 | Yes (paired_t) | 21.1 | 21.1 | 0.1 | PASS |
+| mech2_kernel | cpu10_io0 | 50 | stable | 11.04 ± 0.37 | 11.51 ± 0.82 | 0.47 | 4.3 | Yes (paired_t) | 50.4 | 50.4 | -0.0 | PASS |
+| mech2_kernel | cpu10_io0 | 80 | stable | 10.81 ± 0.44 | 12.05 ± 0.95 | 1.24 | 11.5 | Yes (paired_t) | 80.4 | 80.4 | 0.0 | PASS |
+| mech2_kernel | cpu10_io0 | 110 | stable | 10.95 ± 0.15 | 12.14 ± 0.38 | 1.19 | 10.9 | No (paired_t) | 109.6 | 109.6 | 0.0 | PASS |
+| mech2_kernel | cpu10_io0 | 200 | stable | 11.88 ± 0.41 | 13.07 ± 0.63 | 1.20 | 10.1 | No (paired_t) | 202.0 | 202.0 | 0.0 | PASS |
+| mech2_kernel | cpu10_io0 | 320 | stable | 18.17 ± 3.11 | 21.34 ± 3.34 | 3.17 | 17.5 | Yes (paired_t) | 320.2 | 320.2 | -0.0 | FAIL |
+| mech2_kernel | cpu10_io0 | 440 | finite_transient_overload | 1365.36 ± 178.18 | 1250.14 ± 484.42 | -115.22 | -8.4 | Yes (paired_t) | 379.8 | 387.5 | 2.0 | PASS |
+| mech2_kernel | cpu10_io40 | 20 | stable | 52.53 ± 0.63 | 51.97 ± 1.40 | -0.56 | -1.1 | Yes (paired_t) | 21.0 | 21.0 | 0.1 | PASS |
+| mech2_kernel | cpu10_io40 | 50 | stable | 51.67 ± 1.10 | 52.04 ± 0.82 | 0.37 | 0.7 | Yes (paired_t) | 50.4 | 50.4 | 0.0 | PASS |
+| mech2_kernel | cpu10_io40 | 80 | stable | 51.56 ± 0.44 | 52.58 ± 0.95 | 1.02 | 2.0 | No (paired_t) | 80.2 | 80.1 | -0.0 | PASS |
+| mech2_kernel | cpu10_io40 | 110 | stable | 52.00 ± 0.87 | 52.67 ± 0.38 | 0.67 | 1.3 | No (paired_t) | 109.2 | 109.3 | 0.1 | PASS |
+| mech2_kernel | cpu10_io40 | 200 | stable | 52.66 ± 0.65 | 53.60 ± 0.63 | 0.94 | 1.8 | Yes (paired_t) | 201.3 | 201.4 | 0.0 | PASS |
+| mech2_kernel | cpu10_io40 | 320 | stable | 60.80 ± 4.16 | 61.87 ± 3.34 | 1.07 | 1.8 | Yes (paired_t) | 319.4 | 319.6 | 0.0 | PASS |
+| mech2_kernel | cpu10_io40 | 440 | finite_transient_overload | 1284.40 ± 255.36 | 1290.67 ± 484.42 | 6.27 | 0.5 | Yes (paired_t) | 384.8 | 386.6 | 0.5 | PASS |
+| mech3_virtual | cpu10_io0 | 20 | stable | 11.90 ± 2.72 | 11.72 ± 1.40 | -0.18 | -1.5 | Yes (paired_t) | 21.0 | 21.1 | 0.2 | FAIL |
+| mech3_virtual | cpu10_io0 | 50 | stable | 11.27 ± 2.03 | 11.79 ± 0.82 | 0.52 | 4.6 | Yes (paired_t) | 50.4 | 50.4 | -0.0 | PASS |
+| mech3_virtual | cpu10_io0 | 80 | stable | 10.97 ± 1.02 | 12.33 ± 0.96 | 1.36 | 12.4 | Yes (paired_t) | 80.4 | 80.4 | -0.0 | PASS |
+| mech3_virtual | cpu10_io0 | 110 | stable | 10.77 ± 0.67 | 12.43 ± 0.38 | 1.65 | 15.3 | No (paired_t) | 109.7 | 109.6 | -0.1 | FAIL |
+| mech3_virtual | cpu10_io0 | 200 | stable | 11.48 ± 0.16 | 13.46 ± 0.62 | 1.98 | 17.2 | No (paired_t) | 202.0 | 202.0 | 0.0 | FAIL |
+| mech3_virtual | cpu10_io0 | 320 | stable | 24.67 ± 4.28 | 23.61 ± 3.95 | -1.06 | -4.3 | Yes (paired_t) | 320.1 | 320.2 | 0.0 | PASS |
+| mech3_virtual | cpu10_io0 | 440 | finite_transient_overload | 1538.28 ± 537.53 | 1560.61 ± 495.70 | 22.34 | 1.5 | Yes (paired_t) | 375.9 | 375.1 | -0.2 | PASS |
+| mech3_virtual | cpu10_io40 | 20 | stable | 52.38 ± 2.39 | 52.25 ± 1.40 | -0.13 | -0.3 | Yes (paired_t) | 21.0 | 21.0 | 0.0 | FAIL |
+| mech3_virtual | cpu10_io40 | 50 | stable | 51.32 ± 1.57 | 52.33 ± 0.82 | 1.01 | 2.0 | Yes (paired_t) | 50.4 | 50.4 | 0.0 | PASS |
+| mech3_virtual | cpu10_io40 | 80 | stable | 50.91 ± 2.10 | 52.90 ± 0.96 | 1.99 | 3.9 | Yes (paired_t) | 80.2 | 80.1 | -0.0 | PASS |
+| mech3_virtual | cpu10_io40 | 110 | stable | 51.18 ± 1.35 | 53.07 ± 0.27 | 1.89 | 3.7 | No (paired_t) | 109.2 | 109.3 | 0.1 | PASS |
+| mech3_virtual | cpu10_io40 | 200 | stable | 53.37 ± 2.60 | 55.20 ± 0.72 | 1.83 | 3.4 | Yes (paired_t) | 201.2 | 201.3 | 0.0 | PASS |
+| mech3_virtual | cpu10_io40 | 320 | stable | 101.75 ± 58.49 | 78.28 ± 8.26 | -23.48 | -23.1 | Yes (paired_t) | 319.5 | 319.5 | 0.0 | FAIL |
+| mech3_virtual | cpu10_io40 | 440 | finite_transient_overload | 3678.48 ± 244.84 | 3502.44 ± 989.46 | -176.04 | -4.8 | Yes (paired_t) | 315.5 | 301.0 | -4.6 | PASS |
 
 ## 5. Empirical Calibration Inputs Extracted
 

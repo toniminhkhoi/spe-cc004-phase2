@@ -1,18 +1,21 @@
 {
-  "_comment": "Independently measured calibration parameters from pre-sweep check_timer.py and check_mechanism.py logs (data/processed/bench_logs/). Zero tuning on sweep residuals.",
+  "_comment": "Independently measured calibration parameters from check_timer.py, check_mechanism.py (mech3 updated to d480e00 true CPU time S), and dedicated low-lambda fixed-delay runs (data/processed/bench_logs/fixed_delay_check_intel.csv, rate=5, D=0, seed=9001). Zero tuning on sweep residuals.",
   "mech1_single": {
     "overhead_pre_s": 0.00010,
     "overhead_post_s": 0.0,
-    "io_timer_bias_s": 0.00053
+    "io_timer_bias_s": 0.00053,
+    "fixed_delay_s": 0.00090
   },
   "mech2_kernel": {
     "overhead_pre_s": 0.00014,
     "overhead_post_s": 0.0,
-    "io_timer_bias_s": 0.00053
+    "io_timer_bias_s": 0.00053,
+    "fixed_delay_s": 0.00179
   },
   "mech3_virtual": {
-    "overhead_pre_s": 0.00030,
-    "overhead_post_s": 0.00012,
-    "io_timer_bias_s": 0.00053
+    "overhead_pre_s": 0.00041,
+    "overhead_post_s": 0.00018,
+    "io_timer_bias_s": 0.00053,
+    "fixed_delay_s": 0.00162
   }
 }

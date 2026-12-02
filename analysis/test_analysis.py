@@ -323,6 +323,17 @@ class TestEndToEndPipeline(unittest.TestCase):
             matched_agg0 = [a for a in agg_filtered if (a["mechanism"], a["cpu_ms"], a["io_ms"], a["rate"]) == key0][0]
             self.assertEqual(matched_agg0["replications"], 1)
 
+            # Verify non-CPU fixed_delay_s shifts simulated latency without altering CPU%
+            from sim_bridge import load_simulation_csv
+            base_sim = load_simulation_csv(sim_csv, cfg)
+            shifted_sim = load_simulation_csv(
+                sim_csv, cfg, mechanism_param_overrides={"mech2_kernel": {"fixed_delay_s": 0.002}}
+            )
+            m2_base = [x for x in base_sim if x["mechanism"] == "mech2_kernel"][0]
+            m2_shift = [x for x in shifted_sim if x["mechanism"] == "mech2_kernel"][0]
+            self.assertAlmostEqual(m2_shift["lat_mean"] - m2_base["lat_mean"], 0.002, places=9)
+            self.assertAlmostEqual(m2_shift["cpu_service"], m2_base["cpu_service"], places=9)
+
             chart_files = list((out_dir / "charts").glob(f"*.{ext}"))
             self.assertGreaterEqual(len(chart_files), 11)
             for cf in chart_files:
