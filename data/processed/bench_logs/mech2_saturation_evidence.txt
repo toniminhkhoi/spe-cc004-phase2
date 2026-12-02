@@ -1,0 +1,82 @@
+=== COMMAND ===
+PYTHON_GIL=0 taskset -c 0,2,4,6 python3.14t services/mech2-kernel/server.py --port 8082 --threads 4
+
+=== STARTUP LOG ===
+[mech2] python 3.14.10 free-threading build (main, Nov 24 2026, 16:59:17) [Clang 23.1.3 ]
+[mech2] free-threaded build: True
+[mech2] sys._is_gil_enabled() = False
+[mech2] thread_time() tick = 0.000200 ms
+[mech2] THREADS (C) = 4, pid = 399
+[mech2] listening on http://127.0.0.1:8082  (Ctrl+C to stop)
+
+
+=== SATURATION BURST ===
+closed-loop: 3618 ok in 9s (402.0 req/s)
+
+=== PER-CPU UTILIZATION (2.0 s /proc/stat) ===
+CPU  0: 100.0%
+CPU  1:   0.0%
+CPU  2: 100.0%
+CPU  3:   0.0%
+CPU  4: 100.0%
+CPU  5:   0.0%
+CPU  6: 100.0%
+CPU  7:   0.0%
+CPU  8:   9.2%
+CPU  9:   0.0%
+CPU 10:   0.0%
+CPU 11:   0.0%
+CPU 12:   0.5%
+CPU 13:   0.0%
+CPU 14:   0.0%
+CPU 15:   0.0%
+
+=== TOP -b -H -o %CPU (2nd frame) ===
+top - 15:40:12 up 0 min,  1 user,  load average: 0.77, 0.18, 0.06
+Threads:   5 total,   4 running,   1 sleeping,   0 stopped,   0 zombie
+%Cpu(s): 10.3 us, 15.2 sy,  0.0 ni, 74.4 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+MiB Mem :   7808.3 total,   6870.8 free,    748.6 used,    419.4 buff/cache     
+MiB Swap:   2048.0 total,   2048.0 free,      0.0 used.   7059.8 avail Mem 
+
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+    404 anhquan   20   0 1377464  52852  10416 R  99.9   0.7   0:04.02 cpu_3
+    402 anhquan   20   0 1377464  52852  10416 R  99.9   0.7   0:04.03 cpu_1
+    403 anhquan   20   0 1377464  52852  10416 R  99.9   0.7   0:04.03 cpu_2
+    401 anhquan   20   0 1377464  52852  10416 R  99.3   0.7   0:04.02 cpu_0
+    399 anhquan   20   0 1377464  52852  10416 S   4.7   0.7   0:00.23 python3.14t
+
+
+=== PS -L ===
+    PID     TID PSR %CPU STAT COMMAND
+    399     399   2  5.1 Sl+  python3.14t
+    399     401   4 99.5 Rl+  cpu_0
+    399     402   0 99.7 Rl+  cpu_1
+    399     403   6 99.5 Rl+  cpu_2
+    399     404   2 99.3 Rl+  cpu_3
+
+
+=== GET /health ===
+{
+  "status": "ok",
+  "mechanism": "mech2_python",
+  "python": "3.14.10 free-threading build (main, Nov 24 2026, 16:59:17) [Clang 23.1.3 ]",
+  "free_threaded_build": true,
+  "gil_enabled": false,
+  "threads": 4,
+  "process_cpu_s": 36.4258839,
+  "wall_s": 25.235369669,
+  "thread_time_step_ms": 0.00019999999999881224,
+  "requests_per_thread": {
+    "402": 896,
+    "404": 925,
+    "401": 916,
+    "403": 881
+  },
+  "cpu_work_stats": {
+    "count": 3618,
+    "target_ms_sum": 35886.16876263693,
+    "target_ms_sq_sum": 703999.463672082,
+    "cpu_ms_sum": 35889.32700000004,
+    "cpu_ms_sq_sum": 704063.512167379
+  }
+}

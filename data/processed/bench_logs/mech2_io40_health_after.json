@@ -1,0 +1,24 @@
+{
+  "status": "ok",
+  "mechanism": "mech2_python",
+  "python": "3.14.10 free-threading build (main, Nov 24 2026, 16:59:17) [Clang 23.1.3 ]",
+  "free_threaded_build": true,
+  "gil_enabled": false,
+  "threads": 4,
+  "process_cpu_s": 296.1432172,
+  "wall_s": 2365.170946879,
+  "thread_time_step_ms": 0.00019999999999881224,
+  "requests_per_thread": {
+    "532": 7210,
+    "533": 7167,
+    "534": 7138,
+    "535": 7127
+  },
+  "cpu_work_stats": {
+    "count": 28642,
+    "target_ms_sum": 288787.6162165213,
+    "target_ms_sq_sum": 5808435.932532244,
+    "cpu_ms_sum": 288868.1096999989,
+    "cpu_ms_sq_sum": 5810394.452190879
+  }
+}

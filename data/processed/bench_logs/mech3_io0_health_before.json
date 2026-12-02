@@ -1,0 +1,13 @@
+{
+  "status": "ok",
+  "mechanism": "mech3_java_loom",
+  "java_version": "25.0.5.1",
+  "virtual_threads_enabled": true,
+  "cpu_clock": "clock_gettime(CLOCK_THREAD_CPUTIME_ID)",
+  "threads": 4,
+  "process_cpu_s": 6.22,
+  "wall_s": 3.674533141,
+  "total_requests": 181,
+  "virtual_thread_requests": 181,
+  "non_virtual_thread_requests": 0
+}
