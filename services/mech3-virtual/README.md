@@ -2,6 +2,8 @@
 
 **Tiếng Việt:** [README.vi.md](README.vi.md)
 
+Measure the service by following [loadgen/MEASURING.md](../../loadgen/MEASURING.md).
+
 Platform: Java Spring Boot + Project Loom. Java 21 or later, preferably 24 or later.
 
 ## Checking the mechanism

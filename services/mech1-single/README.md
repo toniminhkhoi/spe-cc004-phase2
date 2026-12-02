@@ -2,6 +2,8 @@
 
 **Tiếng Việt:** [README.vi.md](README.vi.md)
 
+Measure the service by following [loadgen/MEASURING.md](../../loadgen/MEASURING.md).
+
 Platform: Node.js or Python asyncio _(to be decided)_.
 
 ## Checking the mechanism

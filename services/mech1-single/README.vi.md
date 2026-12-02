@@ -2,6 +2,8 @@
 
 **English:** [README.md](README.md)
 
+Đo service theo hướng dẫn [loadgen/MEASURING.vi.md](../../loadgen/MEASURING.vi.md).
+
 Nền tảng: Node.js hoặc Python asyncio _(chờ chốt)_.
 
 ## Kiểm tra cơ chế
