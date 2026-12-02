@@ -62,13 +62,3 @@ All official measurements ran on one machine, an Intel Core i7-13620H laptop wit
 Ubuntu 24.04 (service on CPUs 0, 2, 4, 6; load generator on CPUs 8 to 11). See the
 spec and Section 9 of the report.
 
-## Rules the group followed (lessons from Phase 1)
-
-- Every symbol is defined before it is used (report, Appendix A).
-- Every number has a source: measured (which file), calculated (which formula), or chosen by
-  the group with a stated reason.
-- Everything is a parameter: CPU time, I/O time, rate, thread count are arguments or
-  environment variables, never hard-coded.
-- Whoever does a part writes that part of the report and of the user manual.
-- Commit messages are in English. All work branches were merged into `main` on 2/12/2026;
-  `main` is the submitted version.
