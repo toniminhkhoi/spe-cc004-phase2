@@ -104,10 +104,13 @@ with an open-loop Poisson load generator, build a queueing model of each service
 BkiTevSim, verify the simulator against the formulas of six queueing models, and validate
 the models against the measurements. On four physical cores with $S = 10$ ms and $D = 40$ ms,
 mechanism 1 saturates near 100 req/s (highest measured $X = 84.2$ req/s), while mechanisms 2
-and 3 keep up to 320 req/s with no failures; at $\lambda = 320$ req/s mechanism 2 has a lower
-response time ($60.8 \pm 4.2$ ms, $R_{p99} = 128.6$ ms) than mechanism 3 ($101.8 \pm 58.5$ ms,
-$R_{p99} = 468.3$ ms), because a virtual thread must wait for a busy carrier thread again after
-its I/O wait.
+and 3 keep up to 320 req/s with no failures. At $\lambda = 320$ req/s mechanism 2 has a lower
+sample mean ($60.8 \pm 4.2$ ms, $R_{p99} = 128.6$ ms) than mechanism 3 ($101.8 \pm 58.5$ ms,
+$R_{p99} = 468.3$ ms), but the 95\% intervals overlap at $n = 3$. In overload
+($\lambda = 440$ req/s) mechanism 2 is clearly better ($1284.4 \pm 255.4$ against
+$3678.5 \pm 244.8$ ms, and 384.8 against 315.5 req/s), consistent with the hypothesis that
+a virtual thread must wait for a busy carrier thread again after its I/O wait and that
+mechanism 3 spends more CPU per request in its framework.
 
 \tableofcontents
 \newpage
@@ -144,7 +147,6 @@ its I/O wait.
 \begin{thebibliography}{9}
 \bibitem{notes} Trong Nhan Le and Van Hoai Tran. \emph{System Performance Evaluation Course Lecture Notes}. Faculty of Computer Science and Engineering, HCMUT, 2026.
 \bibitem{spec} Phuong Duy Nguyen and Van Hoai Tran. \emph{System Performance Evaluation Assignment Specification and Reference Manual for BkiTevSim}. Faculty of Computer Science and Engineering, HCMUT, 2026.
-\bibitem{jain} Raj Jain. \emph{The Art of Computer Systems Performance Analysis}. John Wiley \& Sons, 1991.
 \end{thebibliography}
 
 \end{document}

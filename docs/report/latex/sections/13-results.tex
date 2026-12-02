@@ -1,15 +1,17 @@
 % !TEX root = ../main.tex
 % 13-results.tex  |  Owner: Part 7 (Quan)
 % Edit only this file for this part. Compile main.tex to see the result.
+% Ported from origin/validation 7a874c3 with the review fixes of 02/12.
 
 % ==============================================================================
 \section{Results and Analysis (Step 9)}
 \label{sec:results}
 % ==============================================================================
 
-Because mechanisms~1 and~3 achieved \textbf{PARTIAL} validation, all comparisons
-below are based directly on the 126 shared-machine measurements (mean $\pm$ 95\%
-Student-$t$ CI over $n = 3$ replications). Across all 90 stable runs, 89/90
+Because mechanisms~1 and~3 do not reach \textbf{VALIDATED} across every
+calibration model, all cross-mechanism comparisons below are based directly on
+the 126 shared-machine measurements (mean $\pm$ 95\% Student-$t$ CI over
+$n = 3$ replications). Across all 90 stable runs (nominal $\rho < 1$), 89/90
 (98.9\%) passed every check of Section~9.4 (median $\ell_{p99} = 0.356\text{ ms}$,
 $\max |\mathrm{CV}_{\mathrm{sent}} - \mathrm{CV}_{\mathrm{sched}}| = 0.0013$,
 $\max$ load-generator CPU $= 0.41\text{ cores}$, zero failed requests).
@@ -104,7 +106,7 @@ Mechanism~2 at $\lambda = 20$ retains borderline run \texttt{mech2\_io0\_r20\_re
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=\textwidth]{figures/06_workload_effect_cpu_vs_io.png}
-  \caption{Workload effect in the stable regime ($\rho < 1$, shared Y-axis from $0\text{ ms}$):
+  \caption{Workload effect in the stable regime (nominal $\rho < 1$, shared Y-axis from $0\text{ ms}$):
   CPU-only ($D = 0\text{ ms}$) versus I/O-heavy ($D = 40\text{ ms}$) mean response time for each
   mechanism.}
   \label{fig:res_wl}
@@ -113,14 +115,19 @@ Mechanism~2 at $\lambda = 20$ retains borderline run \texttt{mech2\_io0\_r20\_re
 \subsection{Key Observations}
 
 \begin{itemize}
-  \item \textbf{Low load ($\lambda = 20\text{ req/s}$):} All three mechanisms have
-        similar mean response time near $S + D$ plus $\approx 1.5\text{--}2.5\text{ ms}$
-        of HTTP/timer overhead ($11.6\text{--}13.5\text{ ms}$ at $D = 0$;
-        $52.4\text{--}57.0\text{ ms}$ at $D = 40$), because queueing is rare.
+  \item \textbf{Low and moderate load ($\lambda \le 200\text{ req/s}$):} At
+        $\lambda = 20$, all three mechanisms have similar mean response time near
+        $S + D$ plus $\approx 1.5\text{--}2.5\text{ ms}$ of HTTP/timer overhead
+        ($11.6\text{--}13.5\text{ ms}$ at $D = 0$; $52.4\text{--}57.0\text{ ms}$
+        at $D = 40$), because queueing is rare. Across $\lambda = 20\text{--}200$,
+        mechanisms~2 and~3 perform closely in both $\bar{R}$ and $R_{p99}$
+        (mechanism~3 records a slightly lower sample $R_{p99}$ at four points:
+        $D = 0$ at $\lambda \in \{50, 110, 200\}$ and $D = 40$ at $\lambda = 110$,
+        all with overlapping 95\% CIs).
   \item \textbf{Single-core ceiling of mechanism~1:} Mechanism~1 saturates near
         $1/S = 100\text{ req/s}$ ($U_{\mathrm{cpu}} = 1.00\text{ core}$). At
-        $\lambda = 80$ ($\rho = 0.8$) queueing already pushes $\bar{R}$ to
-        $72.3 \pm 56.1\text{ ms}$ ($D=0$) and $135.8 \pm 23.1\text{ ms}$ ($D=40$).
+        $\lambda = 80$ (nominal $\rho = 0.8$) queueing already pushes $\bar{R}$
+        to $72.3 \pm 56.1\text{ ms}$ ($D=0$) and $135.8 \pm 23.1\text{ ms}$ ($D=40$).
         At $\lambda = 110$, throughput caps at $94.1\text{ req/s}$ ($D=0$) and
         $84.2\text{ req/s}$ ($D=40$); for $\lambda \ge 200$, $P_{\mathrm{fail}}$
         climbs from $0.58$ to $1.00$.
@@ -130,7 +137,8 @@ Mechanism~2 at $\lambda = 20$ retains borderline run \texttt{mech2\_io0\_r20\_re
         (Figure~\ref{fig:res_cpu}). Both stay slightly above the $\lambda S$ busy-wait
         line because HTTP handling shares the same four cores; mechanism~3 uses
         $0.03\text{--}0.13\text{ cores}$ more than mechanism~2 at equal $\lambda$
-        due to Spring Boot, Tomcat, and JVM runtime work.
+        due to Spring Boot, Tomcat, and JVM runtime work ($+0.59$ vs $+0.14\text{ ms/req}$
+        measured in Table~\ref{tab:calib}).
   \item \textbf{Effect of non-blocking I/O ($D = 40\text{ ms}$ vs $D = 0\text{ ms}$,
         Figure~\ref{fig:res_wl}):}
         \begin{itemize}
@@ -146,13 +154,26 @@ Mechanism~2 at $\lambda = 20$ retains borderline run \texttt{mech2\_io0\_r20\_re
                 timeouts jump from $57.7\%$ ($D=0$) to $81.3\%$ ($D=40$).
           \item In \textbf{mechanism~3}, virtual threads unmount cleanly during
                 \texttt{Thread.sleep(40)}, keeping $\bar{R} \approx 51\text{--}53\text{ ms}$
-                up to $\lambda = 200$. Near saturation ($\lambda = 320$, $\rho = 0.8$),
-                however, returning virtual threads must remount onto the four busy
-                carrier threads: $\bar{R}$ rises from $24.7\text{ ms}$ ($D=0$) to
-                $101.8 \pm 58.5\text{ ms}$ ($D=40$, $+37.1\text{ ms}$ beyond $D$) and
-                $R_{p99}$ jumps to $468.3\text{ ms}$ (against $128.6\text{ ms}$ for
-                mechanism~2). At $\lambda = 440$, mechanism~3 slows to
-                $\bar{R} = 3678.5\text{ ms}$ and $X = 315.5\text{ req/s}$ compared with
-                mechanism~2's $1284.4\text{ ms}$ and $384.8\text{ req/s}$.
+                up to $\lambda = 200$. At $\lambda = 320$ (nominal $\rho = 0.8$),
+                mechanism~3 separates significantly from mechanism~2 on $D = 0$
+                ($24.7 \pm 4.3$ vs $18.2 \pm 3.1\text{ ms}$, seed-matched paired
+                difference $+6.50 \pm 1.18\text{ ms}$), consistent with its higher
+                $0.59\text{ ms/req}$ CPU overhead. At $\lambda = 320, D = 40\text{ ms}$,
+                mechanism~3 records a higher sample mean ($101.8 \pm 58.5\text{ ms}$,
+                $+37.1\text{ ms}$ beyond $D$) and $R_{p99}$ ($468.3\text{ ms}$) than
+                mechanism~2 ($60.8 \pm 4.2\text{ ms}$, $R_{p99} = 128.6\text{ ms}$),
+                but their 95\% confidence intervals overlap at $n = 3$ ($[43.3, 160.3]\text{ ms}$
+                for mechanism~3; paired difference $+41.0 \pm 62.6\text{ ms}$), so the
+                difference at this single point is not statistically significant.
+                In overload ($\lambda = 440, D = 40\text{ ms}$), the separation is
+                statistically clear: mechanism~3 slows to $\bar{R} = 3678.5 \pm 244.8\text{ ms}$
+                and $X = 315.5\text{ req/s}$ against mechanism~2's
+                $1284.4 \pm 255.4\text{ ms}$ and $384.8\text{ req/s}$ (paired latency
+                difference $+2394.1 \pm 418.3\text{ ms}$). This divergence at
+                $\lambda \ge 320$ is consistent with the architectural hypothesis
+                (and our Stage-2 feedback queueing model) that virtual threads must
+                remount onto the four busy carrier threads after \texttt{Thread.sleep(40)},
+                compounding mechanism~3's higher Spring Boot/Tomcat CPU cost, although
+                carrier-thread scheduling was not directly profiled.
         \end{itemize}
 \end{itemize}
