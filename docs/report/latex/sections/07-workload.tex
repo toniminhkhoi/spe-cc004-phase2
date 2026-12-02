@@ -60,7 +60,10 @@ down when the service slows down and would hide queueing. All mechanisms use the
 random seed, so they receive exactly the same arrival times.
 
 \subsection{Choice of $S$ and $D$}
-$S = 10$ ms was chosen during the Part 1 pilot: with 5 ms, timer jitter of the order of
-1 ms was a large fraction of the demand. $D = 40$ ms makes the I/O wait four times the
+$S = 10$ ms is our choice. It must be large compared with the timing errors of the
+test bed: the sleep overshoot $\delta_{\text{timer}} = 0.53$ ms (Section~\ref{sec:accuracy})
+is about 5\% of 10 ms, and the send-lag limit $0.1\,S = 1$ ms of
+Section~\ref{sec:quality} stays above the measured median $\ell_{p99}$ of 0.356 ms. A
+smaller $S$ would make these errors a larger share of the demand. $D = 40$ ms makes the I/O wait four times the
 CPU demand, so that the I/O wait dominates the response time at low load while CPU contention
 still decides where each mechanism saturates.
