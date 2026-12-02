@@ -1,0 +1,27 @@
+% !TEX root = ../main.tex
+% 15a-manual-services.tex  |  Owner: Parts 1, 2, 3 (Quoc, Khoa, Tuan). Also holds the Section 15 heading
+% Edit only this file for this part. Compile main.tex to see the result.
+
+\section{User Manual}
+\label{sec:manual}
+All commands run in WSL2 Ubuntu from the repository root unless stated otherwise.
+
+\subsection{Services}
+{\small
+\begin{verbatim}
+ulimit -n $(ulimit -Hn)
+# Mechanism 1
+taskset -c 0,2,4,6 python3 services/mech1-single/server.py \
+    --port 8081 --threads 1
+# Mechanism 2 (Python 3.14t, GIL off)
+PYTHON_GIL=0 taskset -c 0,2,4,6 python3.14t services/mech2-kernel/server.py \
+    --port 8082 --threads 4
+# Mechanism 3 (build once with ./mvnw -q -B package)
+cd services/mech3-virtual
+PORT=8083 THREADS=4 taskset -c 0,2,4,6 java --enable-native-access=ALL-UNNAMED \
+    -jar target/mech3-0.0.1-SNAPSHOT.jar
+# Check
+curl -s http://127.0.0.1:8082/health
+curl -s "http://127.0.0.1:8082/work?cpu_ms=10&io_ms=40"
+\end{verbatim}
+}

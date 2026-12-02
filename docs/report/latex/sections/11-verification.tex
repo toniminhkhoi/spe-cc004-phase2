@@ -1,0 +1,69 @@
+% !TEX root = ../main.tex
+% 11-verification.tex  |  Owner: Part 6 (Kiet)
+% Edit only this file for this part. Compile main.tex to see the result.
+
+\section{Verification (Part 6)}
+\label{sec:verification}
+
+\subsection{Method}
+For each of the six models we ran the simulator with 10 independent seeds. Each run lasts
+550 s of virtual time; the first 50 s are discarded as warm-up. For each run we take the mean
+response time $\bar R$ of the requests that arrived in the window and the time-average
+number of requests at the CPU station $\bar L$. Over the 10 runs we compute the mean and a
+95\% confidence interval with the Student $t$ distribution ($t_{0.975,9} = 2.262$):
+$\text{mean} \pm 2.262 \, s/\sqrt{10}$, where $s$ is the sample standard deviation of the 10 run
+values.
+
+\textbf{Match criterion:} the analytical value lies inside the 95\% confidence interval. We
+use this criterion because the simulation result is random: a fixed percentage tolerance
+would depend on the run length, while the confidence interval measures the actual
+uncertainty of these runs.
+
+The analytical values use $\mu = 1/S$ and $a = \lambda / \mu$:
+\begin{itemize}[nosep]
+\item M/M/1: $R = 1/(\mu - \lambda)$, $L = \lambda R$ (Little's law: mean number in the
+system equals arrival rate times mean time in the system).
+\item M/M/$\infty$: $R = 1/\mu$, $L = a$.
+\item M/M/c: $R = S + C(c,a) / (c\mu - \lambda)$, where $C(c,a)$ is the Erlang C
+probability that an arriving request has to wait.
+\item Finite models (M/M/1/K, M/M/n/n, M/M/c/K): with $p_n$ the probability of $n$ requests
+at the station,
+\[ p_n = p_{n-1}\,\frac{\lambda}{\min(n,c)\,\mu},\quad n = 1,\dots,K,\qquad \sum_{n=0}^{K} p_n = 1, \]
+the drop probability is $p_K$, $L = \sum_n n\,p_n$, and $R = L / (\lambda(1-p_K))$ by Little's
+law applied to the accepted requests (their rate is $\lambda(1-p_K)$).
+\end{itemize}
+
+\subsection{Results}
+Table~\ref{tab:verification} and Figure~\ref{fig:verification} show the results of the
+configuration \texttt{verify\_6models.example.json} in \texttt{simulation/configs} (simulation commit 122a01f). All
+18 analytical values (mean response time, mean number at the station and drop
+probability) lie inside the 95\% confidence intervals of the simulation.
+
+\input{sections/11-verification-table}
+
+\subsection{Other checks}
+\begin{itemize}[nosep]
+\item \textbf{Event order:} in a separate check of 8 configurations with 5 seeds each
+(13.2 million events), we recorded the time stamp of every event delivered by
+\texttt{BkSysCoEventLoop}. No event was delivered with a time stamp earlier than a previous
+one.
+\item \textbf{Request conservation:} after every run the simulator checks that every
+request sent in the window ended as success, timeout or drop
+($\text{sent} = \text{ok} + \text{failed}$). BkiTevSim logs and ignores exceptions raised
+inside \texttt{handle\_event}; with this check such an error stops the run instead of
+silently losing requests. We tested it by injecting an error into the sink LP: the run
+stopped with \texttt{sent=478 != ok=469 + failed=0}.
+\item \textbf{Extended suite (Part 6, \texttt{origin/verification} c58aeaf):}
+the script \texttt{run\_verify.py} in \texttt{verification/} ran 22 scenarios $\times$ 10
+replications (220 runs,
+$W = 100$ s, $\tau = 1000$ s, $S = 10$ ms): the six models at three loads each, plus the
+tandem structure (CPU station then delay $D = 40$ ms, mechanism 2) and the feedback structure
+(return to the CPU queue after $D = 40$ ms, mechanisms 1 and 3). All 49 exact checks passed
+and 127 of 129 interval checks contained the theoretical value. With 129 independent 95\%
+intervals about 6.5 misses are expected, and $P(\ge 2 \text{ misses}) = 0.990$, so 2 misses
+are not a sign of a defect; both were below 0.4\% relative error. For the feedback structure
+no closed form exists for $\bar R$; the suite checks only the utilization law, flow balance
+and Little's law there.
+\item \textbf{Library integrity:} the BkiTevSim source in the repository is identical to the
+version distributed with the assignment.
+\end{itemize}

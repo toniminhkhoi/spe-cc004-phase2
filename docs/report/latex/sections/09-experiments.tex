@@ -1,0 +1,128 @@
+% !TEX root = ../main.tex
+% 09-experiments.tex  |  Owner: Part 4 (Khoi)
+% Edit only this file for this part. Compile main.tex to see the result.
+
+\section{Experiment Description (Step 8)}
+\label{sec:experiments}
+
+\subsection{Machine and core split}
+All 126 official measurements in Sections~\ref{sec:validation} and~\ref{sec:results} ran one
+after another on one machine: a 13th Gen Intel Core i7-13620H laptop with Windows 11 and
+WSL2 Ubuntu 24.04.2 LTS (kernel 5.15.167.4-microsoft-standard-WSL2). The processor has 10
+physical cores and 16 logical CPUs: 6 performance cores (P) with two hardware threads each,
+logical CPUs 0 to 11, and 4 efficiency cores (E) with one thread each, logical CPUs 12 to 15
+(Windows \texttt{GetLogicalProcessorInformationEx}, Figure~\ref{fig:ev-lscpu}). Inside WSL2,
+\texttt{lscpu -e=CPU,CORE} shows 8 cores with 2 threads each, so it also pairs CPUs 12/13 and
+14/15 although they are separate E cores; we use the Windows view for the physical layout.
+Table~\ref{tab:split} shows the core split: the service and the load generator stay on P cores
+and the E cores are not used.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabular}{lll}
+\toprule
+Use & Logical CPUs & Physical cores \\
+\midrule
+Service (every mechanism) & 0, 2, 4, 6 (\texttt{taskset}) & P cores 0, 1, 2, 3 \\
+Left idle & 1, 3, 5, 7 & second hardware thread of the service P cores \\
+Load generator & 8, 9, 10, 11 (\texttt{-{}-pin-cpus}) & P cores 4, 5 \\
+Not used & 12, 13, 14, 15 & E cores 6 to 9 \\
+\bottomrule
+\end{tabular}
+\caption{Core split on the Intel i7-13620H. Leaving the second hardware thread idle keeps other
+work off the service cores.}
+\label{tab:split}
+\end{table}
+
+\texttt{taskset} pins threads to WSL virtual CPUs; which host core runs a virtual CPU is decided
+by the Windows hypervisor. The per-CPU loads in Appendix~\ref{app:evidence} (service CPUs at 99
+to 100\%, the other CPUs near 0\% during saturation) are our evidence that the split held.
+Earlier test runs (Table~\ref{tab:clock} and the first development checks) used an AMD Ryzen 5
+5600X; those results are labelled with the machine and are not mixed with the official data.
+
+\subsection{Procedure}
+Every mechanism ran the same sweep configuration: $n = 3$ repetitions per rate, warm-up
+$W = 3$ s, measurement window $\tau = 15$ s, client timeout $T_{\text{out}} = 10$ s, 2 s pause
+between runs, \texttt{base\_seed} $= 1000$, rates in shuffled order, \texttt{-{}-cpu-interval 0.5},
+\texttt{-{}-spin-ms 2} and \texttt{-{}-save-body}.
+\begin{itemize}[nosep]
+\item The service is started with \texttt{ulimit -n} raised to the hard limit (1,048,576), so
+that the open-file limit does not fail requests under overload.
+\item The service is restarted between workloads ($D = 0$ and $D = 40$ ms) and after every
+overload run ($\rho \ge 1$), so that the backlog of an overloaded run does not carry over.
+Mechanism 3 receives a 3 s warm-up burst after every JVM start, for the JIT compiler.
+\item \texttt{-{}-spin-ms 2}: the generator sleeps until 2 ms before each send and then waits
+on the high-resolution clock (Section~\ref{sec:accuracy}).
+\end{itemize}
+
+\subsection{Accuracy of the load generator}
+\label{sec:accuracy}
+Over the 90 stable runs ($\rho < 1$) of the official dataset, the median $\ell_{p99}$ was
+0.356 ms, the largest $|\mathrm{CV}_{\text{sent}} - \mathrm{CV}_{\text{sched}}|$ was 0.0013, and
+the load generator used at most 0.41 cores of the 2 P cores it was given.
+\texttt{check\_timer.py} (200 sleeps of 40 ms) measured a mean of 40.530 ms (p99 40.914 ms),
+so the timer adds $\delta_{\text{timer}} = 0.53$ ms to every I/O wait.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccc}
+\toprule
+Platform & \texttt{-{}-spin-ms} & CV scheduled & CV sent & $\ell_{p99}$ \\
+\midrule
+Windows 11 (Ryzen, test server), $\lambda = 100$ & 0 & 0.960 & 1.185 & 22.0 ms \\
+Windows 11 (Ryzen, test server), $\lambda = 100$ & 20 & 0.960 & 0.961 & 3.4 ms \\
+WSL2 i7-13620H, mechanism 2, $\lambda = 320$ & 0 & 0.992 & 1.012 & 1.26 ms \\
+WSL2 i7-13620H, mechanism 2, $\lambda = 320$ & 2 & 0.992 & 0.992 & 0.13 ms \\
+WSL2 i7-13620H, 90 stable runs & 2 & & $|\Delta\mathrm{CV}| \le 0.0013$ & 0.356 ms (median) \\
+\bottomrule
+\end{tabular}
+\caption{Send accuracy. CV is the coefficient of variation (standard deviation divided by
+mean) of the gaps between requests; it is 1 for exponential gaps. On Windows the sleep timer
+has a resolution of about 15.6 ms, which is why measurements run on WSL2. On the Intel machine
+at $\lambda = 320$ ($S = 10$ ms, $D = 40$ ms, seed 1000), \texttt{-{}-spin-ms 0} exceeds the 1 ms
+limit of Section~\ref{sec:quality} and \texttt{-{}-spin-ms 2} brings $\ell_{p99}$ to 0.13 ms.}
+\end{table}
+
+\subsection{Quality check of every run}
+\label{sec:quality}
+A run is used for steady-state numbers only if:
+\begin{itemize}[nosep]
+\item $|\mathrm{CV}_{\text{sent}} - \mathrm{CV}_{\text{sched}}| \le 0.1$;
+\item $\ell_{p99} \le 0.1\,S$ (1 ms) when $\rho < 1$, and $\ell_{p99} \le 0.01\,\bar R$ when
+$\rho \ge 1$, where $\bar R$ is the mean response time of the run;
+\item the load generator used less CPU than the cores it was given, and no request failed
+when $\rho < 1$.
+\end{itemize}
+These thresholds are our own choice, not a statistical test: a send lag below one tenth of
+the CPU demand, or below one percent of the response time, cannot change the measured
+response time noticeably. Flagged runs are kept in \texttt{runs\_measured.csv}. Of the 90
+stable runs, 89 passed every check; the exception (\texttt{mech2\_io0\_r20\_rep3}) had
+$\ell_{p99} = 1.067$ ms against the 1 ms limit, with $|\Delta\mathrm{CV}| = 0.0001$ and no
+failures. It is kept so that every stable configuration has $n = 3$; excluding it changes
+that point's validation error only from $-1.4\%$ to $-0.4\%$ (official calibration,
+Section~\ref{sec:validation}) and no verdict.
+
+\subsection{Limit of the load generator in deep overload}
+The load generator is one process with one event loop. When a service has collapsed and
+thousands of requests are open at once, the loop also has to process replies that arrive in
+bursts, and sends start to leave late (Figure~\ref{fig:overload}). In the official dataset 9 of
+the 36 overload runs were flagged: 8 of mechanism 1 at $\lambda \in \{320, 440\}$, where 90 to
+100\% of requests timed out, and 1 of mechanism 3 at $D = 40$ ms, $\lambda = 440$
+($\ell_{p99} = 22.0$ ms, $|\Delta\mathrm{CV}| = 0.13$). Such runs are not used for model
+validation; they only show that the service collapsed, since a send delay of tens of
+milliseconds cannot explain response times of seconds.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\linewidth]{figures/fig9_1_overload_lag_intel.png}
+\caption{Official run on the Intel i7-13620H at $\lambda = 440$, $S = 10$ ms, $D = 40$ ms
+(seed 1010, repetition 2). Open requests (left axis) and the 99th percentile of send lag in
+each second (right axis, log scale). Mechanism 3 reaches 2,637 open requests with per-second
+$\ell_{p99}$ up to 87.4 ms (whole window $\ell_{p99} = 22.0$ ms, $|\Delta\mathrm{CV}| = 0.130$,
+50 client timeouts from 14.5 s); mechanism 2 stays below 883 open requests with
+$\ell_{p99} = 0.16$ ms.}
+\label{fig:overload}
+\end{figure}

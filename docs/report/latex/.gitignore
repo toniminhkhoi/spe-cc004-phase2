@@ -1,0 +1,13 @@
+# LaTeX build output. Commit only the .tex files and figures/.
+*.aux
+*.toc
+*.lof
+*.lot
+*.out
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.bbl
+*.blg
+*.log
+main.pdf

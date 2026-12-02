@@ -1,0 +1,27 @@
+% !TEX root = ../main.tex
+% 15d-manual-analysis.tex  |  Owner: Part 7 (Quan)
+% Edit only this file for this part. Compile main.tex to see the result.
+
+\subsection{Validation and analysis (Part 7)}
+
+The analysis scripts use Python~3.10+ standard library for all statistics and
+\texttt{matplotlib} for PNG charts:
+{\small
+\begin{verbatim}
+# Run automated unit and integration tests (10 tests)
+python3 -m unittest analysis/test_analysis.py -v
+
+# Uncalibrated baseline validation against seed-matched Part 5 BkiTevSim
+python3 analysis/run_analysis.py \
+  --config analysis/configs/analysis.json \
+  --raw-dir data/raw --run-sim --sim-dir simulation \
+  --out-dir data/processed/part7-validation
+
+# Independently calibrated validation (check_timer + check_mechanism + fixed_delay)
+python3 analysis/run_analysis.py \
+  --config analysis/configs/analysis.json \
+  --raw-dir data/raw --run-sim --sim-dir simulation \
+  --sim-overrides analysis/configs/calibrated_overrides.json \
+  --out-dir data/processed/part7-validation-calibrated
+\end{verbatim}
+}

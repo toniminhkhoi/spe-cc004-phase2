@@ -1,0 +1,51 @@
+% !TEX root = ../main.tex
+% 08e-simulation.tex  |  Owner: Part 5 (Phu)
+% Edit only this file for this part. Compile main.tex to see the result.
+
+\subsection{Simulation model (Part 5)}
+\label{sec:simarch}
+The model is built on BkiTevSim with coroutine logical processes
+(\texttt{BkSysCoLogicalProcess}) and the coroutine event loop \texttt{BkSysCoEventLoop}. It
+has four logical processes (LPs) that exchange time-stamped events
+(Figure~\ref{fig:lps}). The source LP waits for the next arrival time with
+\texttt{wait\_until} (virtual time); the other LPs react to events in
+\texttt{handle\_event}. Table~\ref{tab:refdesign} maps them to the reference design of
+Figure 2 of the assignment.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  lp/.style={draw,rounded corners,minimum height=0.9cm,minimum width=2.3cm,align=center,font=\small},
+  arr/.style={-{Stealth[length=2mm]},thick},lab/.style={font=\scriptsize\ttfamily}]
+\node[lp] (src) {LP 0\\Source};
+\node[lp,right=2.2cm of src] (cpu) {LP 1\\CPU ($c$ servers,\\FIFO queue)};
+\node[lp,right=2.2cm of cpu] (io) {LP 2\\I/O delay $D$};
+\node[lp,below=1.6cm of cpu] (sink) {LP 3\\Sink (metrics)};
+\draw[arr] (src) -- node[above,lab]{REQ\_ARRIVE} (cpu);
+\draw[arr] (cpu) -- node[above,lab]{IO\_START} (io);
+\draw[arr] (cpu) -- node[right,lab]{REQ\_DONE / REQ\_DROP} (sink);
+\draw[arr] (io) |- node[pos=0.25,right,lab]{REQ\_DONE (mech.~2)} (sink);
+\draw[arr,dashed] (io.north) -- ++(0,0.6) -| node[pos=0.25,above,lab]{REQ\_ARRIVE stage 2 (mech.~1 and 3)} (cpu.north);
+\draw[arr] (cpu.south west) ++(0.2,0) arc[start angle=200,end angle=340,radius=0.35] node[midway,below,lab]{CPU\_DONE};
+\end{tikzpicture}
+\caption{Logical processes and events of the simulation model.}
+\label{fig:lps}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\linewidth}{lX}
+\toprule
+Assignment Figure 2 & Our model \\
+\midrule
+Arrival Event (\texttt{mean\_interarrivaltime}) & LP 0 draws exponential gaps with mean $1/\lambda$ and sends \texttt{REQ\_ARRIVE}. \\
+Server (\texttt{mean\_servicetime}, \texttt{maxServer}) & LP 1: $c$ servers with mean service time $S$, optional capacity $K$; \texttt{beginService} and \texttt{endService} correspond to scheduling and handling \texttt{CPU\_DONE}. LP 2 is a server with unlimited servers and fixed service time $D$. \\
+Processing Event (\texttt{create()}) & LP 3 records the outcome and time stamps of every request and computes the metrics. \\
+\bottomrule
+\end{tabularx}
+\caption{Mapping to the reference design of the assignment.}
+\label{tab:refdesign}
+\end{table}
+
+\todo{Class diagram of the simulation (pyreverse on simulation/co\_engine.py).}

@@ -1,0 +1,152 @@
+% Phase 2 report, group SPE-CC-004, CO3007.
+% Each owner rereads and rewrites their section in their own words before submission.
+% Sections 12-14 come from part7.tex (Part 7). Remaining items are marked with 	odo.
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T5]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs,tabularx,multirow}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{float}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{fancyhdr}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc,shapes.geometric}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue}
+
+\numberwithin{table}{section}
+\setlength{\emergencystretch}{3em}
+\numberwithin{figure}{section}
+
+% Colours used for the three mechanisms in every figure
+\definecolor{mOne}{RGB}{31,119,180}
+\definecolor{mTwo}{RGB}{214,39,40}
+\definecolor{mThree}{RGB}{44,160,44}
+
+% Marks text that is still a draft or depends on missing data. Remove before submission.
+\newcommand{\todo}[1]{{\color{red}\textbf{[TODO: #1]}}}
+\newcommand{\pilot}{{\color{orange!80!black}\textbf{[pilot]}}}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small HCMUT | System Performance Evaluation}
+\fancyhead[R]{\small SPE-CC-004 | Phase 2}
+\fancyfoot[C]{\thepage}
+
+\begin{document}
+
+% ------------------------------------------------------------------ title page
+\begin{titlepage}
+\centering
+{\bfseries VIETNAM NATIONAL UNIVERSITY HO CHI MINH CITY\\[2pt]
+HO CHI MINH CITY UNIVERSITY OF TECHNOLOGY\\[2pt]
+FACULTY OF COMPUTER SCIENCE AND ENGINEERING\par}
+\vspace{1cm}
+\includegraphics[width=3.5cm]{figures/hcmut_logo.png}\par
+\vspace{1cm}
+\rule{\linewidth}{0.8pt}\par\vspace{0.4cm}
+{\LARGE\bfseries ASSIGNMENT REPORT, PHASE 2\par}
+\vspace{0.3cm}
+{\large\bfseries CO3007, System Performance Evaluation\par}
+\vspace{0.4cm}\rule{\linewidth}{0.8pt}\par
+\vspace{1cm}
+{\Large\bfseries Asynchronous Request Handling with an Event Loop:\\[4pt]
+Single Thread, Kernel Threads and Virtual Threads\par}
+\vspace{1cm}
+\begin{tabular}{rl}
+\textbf{Advisors:} & Dr. Nguyen Phuong Duy\\
+ & Assoc. Prof. Dr. Tran Van Hoai\\[4pt]
+\textbf{Group:} & SPE-CC-004
+\end{tabular}
+\vfill
+{\color{red}\small Remaining before submission (marked in red): the class diagrams of Section~\ref{sec:arch}.}\par
+\vspace{0.6cm}
+HO CHI MINH CITY, DECEMBER 2026
+\end{titlepage}
+
+% ------------------------------------------------------------------ members
+\section*{Group Members and Task Allocation}
+\begin{table}[H]
+\centering
+\begin{tabular}{clcl}
+\toprule
+No. & Full Name & Student ID & Phase 2 part \\
+\midrule
+1 & Nguyễn Tuấn Ngọc & 2352815 & Phase 1 design; Phase 2 final review \\
+2 & Nguyễn Lê Khải Tú & 2453384 & Phase 1 design; Phase 2 final review \\
+3 & Bế Nguyễn Đăng Khoa & 2352548 & Part 2: mechanism 2 \\
+4 & Huỳnh Vỹ Quốc & 2353025 & Part 1: mechanism 1 \\
+5 & Phạm Lê Minh Khôi & 2352622 & Part 4: load generator and measurement \\
+6 & Trịnh Võ Minh Tuấn & 2453370 & Part 3: mechanism 3 \\
+7 & Nguyễn Tuấn Kiệt & 2352652 & Part 6: verification \\
+8 & Trần Anh Quân & 2353014 & Part 7: validation and analysis \\
+9 & Trần Đức Phú & 2452971 & Part 5: simulation model \\
+\bottomrule
+\end{tabular}
+\caption{Group SPE-CC-004: members and Phase 2 parts.}
+\end{table}
+
+\section*{Abstract}
+We compare three ways of serving the same HTTP request on an event loop: one thread
+(Python asyncio), several kernel threads (Python 3.14 with the GIL disabled), and virtual
+threads (Java 25 with Project Loom). Each request uses a random amount of CPU time and
+then waits a fixed time for simulated I/O. We measure the three services on one machine
+with an open-loop Poisson load generator, build a queueing model of each service in
+BkiTevSim, verify the simulator against the formulas of six queueing models, and validate
+the models against the measurements. On four physical cores with $S = 10$ ms and $D = 40$ ms,
+mechanism 1 saturates near 100 req/s (highest measured $X = 84.2$ req/s), while mechanisms 2
+and 3 keep up to 320 req/s with no failures. At $\lambda = 320$ req/s mechanism 2 has a lower
+sample mean ($60.8 \pm 4.2$ ms, $R_{p99} = 128.6$ ms) than mechanism 3 ($101.8 \pm 58.5$ ms,
+$R_{p99} = 468.3$ ms), but the 95\% intervals overlap at $n = 3$. In overload
+($\lambda = 440$ req/s) mechanism 2 is clearly better ($1284.4 \pm 255.4$ against
+$3678.5 \pm 244.8$ ms, and 384.8 against 315.5 req/s), consistent with the hypothesis that
+a virtual thread must wait for a busy carrier thread again after its I/O wait and that
+mechanism 3 spends more CPU per request in its framework.
+
+\tableofcontents
+\newpage
+
+% Report body: one file per section owner, see README.md
+\input{sections/01-goals}
+\input{sections/02-services}
+\input{sections/03-metrics}
+\input{sections/04-parameters}
+\input{sections/05-factors}
+\input{sections/06-technique}
+\input{sections/07-workload}
+\input{sections/08a-mech1}
+\input{sections/08b-mech2}
+\input{sections/08c-mech3}
+\input{sections/08d-loadgen}
+\input{sections/08e-simulation}
+\input{sections/09-experiments}
+\input{sections/10-models}
+\input{sections/11-verification}
+\input{sections/12-validation}
+\input{sections/13-results}
+\input{sections/14-conclusion}
+\input{sections/15a-manual-services}
+\input{sections/15b-manual-loadgen}
+\input{sections/15c-manual-simulation}
+\input{sections/15d-manual-analysis}
+
+\appendix
+\input{sections/appendix-a-symbols}
+\input{sections/appendix-b-code-versions}
+\input{sections/appendix-c-evidence}
+
+\begin{thebibliography}{9}
+\bibitem{notes} Trong Nhan Le and Van Hoai Tran. \emph{System Performance Evaluation Course Lecture Notes}. Faculty of Computer Science and Engineering, HCMUT, 2026.
+\bibitem{spec} Phuong Duy Nguyen and Van Hoai Tran. \emph{System Performance Evaluation Assignment Specification and Reference Manual for BkiTevSim}. Faculty of Computer Science and Engineering, HCMUT, 2026.
+\end{thebibliography}
+
+\end{document}

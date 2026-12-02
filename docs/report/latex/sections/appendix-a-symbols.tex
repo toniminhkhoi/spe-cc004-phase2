@@ -1,0 +1,39 @@
+% !TEX root = ../main.tex
+% appendix-a-symbols.tex  |  Owner: whole group: add every new symbol here
+% Edit only this file for this part. Compile main.tex to see the result.
+
+\section{Symbols}
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lll}
+\toprule
+Symbol & Meaning & Unit \\
+\midrule
+$\lambda$ & arrival rate & req/s \\
+$S$ & mean CPU demand of one request & ms \\
+$T$ & CPU demand of one request, $T \sim \mathrm{Exp}$ with mean $S$ & ms \\
+$\mu$ & CPU service rate of one thread, $1/S$ & req/s \\
+$D$ & I/O wait of one request & ms \\
+$c$ & number of CPU threads (servers) & \\
+$K$ & capacity of the CPU station (simulation only) & requests \\
+$\rho$ & nominal CPU load per thread, $\lambda S / c$ with the requested $S$ & \\
+$a$ & offered load, $\lambda/\mu$ & \\
+$R$ & response time of one request & ms \\
+$\bar R$ & mean response time & ms \\
+$X$ & throughput & req/s \\
+$L$ & mean number of requests at the CPU station & requests \\
+$U_{\text{cpu}}$ & average cores used by the service & cores \\
+$P_{\text{fail}}$ & failure ratio & \\
+$\ell$ & send lag of the load generator & ms \\
+$W$, $\tau$, $T_{\text{out}}$ & warm-up length, measurement window length, client timeout & s \\
+$p_n$ & probability of $n$ requests at the station & \\
+$C(c,a)$ & Erlang C waiting probability & \\
+$R_{p99}$, $\ell_{p99}$ & 99th percentile of $R$ and of $\ell$ & ms \\
+$\delta_{\text{timer}}$ & measured sleep overshoot (\texttt{check\_timer.py}) & ms \\
+$\delta_{\mathrm{rtt}}$ & low-load non-CPU round-trip delay (Section~\ref{sec:validation}) & ms \\
+$\Delta S_{\mathrm{cpu}}$ & CPU overhead per request, $U_{\text{cpu}}/X - \bar S_{\text{consumed}}$ & ms \\
+$\epsilon$ & signed relative error $100(\bar Y_{\text{sim}} - \bar Y_{\text{meas}})/\bar Y_{\text{meas}}$ & \% \\
+\bottomrule
+\end{tabular}
+\end{table}

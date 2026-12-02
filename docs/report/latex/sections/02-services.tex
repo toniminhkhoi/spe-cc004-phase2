@@ -1,0 +1,31 @@
+% !TEX root = ../main.tex
+% 02-services.tex  |  Owner: whole group (final review: Ngoc, Tu)
+% Edit only this file for this part. Compile main.tex to see the result.
+
+\section{Services and Outcomes (Step 2)}
+\label{sec:services}
+
+All three services implement the same contract (repository file
+\texttt{docs/design/service-spec.md}):
+\begin{itemize}[nosep]
+\item \texttt{GET /work?cpu\_ms=}$S$\texttt{\&io\_ms=}$D$ runs one request: a CPU phase
+with mean $S$ milliseconds, then an I/O wait of $D$ milliseconds, then a JSON reply
+\texttt{\{"cpu\_ms": ..., "io\_ms": ...\}}.
+\item \texttt{GET /health} reports the mechanism state (thread count, GIL state or virtual
+threads, CPU clock in use) so that we can show the mechanism is really on.
+\end{itemize}
+
+One request sent by the load generator ends in exactly one of these outcomes:
+\begin{enumerate}[label=\alph*),nosep]
+\item \textbf{Success:} HTTP 200 with the JSON reply.
+\item \textbf{Bad input:} HTTP 400 when a parameter is missing or not a non-negative number.
+This does not happen in the experiments because the load generator always sends both
+parameters and checks the URL once before each run.
+\item \textbf{Client timeout:} the load generator stops waiting after $T_{\text{out}}$
+seconds and records the request as failed. The service does not know about this and
+still finishes the request.
+\item \textbf{Connection error:} the connection is refused or reset.
+\end{enumerate}
+The services have no limit on the number of requests they hold, so they never reject a
+request on purpose. When the load is too high, requests wait longer and some of them end as
+client timeouts. A timeout is therefore not a rejection by the service.

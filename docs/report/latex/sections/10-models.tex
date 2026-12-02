@@ -1,0 +1,47 @@
+% !TEX root = ../main.tex
+% 10-models.tex  |  Owner: Part 5 (Phu)
+% Edit only this file for this part. Compile main.tex to see the result.
+
+\section{Queueing Models (Part 5)}
+\label{sec:models}
+
+\subsection{The six required models}
+The simulator implements the six models of Section 2.1 of the assignment with the same
+four LPs, by choosing $c$ and the capacity $K$ (maximum number of requests at the CPU
+station, waiting plus in service) and setting $D = 0$:
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lll}
+\toprule
+Model & $c$ & $K$ \\
+\midrule
+M/M/1 & 1 & unlimited \\
+M/M/1/K & 1 & $K$ \\
+M/M/$\infty$ & unlimited & unlimited \\
+M/M/n/n & $n$ & $n$ (no waiting room) \\
+M/M/c & $c$ & unlimited \\
+M/M/c/K & $c$ & $K$ \\
+\bottomrule
+\end{tabular}
+\caption{Parameters of LP 1 for the six models. A request that finds $K$ requests at the
+station is dropped (event \texttt{REQ\_DROP}).}
+\end{table}
+
+\subsection{Model of each mechanism}
+\begin{itemize}
+\item \textbf{Mechanism 2:} $c = 4$ CPU servers with a FIFO queue, then a delay of exactly $D$
+with no limit on how many requests wait at the same time. Because the CPU demand is
+exponential and the delay is fixed, the delay station is an M/D/$\infty$ station if its input
+is Poisson; it is not M/M/$\infty$.
+\item \textbf{Mechanism 1:} $c = 1$. After the I/O wait the request returns to the same queue
+(stage 2) because the reply needs the event loop. Its stage-2 service time is a parameter
+(\texttt{overhead\_post\_s}), zero by default.
+\item \textbf{Mechanism 3:} $c = 4$ with the same return to the queue after the I/O wait,
+because the virtual thread must remount on a carrier.
+\end{itemize}
+These mappings are assumptions. They are checked by validation (Section~\ref{sec:validation}).
+The real services also spend CPU on HTTP parsing; the model represents it with the
+parameters \texttt{overhead\_pre\_s} and \texttt{overhead\_post\_s}, which must be estimated
+from the measurements.

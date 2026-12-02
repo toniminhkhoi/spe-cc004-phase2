@@ -1,0 +1,22 @@
+% !TEX root = ../main.tex
+% appendix-b-code-versions.tex  |  Owner: Khoi (update when a branch changes)
+% Edit only this file for this part. Compile main.tex to see the result.
+
+\section{Code Versions}
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\linewidth}{llX}
+\toprule
+Component & Branch, commit & Note \\
+\midrule
+Mechanism 1 & \texttt{mech1} 2ec5439 & used for the measurements; 17372be only changes a test (reads mechanism 2 from the checkout) \\
+Mechanism 2 & \texttt{mech2} 6d48c0a & used for the measurements \\
+Mechanism 3 & \texttt{mech3} 896646c & used for the measurements; d480e00 adds \texttt{cpu\_work\_stats} to \texttt{/health} and computes $S$ from CPU time in \texttt{check\_mechanism.py}, without changing \texttt{/work}; d480e00 was used for the calibration in Table~\ref{tab:calib} \\
+Load generator & \texttt{loadgen} b91be35 & \\
+Simulation & \texttt{simulation} 122a01f & model engine a3342a4 (used by Parts 6 and 7); 122a01f adds the request conservation check and 10 verification seeds, no model change \\
+Verification & \texttt{verification} c58aeaf & Part 6 \\
+Validation and analysis & \texttt{validation} 7a874c3 & Part 7; mechanism 3 calibration re-run with d480e00, fixed-delay run added \\
+\bottomrule
+\end{tabularx}
+\end{table}

@@ -1,0 +1,25 @@
+% !TEX root = ../main.tex
+% 05-factors.tex  |  Owner: whole group (final review: Ngoc, Tu)
+% Edit only this file for this part. Compile main.tex to see the result.
+
+\section{Study Factors (Step 5)}
+\label{sec:factors}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\linewidth}{llX}
+\toprule
+Factor & Levels & Reason \\
+\midrule
+Mechanism & 1, 2, 3 & The object of the comparison. \\
+$\lambda$ (req/s) & 20, 50, 80, 110, 200, 320, 440 & $\rho = 0.2, 0.5, 0.8, 1.1$ for capacity $1/S = 100$ (20, 50, 80, 110) and for $c/S = 400$ (80, 200, 320, 440), merged so that all mechanisms are compared at the same absolute rates. \\
+$D$ (ms) & 0, 40 & $D = 0$ isolates the CPU part. $D = 40$ adds an I/O wait four times longer than $S$, so that waiting dominates the work of one request. \\
+\bottomrule
+\end{tabularx}
+\caption{Study factors. Fixed: $S$, $c$, machine, core split and load generator settings.}
+\label{tab:factors}
+\end{table}
+
+The full design is $3 \times 7 \times 2 = 42$ configurations, each repeated $n = 3$ times
+with different random seeds, 126 runs in total.
