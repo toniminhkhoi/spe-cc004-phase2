@@ -1,0 +1,10 @@
+{
+  "python": "3.11.9 (tags/v3.11.9:de54cf5, Apr  2 2024, 10:12:12) [MSC v.1938 64 bit (AMD64)]",
+  "scipy": "1.17.1",
+  "analyzer_sha256": "d6fcbf9c58eb5847c6a8a11f72550a24b8a4bb05075db7df3d19b30e2f3bdad9",
+  "confidence": 0.95,
+  "replication_unit": "one complete load-generator run",
+  "latency_population": "successful measurement-phase requests",
+  "overload_interpretation": "finite-horizon descriptive interval, not a stationary mean",
+  "matplotlib": "3.11.2"
+}

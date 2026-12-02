@@ -1,0 +1,29 @@
+{
+  "status": "development evidence, not an approved fitted model",
+  "cpu_workers": 1,
+  "cpu_distribution_requested": "exponential",
+  "cpu_requested_mean_ms": 10,
+  "cpu_calibration": {
+    "mean": 11.419166633333,
+    "cv": 0.9344816174329237
+  },
+  "clock": "elapsed wall time including preemption",
+  "io_distribution_requested": "deterministic",
+  "io_requested_ms": [
+    0,
+    40
+  ],
+  "io_warning": "Event-loop callback after timer expiration can wait for CPU work.",
+  "validation_ready": false,
+  "sources": [
+    "calibration.json",
+    "plan.json",
+    "run-quality.csv"
+  ],
+  "units": {
+    "CPU": "ms",
+    "I/O": "ms",
+    "client_latency_csv": "s",
+    "arrival_rate": "request/s"
+  }
+}

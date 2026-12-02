@@ -1,0 +1,17 @@
+{
+  "status": "functional_handoff_ready",
+  "scope": "mechanism 1 service and measurement/analysis tools",
+  "linux_tests": {
+    "run": 22,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "integration_evidence": "integration-check.json",
+  "measurement_runs": 8,
+  "raw_measurement_failures": 0,
+  "timing_flagged_runs": 8,
+  "validation_ready": false,
+  "final_benchmark_complete": false,
+  "reason": "The short integration experiment proves the tools run; final comparative measurements are a separate group experiment."
+}

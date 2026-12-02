@@ -32,3 +32,7 @@ Every symbol used in the report must be listed here first.
 | Symbol | Meaning | Unit |
 |---|---|---|
 | | | |
+
+## Integration proposal
+
+[Service contract and handoff](service-spec.md) records the implemented protocol and proposed workload; group agreement is still pending.

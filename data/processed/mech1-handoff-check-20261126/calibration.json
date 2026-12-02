@@ -1,0 +1,79 @@
+{
+  "purpose": "low-load calibration; run before the load experiment",
+  "health": {
+    "status": "ok",
+    "mechanism": "mech1_python",
+    "python": "3.10.12 (main, Mar  3 2026, 11:56:32) [GCC 11.4.0]",
+    "free_threaded_build": false,
+    "gil_enabled": true,
+    "threads": 1,
+    "pid": 412,
+    "seed": 261,
+    "cpu_distribution": "exponential",
+    "cpu_clock": "thread_time",
+    "cpu_ms_response_clock": "perf_counter",
+    "cpu_work_stats": {
+      "count": 23,
+      "target_ms_sum": 213.48132484350455,
+      "target_ms_sq_sum": 6097.777496851677,
+      "cpu_ms_sum": 265.6059439999999,
+      "cpu_ms_sq_sum": 7277.508723541228
+    },
+    "cpu_clock_resolution_s": 1e-09,
+    "io_distribution": "deterministic",
+    "active_python_threads": 1,
+    "process_cpu_s": 0.376017148,
+    "wall_s": 15.461677412,
+    "requests_per_thread": {
+      "412": 23
+    }
+  },
+  "parameters": {
+    "cpu_mean_ms": 10.0,
+    "io_requested_ms": 40.0,
+    "cpu_samples": 20,
+    "io_samples": 3
+  },
+  "cpu_service_ms": {
+    "count": 20,
+    "mean": 13.279950649999998,
+    "cv": 1.0579462857289885,
+    "target_mean": 10.674066242175227,
+    "target_cv": 1.328225325164069
+  },
+  "cpu_phase_ms": {
+    "mean": 13.20854055000007,
+    "cv": 1.0562720372441323,
+    "samples": [
+      5.665329999999358,
+      55.3012250000009,
+      1.9603259999989575,
+      0.39417500000027417,
+      17.38411600000056,
+      14.841543000001067,
+      15.742124999999163,
+      14.46575399999972,
+      12.197050999999348,
+      13.033358999999578,
+      2.7224219999997246,
+      10.475684000001095,
+      3.020219999999796,
+      10.64520299999927,
+      0.8775219999996864,
+      2.5896989999996123,
+      11.638491000001139,
+      11.205901000000296,
+      45.601398000000515,
+      14.409267000001336
+    ]
+  },
+  "zero_cpu_io_http_roundtrip_ms": {
+    "mean": 41.26149533333331,
+    "samples": [
+      41.19420099999971,
+      41.30251499999993,
+      41.28777000000028
+    ]
+  },
+  "interpretation": "cpu_service_ms is consumed thread CPU time from health deltas; cpu_phase_ms is elapsed wall time. I/O HTTP roundtrip includes transport and scheduling, not pure timer delay."
+}

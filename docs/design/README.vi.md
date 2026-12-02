@@ -32,3 +32,7 @@ Mọi ký hiệu dùng trong báo cáo phải có ở đây trước.
 | Ký hiệu | Ý nghĩa | Đơn vị |
 |---|---|---|
 | | | |
+
+## Đề xuất tích hợp phần 1
+
+[Đặc tả service và bàn giao](service-spec.md) tổng hợp hợp đồng đang hiện thực và lựa chọn workload đề xuất. [Nội dung gửi nhóm](group-proposal.vi.md) liệt kê các điểm cần thống nhất. Các bước 1–8 ở bảng trên chưa được tự đánh dấu là nhóm đã duyệt.
