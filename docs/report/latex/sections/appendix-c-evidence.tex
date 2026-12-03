@@ -4,45 +4,53 @@
 
 \section{Hardware Topology and Saturation Evidence}
 \label{app:evidence}
-Figures~\ref{fig:ev-lscpu} to~\ref{fig:ev-m3} were collected on the Intel i7-13620H under
-closed-loop saturation ($S = 10$ ms, $D = 0$, \texttt{taskset -c 0,2,4,6}). The per-CPU bars are
-drawn from \texttt{/proc/stat} over 2 s (they are not \texttt{htop} screenshots); the thread lists
-come from \texttt{top -H} and \texttt{ps -L}. Source files: \texttt{data/processed/bench\_logs/}
-on branch \texttt{validation}.
+Figures~\ref{fig:ev-lscpu} to~\ref{fig:ev-m3} are direct Windows Terminal screenshots captured on
+the Intel Core i7-13620H measurement host under closed-loop saturation ($S = 10$ ms, $D = 0$,
+service pinned with \texttt{taskset -c 0,2,4,6} and client pinned to CPUs 8 to 11). Each
+saturation screenshot pairs the live server startup log (top-left), \texttt{check\_mechanism.py}
+and \texttt{/health} output (bottom-left), and live \texttt{htop} configured with 0-based CPU
+numbering matching \texttt{taskset} (right). Source files: \texttt{data/processed/bench\_logs/}.
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=\linewidth]{figures/evidence_lscpu.png}
-\caption{CPU topology: WSL2 \texttt{lscpu -e=CPU,CORE} (left) and the Windows host P/E core map
-(right). CPUs 0 to 11 are the six P cores with two threads each; CPUs 12 to 15 are E cores and
-are not used.}
+\caption{CPU topology captured live in Windows Terminal: WSL2 \texttt{lscpu -e=CPU,CORE,SOCKET,ONLINE}
+and \texttt{lscpu} (left) alongside the Windows 11 host P/E core map from
+\texttt{GetLogicalProcessorInformationEx} (right). CPUs 0 to 11 are the six P cores with two
+hardware threads each; CPUs 12 to 15 are four E cores without SMT and are never allocated.}
 \label{fig:ev-lscpu}
 \end{figure}
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=\linewidth]{figures/evidence_mech1.png}
-\caption{Mechanism 1: one asyncio thread (\texttt{threads=1}, \texttt{cpu\_clock=thread\_time})
-fills one service core (1.08 cores in total on CPUs 0, 2, 4, 6; 106.3 req/s); the other CPUs
-stay idle.}
+\caption{Mechanism 1 live saturation screenshot: one \texttt{asyncio} thread (\texttt{threads=1},
+\texttt{cpu\_clock=thread\_time}, \texttt{single\_worker\_observed=true}) saturates a single
+service P core in \texttt{htop} (CPU 2 at 100.0\%, single \texttt{python3} thread at 99.4\%,
+1.01 average cores, 97.0 req/s at mean CPU 10.33 ms); the other service cores and E cores stay
+idle.}
 \label{fig:ev-m1}
 \end{figure}
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=\linewidth]{figures/evidence_mech2.png}
-\caption{Mechanism 2: Python 3.14.10 free-threaded (\texttt{gil\_enabled=false}, \texttt{threads=4});
-four pool threads run at 99.3 to 99.9\% on CPUs 0, 2, 4, 6 (4.00 cores, 402.0 req/s); CPUs 1, 3,
-5, 7 and 12 to 15 stay at 0\%. 402.0 req/s is above $4/S = 400$ only because the sampled CPU
-demands in this run averaged 9.92 ms, which gives a limit of $4/9.92 = 403$ req/s.}
+\caption{Mechanism 2 live saturation screenshot: Python 3.14.10 free-threaded
+(\texttt{free\_threaded\_build=true}, \texttt{gil\_enabled=false}, \texttt{threads=4}); live
+\texttt{htop} shows CPUs 0, 2, 4, 6 all at 100.0\% with the four worker threads
+\texttt{cpu\_0} to \texttt{cpu\_3} running simultaneously (3.98 average cores, 395.5 req/s at
+mean CPU 9.95 ms, speed-up $3.93\times$); E cores 12 to 15 stay idle.}
 \label{fig:ev-m2}
 \end{figure}
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=\linewidth]{figures/evidence_mech3.png}
-\caption{Mechanism 3: Java 25 with virtual threads (\texttt{virtual\_threads\_enabled=true},
-\texttt{CLOCK\_THREAD\_CPUTIME\_ID}, \texttt{threads=4}); four ForkJoinPool carrier threads run on
-CPUs 0, 2, 4, 6 (3.99 cores, 380.2 req/s; 4,435 virtual and 0 non-virtual requests).}
+\caption{Mechanism 3 live saturation screenshot: Java 25.0.5.1 with Project Loom
+(\texttt{virtual\_threads\_enabled=true}, \texttt{CLOCK\_THREAD\_CPUTIME\_ID}, \texttt{threads=4});
+live \texttt{htop} shows CPUs 0, 2, 4, 6 all at 100.0\% with four \texttt{ForkJoinPool} carrier
+threads running simultaneously (3.97 average cores, 376.8 req/s at mean CPU 9.92 ms vs wall
+10.23 ms; 3,338 virtual and 0 non-virtual requests in \texttt{/health}); E cores 12 to 15 stay
+idle.}
 \label{fig:ev-m3}
 \end{figure}
