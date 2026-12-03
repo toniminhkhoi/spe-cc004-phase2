@@ -24,7 +24,8 @@ class used through the module-level object \texttt{RNG}.
 \centering
 \begin{tikzpicture}[
   box/.style={draw,align=left,inner sep=6pt,font=\footnotesize},
-  dep/.style={dashed,-{Straight Barb[length=2mm]}},
+  dep/.style={draw=black!80,line width=0.6pt,dash pattern=on 3pt off 2pt,
+    -{Straight Barb[length=2.5mm,width=2.2mm]},shorten <=1.5pt,shorten >=1.5pt},
   lab/.style={font=\scriptsize,fill=white,inner sep=2pt}]
 \node[box,anchor=north west] (module) at (0,0) {
 \begin{tabular}{@{}l@{}}
@@ -43,7 +44,7 @@ class used through the module-level object \texttt{RNG}.
 \texttt{build\_response(status, body, keep\_alive)}\\
 \texttt{\_read\_param(query, name)}
 \end{tabular}};
-\node[box,anchor=north west] (cfg) at (9.6,0) {
+\node[box,anchor=north west] (cfg) at (10.2,0) {
 \begin{tabular}{@{}l@{}}
 \multicolumn{1}{c}{$\langle\!\langle$dataclass$\rangle\!\rangle$}\\
 \multicolumn{1}{c}{\textbf{Config}}\\\hline
@@ -54,17 +55,17 @@ class used through the module-level object \texttt{RNG}.
 \texttt{seed: int | None = None}\\
 \texttt{threads: int = 1}
 \end{tabular}};
-\node[box,anchor=north west] (rng) at (9.6,-4.2) {
+\node[box,anchor=north west] (rng) at (10.2,-4.2) {
 \begin{tabular}{@{}l@{}}
 \multicolumn{1}{c}{$\langle\!\langle$standard library$\rangle\!\rangle$}\\
 \multicolumn{1}{c}{\textbf{random.Random}}\\\hline
 \texttt{seed(a)}\\
 \texttt{expovariate(lambd)}
 \end{tabular}};
-\draw[dep] ([yshift=-1.3cm]module.north east) --
-  node[lab,above,sloped]{creates / uses} (cfg.west);
-\draw[dep] ([yshift=0.6cm]module.south east) --
-  node[lab,below,sloped]{uses via RNG} (rng.west);
+\draw[dep] (module.east |- cfg.west) --
+  node[lab,above=4pt,midway]{creates / uses} (cfg.west);
+\draw[dep] (module.east |- rng.west) --
+  node[lab,above=4pt,midway]{uses via RNG} (rng.west);
 \end{tikzpicture}
 \caption{Class and module dependencies of mechanism 1. A dashed arrow denotes a dependency;
 the function compartment belongs to the module, not to \texttt{Config}. Names are taken
