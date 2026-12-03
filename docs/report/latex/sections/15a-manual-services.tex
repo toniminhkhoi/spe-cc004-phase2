@@ -16,12 +16,27 @@ taskset -c 0,2,4,6 python3 services/mech1-single/server.py \
 # Mechanism 2 (Python 3.14t, GIL off)
 PYTHON_GIL=0 taskset -c 0,2,4,6 python3.14t services/mech2-kernel/server.py \
     --port 8082 --threads 4
-# Mechanism 3 (build once with ./mvnw -q -B package)
-cd services/mech3-virtual
+# Mechanism 3 (Java 25 + Loom; repackage once into an executable jar)
+(cd services/mech3-virtual && ./mvnw -q -B package spring-boot:repackage -DskipTests)
 PORT=8083 THREADS=4 taskset -c 0,2,4,6 java --enable-native-access=ALL-UNNAMED \
-    -jar target/mech3-0.0.1-SNAPSHOT.jar
+    -jar services/mech3-virtual/target/mech3-0.0.1-SNAPSHOT.jar
 # Check
 curl -s http://127.0.0.1:8082/health
 curl -s "http://127.0.0.1:8082/work?cpu_ms=10&io_ms=40"
+\end{verbatim}
+}
+
+\subsection{Mechanism 3}
+\begin{itemize}[nosep]
+  \item \textbf{Install:} Java~25 (tested on OpenJDK~25.0.5.1); the Maven Wrapper (\texttt{services/\allowbreak mech3-virtual/\allowbreak mvnw}) is included, so no global \texttt{mvn} install is required.
+  \item \textbf{Parameters} (precedence: CLI $>$ shell environment $>$ \texttt{.env}, template in \texttt{services/\allowbreak mech3-virtual/\allowbreak .env.example}): \texttt{-{}-port}/\allowbreak\texttt{PORT} (1--65535, required) and \texttt{-{}-threads}/\allowbreak\texttt{THREADS} ($\ge 1$, required; sets both \texttt{parallelism} and \texttt{maxPoolSize} of the Loom carrier pool, 4 in shared runs); optional \texttt{-{}-host}/\allowbreak\texttt{HOST} (default \texttt{127.0.0.1}), \texttt{-{}-backlog}/\allowbreak\texttt{BACKLOG} (default \texttt{511}), \texttt{-{}-seed}/\allowbreak\texttt{SEED}, \texttt{-{}-extra\_fields}/\allowbreak\texttt{EXTRA\_FIELDS=1} (off by default), and \texttt{-{}-env\_file}.
+  \item \textbf{Outputs:} \texttt{GET /work?cpu\_ms=$S$\&io\_ms=$D$} returns HTTP~200 \texttt{\{"cpu\_ms": <wall ms>, "io\_ms": $D$\}} (or HTTP~400 \texttt{\{"error": ...\}}, 404, 405). \texttt{GET /health} reports \texttt{virtual\_threads\_enabled}, \texttt{cpu\_clock} (\texttt{clock\_gettime(\allowbreak CLOCK\_THREAD\_CPUTIME\_ID)} on Linux/macOS), \texttt{threads}, \texttt{process\_cpu\_s}, virtual-thread counts, and \texttt{cpu\_work\_stats}.
+  \item \textbf{Verification:} run unit/integration tests and the closed-loop saturation check:
+\end{itemize}
+{\small
+\begin{verbatim}
+(cd services/mech3-virtual && ./mvnw test)
+python3 services/mech3-virtual/check_mechanism.py \
+    --port 8083 --cpu_ms 10 --duration 5 --warmup 2
 \end{verbatim}
 }

@@ -3,12 +3,150 @@
 % Edit only this file for this part. Compile main.tex to see the result.
 
 \subsection{Mechanism 3: virtual threads (Java 25, Spring Boot, Project Loom)}
-Tomcat runs each request on a new virtual thread
-(\texttt{spring.threads.virtual.enabled=true}). Virtual threads run on $c = 4$ carrier
-threads (\texttt{jdk.virtualThreadScheduler.parallelism} and \texttt{maxPoolSize} set to
-4). During the CPU phase the virtual thread keeps its carrier. \texttt{Thread.sleep}$(D)$
-unmounts it and frees the carrier; when the sleep ends, the virtual thread must wait for a
-free carrier again to finish the request and send the reply.
+Tomcat runs each incoming HTTP/1.1 request on a dedicated virtual thread
+(\texttt{spring.\allowbreak threads.\allowbreak virtual.\allowbreak enabled=true}, with
+\texttt{server.tomcat.max-keep-alive-requests=-1} so persistent connections stay open
+like mechanisms~1 and~2). Virtual threads are scheduled by the Loom
+\texttt{ForkJoinPool} onto $c = 4$ carrier threads, enforced at start-up by setting both
+\texttt{jdk.virtualThreadScheduler.parallelism} and \texttt{maxPoolSize} to
+\texttt{THREADS} before any virtual thread is created
+(Figure~\ref{fig:mech3-arch}).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw,rounded corners,minimum height=0.85cm,align=center,font=\small},
+  sub/.style={draw,minimum height=0.7cm,align=center,font=\scriptsize,fill=gray!10},
+  arr/.style={-{Stealth[length=2mm]},thick}]
+\node[box,text width=2.4cm] (tom) {\texttt{Tomcat}\\HTTP/1.1 keep-alive};
+\node[box,right=1.1cm of tom,text width=3.2cm] (vt) {Virtual threads\\1 per request (\texttt{WorkController})};
+\node[box,right=1.1cm of vt,text width=3.2cm] (car) {\texttt{ForkJoinPool}\\$c=4$ carrier threads};
+\node[box,right=0.85cm of car,text width=2.1cm] (cpu) {4 CPU cores\\\texttt{0,2,4,6}};
+
+\node[sub,above=0.85cm of tom,text width=2.8cm] (app) {\texttt{Mech3Application}\\CLI / env / \texttt{.env}};
+\node[sub,below=0.8cm of vt,text width=3.3cm] (clk) {\texttt{NativeThreadCpuClock}\\FFM \texttt{clock\_gettime}};
+\node[sub,below=0.8cm of car,text width=3.1cm] (slp) {\texttt{Thread.sleep($D$)}\\unmount, carrier free};
+
+\draw[arr] (tom) -- node[above,font=\scriptsize]{spawn} (vt);
+\draw[arr] (vt) -- node[above,font=\scriptsize]{mount} (car);
+\draw[arr] (car) -- (cpu);
+\draw[arr] (app) -- node[right,font=\scriptsize]{port, backlog} (tom);
+\draw[arr] (app.east) -| node[pos=0.25,above,font=\scriptsize]{parallelism, maxPoolSize} (car.north);
+\draw[arr] (vt) -- (clk);
+\draw[arr] (vt.south east) -- node[below left=-2pt,font=\scriptsize]{I/O} (slp.north west);
+\draw[arr] (slp) -- node[right,font=\scriptsize]{remount} (car);
+\end{tikzpicture}
+\caption{Architecture of mechanism~3 (\texttt{services/mech3-virtual}, commit \texttt{d480e00}): Tomcat spawns one virtual thread per request, scheduled onto $c = 4$ pinned Loom carrier threads.}
+\label{fig:mech3-arch}
+\end{figure}
+
+Figure~\ref{fig:mech3-seq} traces one \texttt{/work} request. After mounting on a carrier
+thread, \texttt{WorkController} draws $T \sim \mathrm{Exp}(S)$ and busy-waits on the
+carrier thread's CPU time. Because \texttt{ThreadMXBean.\allowbreak getCurrentThreadCpuTime()} returns
+$-1$ on virtual threads in OpenJDK~25, \texttt{NativeThreadCpuClock} calls POSIX
+\texttt{clock\_gettime(CLOCK\_THREAD\_CPUTIME\_ID)} through the Java~25 Foreign Function
+and Memory API (\texttt{java.lang.foreign}). The elapsed wall time of the CPU phase is
+measured with \texttt{System.nanoTime()} for the \texttt{cpu\_ms} reply field, while
+lock-free \texttt{LongAdder} and \texttt{DoubleAdder} counters record the target $T$ and
+consumed CPU time exposed by \texttt{/health} (\texttt{cpu\_work\_stats}). Calling
+\texttt{Thread.sleep}$(D)$ unmounts the virtual thread and frees the carrier for other
+requests; when the sleep ends, the virtual thread must wait for a free carrier again to
+serialize and send the HTTP~200 JSON reply.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  actor/.style={draw,rounded corners,minimum width=2.4cm,minimum height=0.65cm,font=\small,align=center,fill=gray!10},
+  arr/.style={-{Stealth[length=2mm]},thick},
+  ret/.style={-{Stealth[length=2mm]},dashed},
+  lbl/.style={above,fill=white,inner sep=1.2pt},
+  font=\scriptsize]
+\node[actor] (c) at (0,0) {Client};
+\node[actor] (v) at (4.1,0) {Virtual thread};
+\node[actor] (k) at (8.2,0) {Carrier ($c=4$)};
+\node[actor] (s) at (12.3,0) {\texttt{Thread.sleep($D$)}};
+
+\draw[gray] (0,-0.35) -- (0,-5.3);
+\draw[gray] (4.1,-0.35) -- (4.1,-5.3);
+\draw[gray] (8.2,-0.35) -- (8.2,-5.3);
+\draw[gray] (12.3,-0.35) -- (12.3,-5.3);
+
+\draw[arr] (0,-0.9) -- node[lbl]{\texttt{GET /work?cpu\_ms=$S$\&io\_ms=$D$}} (4.1,-0.9);
+\draw[arr] (4.1,-1.55) -- node[lbl]{mount (or wait in queue)} (8.2,-1.55);
+\draw[arr] (8.2,-2.05) -- ++(1.1,0) -- ++(0,-0.6) -- node[midway,right,align=left,fill=white,inner sep=1.2pt]{busy-wait $T \sim \mathrm{Exp}(S)$\\(\texttt{clock\_gettime})} (8.2,-2.65);
+\draw[arr] (4.1,-3.3) -- node[lbl,pos=0.25]{unmount, free carrier} (12.3,-3.3);
+\draw[ret] (12.3,-4.0) -- node[lbl]{timer expires, remount (or wait)} (8.2,-4.0);
+\draw[ret] (8.2,-4.55) -- node[lbl]{carrier ready} (4.1,-4.55);
+\draw[ret] (4.1,-5.05) -- node[lbl]{\texttt{200 \{"cpu\_ms", "io\_ms"\}}} (0,-5.05);
+\end{tikzpicture}
+\caption{Request path in mechanism~3: mount on a carrier for CPU busy-wait (\texttt{clock\_gettime}), unmount during \texttt{Thread.sleep}$(D)$, and remount on a carrier to send the response.}
+\label{fig:mech3-seq}
+\end{figure}
+
+Figure~\ref{fig:mech3-class} shows the classes in \texttt{com.spe.mech3}:
+\texttt{Mech3Application} (and its nested \texttt{Config} record) parses CLI, environment,
+and \texttt{.env} settings before configuring Tomcat and the Loom scheduler, while
+\texttt{WorkController} delegates CPU timing to \texttt{NativeThreadCpuClock} and maps
+unknown routes or methods to JSON~404 and~405 errors via \texttt{ContractErrorAdvice}.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  cls/.style={draw,inner sep=0pt,font=\scriptsize},
+  arr/.style={-{Stealth[length=2mm]}},
+  comp/.style={-{Diamond[length=2.2mm]}}]
+\node[cls] (app) at (0,0) {\begin{tabular}{l}
+  \textbf{Mech3Application}\\
+  \hline
+  \texttt{+ main(args)}\\
+  \texttt{\~{} parseConfig(args, env)}\\
+  \texttt{- loadEnvFile(path, map)}
+\end{tabular}};
+
+\node[cls] (cfg) at (0,-2.35) {\begin{tabular}{l}
+  \emph{$\ll$record$\gg$} \textbf{Config}\\
+  \hline
+  \texttt{host, port, threads}\\
+  \texttt{backlog, extraFields, seed}
+\end{tabular}};
+
+\node[cls] (wc) at (6.5,0) {\begin{tabular}{l}
+  \textbf{WorkController}\\
+  \hline
+  \texttt{- threads, extraFields, seed}\\
+  \texttt{- threadBean, osBean}\\
+  \texttt{- totalRequests, virtualRequests, ...}\\
+  \texttt{- cpuWorkCount, cpuMsSum, ...}\\
+  \hline
+  \texttt{+ work(req), + health()}\\
+  \texttt{- busyWaitCpuNanos(ns)}\\
+  \texttt{- readParam(req, name)}
+\end{tabular}};
+
+\node[cls] (clk) at (4.3,-3.2) {\begin{tabular}{l}
+  \textbf{NativeThreadCpuClock}\\
+  \hline
+  \texttt{- TIMESPEC, CLOCK\_ID}\\
+  \texttt{\~{} AVAILABLE}\\
+  \hline
+  \texttt{\~{} readNanos(ts)}
+\end{tabular}};
+
+\node[cls] (adv) at (9.0,-3.2) {\begin{tabular}{l}
+  \textbf{ContractErrorAdvice}\\
+  \hline
+  \texttt{+ handleNotFound()}\\
+  \texttt{+ handleMethodNotAllowed()}
+\end{tabular}};
+
+\draw[comp] (cfg.north) -- node[right,font=\scriptsize]{nested} (app.south);
+\draw[arr] (app.east) -- node[above,font=\scriptsize]{sets \texttt{mech3.*}} (wc.west);
+\draw[comp] (clk.north) -- ($(wc.south west)+(1.2,0)$);
+\draw[comp] (adv.north) -- ($(wc.south east)+(-1.2,0)$);
+\end{tikzpicture}
+\caption{Class diagram of mechanism~3 (\texttt{com.spe.mech3} in \texttt{services/mech3-virtual}, commit \texttt{d480e00}).}
+\label{fig:mech3-class}
+\end{figure}
 
 \begin{figure}[H]
 \centering
@@ -42,7 +180,3 @@ free carrier again to finish the request and send the reply.
 set of CPU threads ($c$ servers), a rounded box is the I/O wait.}
 \label{fig:mechanisms}
 \end{figure}
-
-\todo{Class diagram and request sequence diagram of each service. Python:
-\texttt{pyreverse -o png -p mech2 services/mech2-kernel/server.py}; Java: IntelliJ
-Diagrams or PlantUML. See docs/report/OUTLINE.md, section 8.}
