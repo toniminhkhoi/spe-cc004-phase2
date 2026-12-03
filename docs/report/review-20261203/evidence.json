@@ -1,0 +1,103 @@
+{
+  "status": "proposal_for_section_owners",
+  "base_report_commit": "7cf46a1833da77ca2d4ce5a4e4660e7c7acf5cc0",
+  "source_main_commit": "bf814bfa55c17a4582bb500e49b9c1693e2a23f4",
+  "model_source_sha256": "552ee45b003b588279ad333a80dbeed0f5fdaf88da3e23374ad45347237de2a3",
+  "inheritance_and_fields_checked": {
+    "ModelConfig": [
+      "rate",
+      "cpu_mean_s",
+      "io_mean_s",
+      "servers_c",
+      "system_capacity_k"
+    ],
+    "RequestRecord": [
+      "req_id",
+      "phase",
+      "stage",
+      "t_arrive",
+      "t_done",
+      "status"
+    ],
+    "SourceState": [
+      "next_req_id",
+      "generated_measure"
+    ],
+    "CpuState": [
+      "busy",
+      "queue",
+      "busy_area",
+      "queue_area"
+    ],
+    "IoState": [
+      "active_io",
+      "max_active_io"
+    ],
+    "SinkState": [
+      "measure_records"
+    ]
+  },
+  "class_count": 10,
+  "numeric_result_rows_unchanged": true,
+  "official_raw_reanalysis_performed": false,
+  "patch_sha256": "96a41f3e52da4fd25b7ee461c0a234e9ccd43eb1ea182c75f4aaec14a5e898a1",
+  "selected_classes_match_model_engine_commit": "a3342a4",
+  "proposal_pdf_pages": 38,
+  "proposal_pdf_sha256": "1ed315fdcb97a9e00c93f80eeb6b59d6ed21319e2bd9b481d56cad260fb1ba26",
+  "proposal_latex_build": "passed",
+  "undefined_references": false,
+  "proposal_overfull_boxes_total": 4,
+  "apply_check": "passed",
+  "proposal_source_files": [
+    "sections/08e-simulation.tex",
+    "sections/11-verification.tex",
+    "sections/13-results.tex",
+    "figures/8e-model-classes-reviewed.tex"
+  ],
+  "proposal_pdf_local_only": true,
+  "preview_local_path": "docs/report/latex/review-preview/main.pdf",
+  "proposal_overfull_widths_match_shared_baseline": true,
+  "inherited_overfull_widths_pt": [
+    0.29968,
+    1.50456,
+    9.76433,
+    24.15291
+  ],
+  "verification_csv_checks": {
+    "ci_total": 129,
+    "ci_pass": 127,
+    "exact_total": 49,
+    "exact_pass": 49,
+    "misses": [
+      {
+        "scenario": "mm1_rho0.9",
+        "model": "mm1",
+        "check": "U",
+        "theory": "0.9",
+        "sim_mean": "0.8965442070568009",
+        "ci_half": "0.0029169707945267925",
+        "ci_low": "0.8936272362622741",
+        "ci_high": "0.8994611778513277",
+        "rel_err_pct": "-0.38397699368878746",
+        "rel_half_pct": "0.32535716271066",
+        "pass": "False",
+        "kind": "ci"
+      },
+      {
+        "scenario": "mmnn_a1",
+        "model": "mmnn",
+        "check": "X",
+        "theory": "98.46153846153847",
+        "sim_mean": "98.2368",
+        "ci_half": "0.14474891450284447",
+        "ci_low": "98.09205108549716",
+        "ci_high": "98.38154891450284",
+        "rel_err_pct": "-0.22825000000000317",
+        "rel_half_pct": "0.1473469356726242",
+        "pass": "False",
+        "kind": "ci"
+      }
+    ]
+  },
+  "shared_peer_sections_unchanged": true
+}

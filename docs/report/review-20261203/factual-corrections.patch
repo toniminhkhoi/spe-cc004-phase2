@@ -1,0 +1,189 @@
+diff --git a/docs/report/latex/figures/8e-model-classes-reviewed.tex b/docs/report/latex/figures/8e-model-classes-reviewed.tex
+new file mode 100644
+--- /dev/null
++++ b/docs/report/latex/figures/8e-model-classes-reviewed.tex
+@@ -0,0 +1,89 @@
++\begin{tikzpicture}[
++  cls/.style={draw,fill=white,inner sep=5pt,font=\scriptsize,align=left},
++  inherit/.style={-{Triangle[open,length=2.1mm,width=2.4mm]}},
++  assoc/.style={-{Straight Barb[length=1.7mm]}},
++  lab/.style={font=\scriptsize,fill=white,inner sep=1pt}]
++
++\node[cls] (lpbase) at (7.4,0) {\begin{tabular}{@{}l@{}}
++\multicolumn{1}{c}{\textbf{BkSysCoLogicalProcess}}\\\hline
++\hline
++\texttt{send\_event(...)}\\
++\texttt{wait\_until(...)}
++\end{tabular}};
++\node[cls] (lp0) at (1.6,-2.3) {\begin{tabular}{@{}l@{}}
++\multicolumn{1}{c}{\textbf{ArrivalSourceCoLP}}\\\hline
++\texttt{cfg: ModelConfig}\\
++\texttt{state: SourceState}
++\end{tabular}};
++\node[cls] (st0) at (1.6,-4.9) {\begin{tabular}{@{}l@{}}
++\multicolumn{1}{c}{\textbf{SourceState}}\\\hline
++\texttt{next\_req\_id}\\
++\texttt{generated\_measure}
++\end{tabular}};
++\draw (lp0.north) -- (1.6,-1.15);
++\draw[assoc] (lp0.south) -- node[lab,right]{state} (st0.north);
++\draw (st0.south) -- (1.6,-6.25);
++\node[cls] (lp1) at (5.45,-2.3) {\begin{tabular}{@{}l@{}}
++\multicolumn{1}{c}{\textbf{CpuServerCoLP}}\\\hline
++\texttt{cfg: ModelConfig}\\
++\texttt{state: CpuState}
++\end{tabular}};
++\node[cls] (st1) at (5.45,-4.9) {\begin{tabular}{@{}l@{}}
++\multicolumn{1}{c}{\textbf{CpuState}}\\\hline
++\texttt{busy}\\
++\texttt{queue}\\
++\texttt{busy\_area, queue\_area}
++\end{tabular}};
++\draw (lp1.north) -- (5.45,-1.15);
++\draw[assoc] (lp1.south) -- node[lab,right]{state} (st1.north);
++\draw (st1.south) -- (5.45,-6.25);
++\node[cls] (lp2) at (9.3,-2.3) {\begin{tabular}{@{}l@{}}
++\multicolumn{1}{c}{\textbf{IoDelayCoLP}}\\\hline
++\texttt{cfg: ModelConfig}\\
++\texttt{state: IoState}
++\end{tabular}};
++\node[cls] (st2) at (9.3,-4.9) {\begin{tabular}{@{}l@{}}
++\multicolumn{1}{c}{\textbf{IoState}}\\\hline
++\texttt{active\_io}\\
++\texttt{max\_active\_io}
++\end{tabular}};
++\draw (lp2.north) -- (9.3,-1.15);
++\draw[assoc] (lp2.south) -- node[lab,right]{state} (st2.north);
++\draw (st2.south) -- (9.3,-6.25);
++\node[cls] (lp3) at (13.15,-2.3) {\begin{tabular}{@{}l@{}}
++\multicolumn{1}{c}{\textbf{MetricsSinkCoLP}}\\\hline
++\texttt{cfg: ModelConfig}\\
++\texttt{state: SinkState}
++\end{tabular}};
++\node[cls] (st3) at (13.15,-4.9) {\begin{tabular}{@{}l@{}}
++\multicolumn{1}{c}{\textbf{SinkState}}\\\hline
++\texttt{measure\_records}
++\end{tabular}};
++\draw (lp3.north) -- (13.15,-1.15);
++\draw[assoc] (lp3.south) -- node[lab,right]{state} (st3.north);
++\draw (st3.south) -- (13.15,-6.25);
++\draw (1.6,-1.15) -- (13.15,-1.15);
++\draw[inherit] (7.4,-1.15) -- (lpbase.south);
++\node[cls] (stbase) at (7.4,-7) {\begin{tabular}{@{}l@{}}
++\multicolumn{1}{c}{\textbf{BkSysLogicalProcessState}}\\\hline
++\end{tabular}};
++\draw (1.6,-6.25) -- (13.15,-6.25);
++\draw[inherit] (7.4,-6.25) -- (stbase.north);
++\node[cls] (cfg) at (3.5,-9.4) {\begin{tabular}{@{}l@{}}
++\multicolumn{1}{c}{\textbf{ModelConfig}}\\\hline
++\texttt{rate}\\
++\texttt{cpu\_mean\_s}\\
++\texttt{io\_mean\_s}\\
++\texttt{servers\_c}\\
++\texttt{system\_capacity\_k}
++\end{tabular}};
++\node[cls] (req) at (10.9,-9.4) {\begin{tabular}{@{}l@{}}
++\multicolumn{1}{c}{\textbf{RequestRecord}}\\\hline
++\texttt{req\_id}\\
++\texttt{phase}\\
++\texttt{stage}\\
++\texttt{t\_arrive}\\
++\texttt{t\_done}\\
++\texttt{status}
++\end{tabular}};
++\end{tikzpicture}
+diff --git a/docs/report/latex/sections/08e-simulation.tex b/docs/report/latex/sections/08e-simulation.tex
+--- a/docs/report/latex/sections/08e-simulation.tex
++++ b/docs/report/latex/sections/08e-simulation.tex
+@@ -39,11 +39,22 @@
+
+ \begin{figure}[H]
+     \centering
+-    \includegraphics[width=0.8\linewidth]{figures/8e-2.png}
+-    \caption{Class diagram of our model}
++    \resizebox{\linewidth}{!}{\input{figures/8e-model-classes-reviewed.tex}}
++    \caption{Selected simulation classes and constructor dependencies from
++\texttt{simulation/co\_engine.py} (model engine \texttt{a3342a4}). Open triangles denote
++inheritance; arrows labelled \texttt{state} denote references. Configuration and request
++record fields are shown separately below.}
++    \label{fig:sim-classes}
+ \end{figure}
+
+-This class diagram illustrates the static class structure of our model, showing the clean separation between execution logic, process state, and configuration. The architecture builds on two core BkiTevSim base classes: BkCoLogicalProcess for event coroutine scheduling and BkSysLogicalProcessState for state snapshot tracking. The four operational logical processes—ArrivalSourceCoLP, CpuServerCoLP, IoDelayCoLP, and MetricsSinkCoLP—each hold a dedicated reference to their corresponding state container (SourceState, CpuState, IoState, and SinkState), ensuring mutable queue data and area counters remain completely isolated from event handling logic. All four processes aggregate a single shared ModelConfig and RequestRecord models individual transactions, instantiated at the arrival source and passed across the CPU queue and metrics sink to record timestamped stage latencies and termination outcomes.
++Figure~\ref{fig:sim-classes} follows the source classes. The four logical processes inherit
++from \texttt{BkSysCo\allowbreak LogicalProcess}. Their state classes inherit from
++\texttt{BkSysLogical\allowbreak ProcessState}; each process constructor creates its corresponding state
++object and stores a reference to the shared \texttt{ModelConfig}. Event handlers update
++these state objects. \texttt{RequestRecord} holds one request's stage, timestamps and
++outcome; records are created at the source, carried by events, queued at the CPU station,
++and collected at the sink. The diagram shows selected fields, rather than a separate
++class for each event type.
+
+ \begin{figure}[H]
+     \centering
+diff --git a/docs/report/latex/sections/11-verification.tex b/docs/report/latex/sections/11-verification.tex
+--- a/docs/report/latex/sections/11-verification.tex
++++ b/docs/report/latex/sections/11-verification.tex
+@@ -59,11 +59,12 @@
+ $W = 100$ s, $\tau = 1000$ s, $S = 10$ ms): the six models at three loads each, plus the
+ tandem structure (CPU station then delay $D = 40$ ms, mechanism 2) and the feedback structure
+ (return to the CPU queue after $D = 40$ ms, mechanisms 1 and 3). All 49 exact checks passed
+-and 127 of 129 interval checks contained the theoretical value. With 129 independent 95\%
+-intervals about 6.5 misses are expected, and $P(\ge 2 \text{ misses}) = 0.990$, so 2 misses
+-are not a sign of a defect; both were below 0.4\% relative error. For the feedback structure
+-no closed form exists for $\bar R$; the suite checks only the utilization law, flow balance
+-and Little's law there.
++and 127 of 129 interval checks contained the theoretical value. The two misses were below
++0.4\% relative error. Several metrics use the same simulation replications, so their
++interval checks need not be independent. We report these results as descriptive checks;
++a binomial calculation based on independent misses does not establish simulator correctness.
++For the feedback structure, the suite does not use an analytical formula for $\bar R$;
++it checks the utilization law, flow balance and Little's law.
+ \item \textbf{Library integrity:} the BkiTevSim source in the repository is identical to the
+ version distributed with the assignment.
+ \end{itemize}
+diff --git a/docs/report/latex/sections/13-results.tex b/docs/report/latex/sections/13-results.tex
+--- a/docs/report/latex/sections/13-results.tex
++++ b/docs/report/latex/sections/13-results.tex
+@@ -20,6 +20,16 @@
+ 99th-percentile response time ($\bar{R}$, $R_{p99}$), CPU cores used ($U_{\mathrm{cpu}}$),
+ and failure ratio ($P_{\mathrm{fail}}$) for $D = 40\text{ ms}$ and $D = 0\text{ ms}$.
+ Figures~\ref{fig:res_lat}--\ref{fig:res_wl} compare all three mechanisms visually.
++
++Latency summaries include successful requests only; timed-out requests contribute to
++$P_{\mathrm{fail}}$ rather than to the reported mean latency. The load generator sets
++\texttt{aiohttp.}\allowbreak\texttt{ClientTimeout(}\allowbreak\texttt{total=10)}. The documented scheduling rule rounds timeouts
++of at least 5 s to the next whole-second boundary; event-loop scheduling can also delay
++cancellation.\footnote{aiohttp documentation, \emph{ClientTimeout} and timeout scheduling:
++\url{https://docs.aiohttp.org/en/stable/client_quickstart.html}.}
++Thus $T_{\mathrm{out}}=10$ s is the requested total timeout, not an exact upper cutoff
++on recorded latency. Aggregate CSVs alone do not identify the cause of each late reply.
++
+
+ \begin{table}[htbp]
+ \centering
+@@ -44,9 +54,9 @@
+ $P_{\mathrm{fail}} = 0$. Overload failure ratios for mechanism~1: $^a P_{\mathrm{fail}} = 0.813$,
+ $^b 0.992$ (only 1 run had successful requests), $^c 1.000$; mechanism~3 at $\lambda = 440$: $P_{\mathrm{fail}} = 0.002$.
+ $^*$Contains run(s) flagged in deep overload (retained transparently; used only to illustrate overload).
+-Under high $P_{\mathrm{fail}}$, $\bar{R}$ is right-censored at $T_{\mathrm{out}} = 10\text{ s}$
+-(surviving completions only); $R_{p99}$ slightly exceeds $10{,}000\text{ ms}$ when read timeouts
+-fire per I/O operation after headers arrive. Symmetric Student-$t$ intervals on overload rows are
++Under high $P_{\mathrm{fail}}$, the latency summaries describe surviving completions only,
++not all offered requests. The requested total timeout is $T_{\mathrm{out}}=10\text{ s}$;
++recorded latencies can exceed it under the timeout scheduling rule described above. Symmetric Student-$t$ intervals on overload rows are
+ physically clamped at $X \ge 0$ and $P_{\mathrm{fail}} \in [0, 1]$ in Figure~\ref{fig:res_thr}.}
+ \label{tab:res_io40}
+ \end{table}
+@@ -71,8 +81,9 @@
+ \end{tabular}}
+ \caption{Measured performance for $S = 10\text{ ms}$, $D = 0\text{ ms}$ ($n = 3$ runs, mean $\pm$ 95\% CI).
+ All stable points and all mechanism~2 and~3 overload points had $P_{\mathrm{fail}} = 0$.
+-Mechanism~1 overload failure ratios: $^a 0.577$, $^b 0.906$, $^c 0.935$ (right-censored at
+-$T_{\mathrm{out}} = 10\text{ s}$; symmetric $t$-CIs physically bounded below at $0$).
++Mechanism~1 overload failure ratios: $^a 0.577$, $^b 0.906$, $^c 0.935$. Latency summaries
++cover successful completions only, with a requested total timeout of
++$T_{\mathrm{out}}=10\text{ s}$; symmetric $t$-CIs are bounded below at $0$ in the plots.
+ Mechanism~2 at $\lambda = 20$ retains borderline run \texttt{mech2\_io0\_r20\_rep3}
+ ($\ell_{p99} = 1.067\text{ ms}$ vs $1.0\text{ ms}$, $|\Delta\mathrm{CV}| = 0.0001$, zero failures).}
+ \label{tab:res_io0}
