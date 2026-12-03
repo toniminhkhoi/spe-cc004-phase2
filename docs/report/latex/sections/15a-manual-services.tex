@@ -44,6 +44,8 @@ listed in \texttt{services/mech1-single/README.md}.
 {\small
 \begin{verbatim}
 ulimit -n $(ulimit -Hn)
+# Mechanism 2: install the free-threaded Python once
+uv python install 3.14t
 # Mechanism 2 (Python 3.14t, GIL off)
 PYTHON_GIL=0 taskset -c 0,2,4,6 python3.14t services/mech2-kernel/server.py \
     --port 8082 --threads 4
@@ -54,6 +56,9 @@ PORT=8083 THREADS=4 taskset -c 0,2,4,6 java --enable-native-access=ALL-UNNAMED \
 # Check
 curl -s http://127.0.0.1:8082/health
 curl -s "http://127.0.0.1:8082/work?cpu_ms=10&io_ms=40"
+# Mechanism 2: saturation check, with the service of mechanism 2 running
+taskset -c 8,9,10,11 python3 services/mech2-kernel/check_mechanism.py \
+    --port 8082 --cpu_ms 10 --duration 5 --cores 4
 \end{verbatim}
 }
 

@@ -3,8 +3,128 @@
 % Edit only this file for this part. Compile main.tex to see the result.
 
 \subsection{Mechanism 2: kernel threads (Python 3.14t, GIL disabled)}
-The event loop (main thread) handles HTTP and the I/O wait. The CPU phase is submitted to
-a \texttt{ThreadPoolExecutor} with $c = 4$ kernel threads (\texttt{run\_in\_executor}). With
-the GIL disabled the four threads run in parallel on the four cores. The event loop is not
-blocked by CPU work, so replies after the I/O wait do not wait for a pool thread. At start-up
-the service prints the GIL state and \texttt{/health} reports \texttt{gil\_enabled: false}.
+Mechanism 2 is one process running on the free-threaded build of Python 3.14, using only the
+standard library. Its work is split between two kinds of threads:
+\begin{itemize}[nosep]
+\item The \textbf{main thread} runs the \texttt{asyncio} event loop. It accepts connections,
+parses HTTP/1.1, waits for the I/O with \texttt{asyncio.sleep}$(D)$ and sends the replies.
+\item A \textbf{\texttt{ThreadPoolExecutor}} with $c$ kernel threads ($c = 4$ in the measurements) runs only the CPU phase, submitted with
+\texttt{run\_in\_executor}.
+\end{itemize}
+With the GIL disabled the pool threads can execute Python code at the same time on different
+cores. When all $c$ threads are busy, new CPU phases wait in the FIFO queue of
+the executor. The event loop is not blocked meanwhile, so a request whose I/O wait has ended
+does not wait for a pool thread.
+
+\subsubsection{Class and sequence diagrams}
+Figure~\ref{fig:mech2-class} shows the structure of \texttt{server.py}: \texttt{Config} holds
+the start-up parameters and the thread pool, and \texttt{CpuWorkStats} holds the counters
+reported by \texttt{/health}. Figure~\ref{fig:mech2-seq} shows the path of one request: only
+the CPU phase leaves the event loop.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  c/.style={draw,align=left,font=\scriptsize\ttfamily,inner sep=4pt},
+  arr/.style={-{Stealth[length=1.6mm]}}]
+\node[c] (m) {\textbf{server.py} (module)\\ \rule{3.6cm}{0.4pt}\\ serve(cfg)\\ handle\_connection(r, w, cfg)\\ route(method, target, cfg)\\ handle\_work(query, cfg)\\ handle\_health(cfg)\\ cpu\_work(cpu\_mean\_ms)};
+\node[c,right=1.6cm of m,yshift=1.3cm] (cfg) {\textbf{Config}\\ \rule{3.6cm}{0.4pt}\\ host, port, threads\\ backlog, extra\_fields\\ executor\\ thread\_time\_step\_ms};
+\node[c,right=1.6cm of m,yshift=-1.3cm] (st) {\textbf{CpuWorkStats}\\ \rule{3.6cm}{0.4pt}\\ \_lock, \_per\_thread, \_totals\\ \rule{3.6cm}{0.4pt}\\ record(id, target, used)\\ snapshot()};
+\draw[arr] (m.east |- cfg) -- (cfg);
+\draw[arr] (m.east |- st) -- (st);
+\end{tikzpicture}
+\caption{Classes and main functions of \texttt{services/mech2-kernel/server.py}.}
+\label{fig:mech2-class}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  h/.style={draw,font=\scriptsize,minimum width=2.4cm,minimum height=0.6cm},
+  m/.style={-{Stealth[length=1.6mm]}},
+  l/.style={font=\scriptsize,above}]
+\node[h] at (0,0) {Load generator};
+\node[h] at (5,0) {Event loop};
+\node[h] at (10.4,0) {Pool thread};
+\foreach \x in {0,5,10.4} \draw[dashed] (\x,-0.3) -- (\x,-5.4);
+\draw[m] (0,-1) -- node[l]{GET /work} (5,-1);
+\draw[m] (5,-1.7) -- node[l]{run\_in\_executor (FIFO queue)} (10.4,-1.7);
+\node[draw,fill=white,font=\scriptsize,align=center] at (10.4,-2.5) {busy-wait until\\ $T$ of CPU time};
+\draw[m,dashed] (10.4,-3.3) -- node[l]{cpu\_ms} (5,-3.3);
+\node[draw,fill=white,font=\scriptsize] at (5,-4.1) {asyncio.sleep($D$)};
+\draw[m,dashed] (5,-5) -- node[l]{200 JSON} (0,-5);
+\end{tikzpicture}
+\caption{One request in mechanism 2.}
+\label{fig:mech2-seq}
+\end{figure}
+
+\subsubsection{CPU phase}
+A pool thread draws the CPU demand $T$ from an exponential distribution with mean $S$ (the
+query parameter \texttt{cpu\_ms}) and busy-waits until its own CPU time
+(\texttt{time.thread\_time()}) has advanced by $T$. Section~\ref{sec:workload} explains why the wall clock is
+not used to stop the loop. The reply field \texttt{cpu\_ms} is the wall-clock duration of the
+CPU phase (\texttt{time.perf\_counter()}), so it is larger than $T$ when the thread had to
+wait for a core.
+
+All pool threads update the same statistics, therefore \texttt{CpuWorkStats} protects them
+with a lock. Each pool thread has its own random number generator.
+
+At start-up the service prints the GIL state and measures the step of
+\texttt{thread\_time()}. It warns when the step is 1 ms or more, because the CPU demand would
+then be rounded up to whole steps. On our Windows development machine the step was about 15.6 ms
+(\texttt{services/mech2-kernel/README.md}), so the measurements are made in Linux (WSL2).
+
+\subsubsection{Evidence that the mechanism is active}
+The service reports that the GIL is disabled. Under saturation, four distinct kernel threads
+each use between 99.3\% and 99.9\% of a core, while the main thread uses 4.7\%
+(\texttt{data/\allowbreak processed/\allowbreak bench\_logs/\allowbreak mech2\_saturation\_evidence.txt};
+see also Appendix~C). In the mechanism check (Table~\ref{tab:mech2-check}) the throughput is
+387.0 req/s, which is 98\% of the limit $c/S$ and about four times the limit $1/S$ of a
+single thread.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lr}
+\toprule
+Quantity & Value \\
+\midrule
+GIL enabled & False \\
+CPU threads $c$ & 4 \\
+Mean CPU time used per request (estimate of $S$) & 10.144 ms \\
+Coefficient of variation of the CPU time & 1.024 \\
+Mean wall-clock duration of the CPU phase & 10.235 ms \\
+Throughput $X$ at saturation & 387.0 req/s \\
+Limit $c/S$ & 394.3 req/s \\
+Cores used, $U_{\text{cpu}}$ & 3.98 \\
+Distinct kernel threads & 4 \\
+\bottomrule
+\end{tabular}
+\caption{Mechanism check on the Intel Core i7-13620H (WSL2), \texttt{check\_mechanism.py},
+closed loop, 8 clients, 5 s, $S = 10$ ms requested, $D = 0$
+(\texttt{data/\allowbreak processed/\allowbreak bench\_logs/\allowbreak mech2\_check.txt}).}
+\label{tab:mech2-check}
+\end{table}
+
+\subsubsection{Queueing model and its limits}
+The model of mechanism 2 is an M/M/c station with $c = 4$, followed by a delay station
+where every request spends exactly its I/O wait $D$, with no queue. With $\mu = 1/S$, offered load $a = \lambda/\mu$ and
+$\rho = a/c < 1$, the mean response time of this model is
+\[
+\bar R = W_q + S + D, \qquad W_q = \frac{C(c,a)}{c\mu - \lambda},
+\]
+where $W_q$ is the mean waiting time for a CPU thread and $C(c,a)$ is the Erlang C
+probability that a request has to wait:
+\[
+C(c,a) = \frac{\dfrac{a^c}{c!}\,\dfrac{1}{1-\rho}}
+{\displaystyle\sum_{k=0}^{c-1}\frac{a^k}{k!} + \dfrac{a^c}{c!}\,\dfrac{1}{1-\rho}} .
+\]
+With $S = 10$ ms and $c = 4$ the station is stable only for $\lambda < c\mu = 400$ req/s.
+
+The model assumes Poisson arrivals, exponential CPU demands and a core of its own for each of
+the $c$ threads. It has no station for the work of the event loop (HTTP parsing and replies),
+which runs on the same four cores as the pool threads. The validation represents this work and
+the loopback delay with parameters measured separately (Table~\ref{tab:calib}). With these
+parameters the simulated $\bar R$ differs from the measured one by $-1.1\%$ to $+2.0\%$ at the
+six stable rates with $D = 40$ ms (Table~\ref{tab:val_io40}), but by up to $+17.5\%$ with
+$D = 0$ (Section~\ref{sec:val_disc}).
