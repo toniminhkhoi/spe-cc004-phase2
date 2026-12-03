@@ -1,14 +1,141 @@
 % !TEX root = ../main.tex
-% 08a-mech1.tex  |  Owner: Part 1 (Quoc). Also holds the Section 8 heading
-% Edit only this file for this part. Compile main.tex to see the result.
+% 08a-mech1.tex | Owner: Part 1 (Quoc).
 
 \section{Architecture and Class Diagrams}
 \label{sec:arch}
 
 \subsection{Mechanism 1: one thread (Python asyncio)}
-One process runs one asyncio event loop (\texttt{asyncio.start\_server}). Each connection
-is a coroutine that reads a request, runs the CPU phase directly in the coroutine and then
-awaits \texttt{asyncio.sleep}$(D)$. During the CPU phase the event loop is blocked: it
-cannot accept new requests, and it cannot send the replies of requests whose I/O wait has
-ended. During the I/O wait the loop is free. So $c = 1$, and the replies also wait behind
-the CPU work of other requests.
+\label{sec:mech1arch}
+One process runs one \texttt{asyncio} event loop. The service creates no CPU executor or
+child worker. \texttt{serve(cfg)} registers a connection callback with
+\texttt{asyncio.start\_server}; \texttt{handle\_connection} reads HTTP requests and writes
+responses on that connection. With HTTP/1.1 keep-alive, the same connection coroutine can
+process several requests in sequence. Different connection coroutines share the event-loop
+thread, so only one CPU phase can execute at a time ($c=1$).
+
+\paragraph{Classes and dependencies.}
+Figure~\ref{fig:mech1-classes} follows \path{services/mech1-single/server.py}.
+\texttt{Config} is the only class defined by the service. The request handlers are module
+functions, not methods of a server or controller class. The module also holds the random
+number generator and the diagnostic counters. \texttt{random.Random} is a standard-library
+class used through the module-level object \texttt{RNG}.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw,align=left,inner sep=6pt,font=\footnotesize},
+  dep/.style={dashed,-{Straight Barb[length=2mm]}},
+  lab/.style={font=\scriptsize,fill=white,inner sep=2pt}]
+\node[box,anchor=north west] (module) at (0,0) {
+\begin{tabular}{@{}l@{}}
+\multicolumn{1}{c}{$\langle\!\langle$module$\rangle\!\rangle$}\\
+\multicolumn{1}{c}{\textbf{server.py}}\\\hline
+\texttt{RNG: random.Random}\\
+\texttt{REQUESTS\_PER\_THREAD: dict}\\
+\texttt{CPU\_WORK\_STATS: dict}\\\hline
+\texttt{main(), parse\_args()}\\
+\texttt{load\_env\_file(path)}\\
+\texttt{serve(cfg)} \emph{async}\\
+\texttt{handle\_connection(reader, writer, cfg)} \emph{async}\\
+\texttt{route(method, target, cfg)} \emph{async}\\
+\texttt{handle\_work(query, cfg)} \emph{async}\\
+\texttt{handle\_health(cfg)}\\
+\texttt{build\_response(status, body, keep\_alive)}\\
+\texttt{\_read\_param(query, name)}
+\end{tabular}};
+\node[box,anchor=north west] (cfg) at (9.6,0) {
+\begin{tabular}{@{}l@{}}
+\multicolumn{1}{c}{$\langle\!\langle$dataclass$\rangle\!\rangle$}\\
+\multicolumn{1}{c}{\textbf{Config}}\\\hline
+\texttt{host: str}\\
+\texttt{port: int}\\
+\texttt{backlog: int}\\
+\texttt{extra\_fields: bool}\\
+\texttt{seed: int | None = None}\\
+\texttt{threads: int = 1}
+\end{tabular}};
+\node[box,anchor=north west] (rng) at (9.6,-4.2) {
+\begin{tabular}{@{}l@{}}
+\multicolumn{1}{c}{$\langle\!\langle$standard library$\rangle\!\rangle$}\\
+\multicolumn{1}{c}{\textbf{random.Random}}\\\hline
+\texttt{seed(a)}\\
+\texttt{expovariate(lambd)}
+\end{tabular}};
+\draw[dep] ([yshift=-1.3cm]module.north east) --
+  node[lab,above,sloped]{creates / uses} (cfg.west);
+\draw[dep] ([yshift=0.6cm]module.south east) --
+  node[lab,below,sloped]{uses via RNG} (rng.west);
+\end{tikzpicture}
+\caption{Class and module dependencies of mechanism 1. A dashed arrow denotes a dependency;
+the function compartment belongs to the module, not to \texttt{Config}. Names are taken
+from \texttt{server.py}; no additional application class is implied.}
+\label{fig:mech1-classes}
+\end{figure}
+
+\paragraph{Request execution.}
+For \texttt{/work}, \texttt{route} awaits \texttt{handle\_work}. For \texttt{/health}, it calls
+\texttt{handle\_health}. A valid work request draws an exponential CPU demand with mean
+$S$ and busy-waits until \texttt{time.thread\_time()} has advanced by that demand. There is
+no \texttt{await} in the busy-wait. Other connection coroutines and I/O callbacks cannot run
+on the loop during this phase, although the operating system can still buffer network data.
+The handler then awaits \texttt{asyncio.sleep}$(D/1000)$, since the request expresses $D$ in
+milliseconds. This releases the event-loop thread for other coroutines. Timer expiry makes
+the sleeping coroutine eligible to resume; it does not guarantee an immediate reply if
+another CPU phase is running. Figure~\ref{fig:mech1-sequence} shows the case $D>0$.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  participant/.style={draw,fill=gray!6,align=center,font=\small,minimum height=0.8cm},
+  call/.style={-{Stealth[length=1.8mm]},thick},
+  ret/.style={call,dashed},
+  msg/.style={font=\scriptsize,fill=white,inner sep=2pt},
+  note/.style={font=\scriptsize,align=left,text width=3.1cm}]
+\node[participant] at (0.3,0) {HTTP client};
+\node[participant] at (3.3,0) {Connection coroutine\\\texttt{handle\_connection}};
+\node[participant] at (7.4,0) {Request functions\\\texttt{route / handle\_work}};
+\node[participant] at (11.6,0) {\texttt{asyncio} timer};
+\foreach \x in {0.3,3.3,7.4,11.6} \draw[dashed,gray] (\x,-0.45) -- (\x,-8.1);
+\draw[call] (0.3,-1) -- node[msg,above]{GET /work; $S$, $D$} (3.3,-1);
+\draw[call] (3.3,-1.8) -- node[msg,above]{await route(method, target, cfg)} (7.4,-1.8);
+\draw[fill=mOne!12] (7.25,-2.1) rectangle (7.55,-3.3);
+\node[note,anchor=west] at (7.8,-2.7) {Busy-wait on\\\texttt{thread\_time()}.\\No \texttt{await} in the CPU phase.};
+\draw[call] (7.4,-3.8) -- node[msg,above]{await asyncio.sleep($D/1000$)} (11.6,-3.8);
+\draw[fill=gray!15] (11.45,-3.9) rectangle (11.75,-4.8);
+\node[note,anchor=west,text width=2.3cm] at (11.9,-4.7) {Timer expires;\\resumption may wait\\for a busy loop.};
+\draw[ret] (11.6,-5.5) -- node[msg,above]{resume when the loop can run the coroutine} (7.4,-5.5);
+\draw[ret] (7.4,-6.1) -- node[msg,above]{return (200, body)} (3.3,-6.1);
+\draw[call] (3.3,-6.4) -- (4.5,-6.4) -- (4.5,-6.9) -- (3.3,-6.9);
+\node[msg,anchor=west] at (4.65,-6.65) {build\_response(); writer.write(); await writer.drain()};
+\draw[ret] (3.3,-7.5) -- node[msg,above]{HTTP 200 + JSON} (0.3,-7.5);
+\end{tikzpicture}
+\caption{Successful work-request sequence for $D>0$. The connection coroutine and the request
+functions execute on the same event-loop thread. The lifelines represent execution roles,
+not additional classes or worker threads. HTTP parsing and error paths are omitted.}
+\label{fig:mech1-sequence}
+\end{figure}
+
+The code calls \texttt{await asyncio.sleep(0)} even when $D=0$. This yields to other ready
+tasks without requesting a positive timer delay. Thus the CPU-only experiment still includes
+event-loop scheduling and HTTP handling. The FIFO queue in the simulation is an abstraction;
+there is no separate FIFO queue class in this service.
+
+\paragraph{Measurements and limits.}
+Two clocks have different roles. \texttt{thread\_time()} determines when the CPU work is
+complete. \texttt{perf\_counter()} measures the elapsed CPU phase returned as
+\texttt{cpu\_ms}; that value can include time when the OS deschedules the thread. It excludes
+the subsequent I/O wait and is not the client's response time $R$.
+\texttt{/health.cpu\_work\_stats} records sampled demands and consumed thread CPU time for
+calibration. The default \texttt{/work} response contains only \texttt{cpu\_ms} and
+\texttt{io\_ms}; worker identity is optional and is disabled for the shared measurements.
+
+\texttt{PORT} and \texttt{THREADS} are required through environment, \texttt{.env}, or CLI;
+startup rejects \texttt{THREADS} other than 1. On the shared machine, the closed-loop check
+in \path{data/processed/bench_logs/mech1_check.txt} observed one native worker, zero
+request errors and $X=100.24$ req/s at a consumed mean of 9.826 ms. This is a finite sample,
+not an exact capacity bound. In the official sweep at $\lambda=80$ req/s, mean response time
+was 72.3 ms for $D=0$ and 135.8 ms for $D=40$
+(Table~\ref{tab:res_io0} and Table~\ref{tab:res_io40}). The data are consistent with reply
+delay caused by CPU work on the same loop, but do not isolate each component of that delay.
+The fully calibrated model passes 4 of the 6 stable points for mechanism 1
+(Section~\ref{sec:validation}); the two failing points must remain visible.

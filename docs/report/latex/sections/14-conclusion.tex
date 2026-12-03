@@ -63,7 +63,7 @@ Mechanism & Strengths (measured) & Weaknesses (measured) \\
 \begin{itemize}[nosep,leftmargin=*]
   \item Bounded to one core: saturation $X = 100.2\text{ req/s}$ at $D = 0$; at $\lambda = 110$ serves only $84.2\text{ req/s}$ ($D = 40$) and $94.1\text{ req/s}$ ($D = 0$).
   \item CPU work blocks post-I/O replies: at $\lambda = 80, D = 40$, $\bar{R} = 135.8\text{ ms}$ vs $51.6\text{ ms}$ for mech.~2.
-  \item Collapses for $\lambda \ge 200$: $P_{\mathrm{fail}} = 0.813$ ($D = 40$) and $0.577$ ($D = 0$).
+  \item High failure ratios in overload: at $\lambda = 200$ req/s, $P_{\mathrm{fail}} = 0.813$ ($D = 40$) and $0.577$ ($D = 0$); failures rise further at higher rates.
 \end{itemize}
 \\
 \midrule
