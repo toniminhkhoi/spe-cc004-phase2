@@ -2,46 +2,79 @@
 % 10-models.tex  |  Owner: Part 5 (Phu)
 % Edit only this file for this part. Compile main.tex to see the result.
 
-\section{Queueing Models (Part 5)}
+\section{Queueing Models}
 \label{sec:models}
 
-\subsection{The six required models}
-The simulator implements the six models of Section 2.1 of the assignment with the same
-four LPs, by choosing $c$ and the capacity $K$ (maximum number of requests at the CPU
-station, waiting plus in service) and setting $D = 0$:
+\subsection{The six theory models for verification}
+All six theory queueing models used for verification are realised on the same BkiTevSim engine solely by varying ModelConfig parameters. Setting io\_mean\_s = 0 bypasses the I/O delay station (LP2), changing from four LP network into a single station queue with Poisson arrivals (arrival\_dist="poisson"), exponential service times (cpu\_dist="exponential"), and zero overheads. Table~\ref{tab:sixmodels} summarizes the parameter mapping.
 
 \begin{table}[H]
 \centering
 \small
-\begin{tabular}{lll}
+\begin{tabularx}{\linewidth}{lcccX}
 \toprule
-Model & $c$ & $K$ \\
+Model & \texttt{servers\_c} & \texttt{system\_capacity\_k} & \texttt{io\_mean\_s} & Implementation behavior in \texttt{CpuServerCoLP} \\
 \midrule
-M/M/1 & 1 & unlimited \\
-M/M/1/K & 1 & $K$ \\
-M/M/$\infty$ & unlimited & unlimited \\
-M/M/n/n & $n$ & $n$ (no waiting room) \\
-M/M/c & $c$ & unlimited \\
-M/M/c/K & $c$ & $K$ \\
+$M/M/1$      & $1$          & None($\infty$) & $0$ & Single server with an unbounded FIFO queue. \\
+$M/M/1/K$    & $1$          & $K$                      & $0$ & Single server; arrivals seeing $N = \text{busy} + |Q| \ge K$ are dropped. \\
+$M/M/\infty$ & None& None ($\infty$) & $0$ & Infinite servers so starting service immediately with no waiting for a queue. \\
+$M/M/n/n$    & $n$          & $n$                      & $0$ & $K = c = n$ so no waiting room, leading all $n$ servers busy are dropped. \\
+$M/M/c$      & $c$          & None ($\infty$) & $0$ & $c$ parallel servers serve a shared unbounded FIFO queue. \\
+$M/M/c/K$    & $c$          & $K$                      & $0$ & $c$ parallel servers with a finite $K - c$ waiting slots if $N \ge K$ are dropped. \\
 \bottomrule
-\end{tabular}
-\caption{Parameters of LP 1 for the six models. A request that finds $K$ requests at the
-station is dropped (event \texttt{REQ\_DROP}).}
+\end{tabularx}
+\caption{Parameterization of the six theoretical queueing models on BkiTevSim.}
+\label{tab:sixmodels}
 \end{table}
 
-\subsection{Model of each mechanism}
-\begin{itemize}
-\item \textbf{Mechanism 2:} $c = 4$ CPU servers with a FIFO queue, then a delay of exactly $D$
-with no limit on how many requests wait at the same time. Because the CPU demand is
-exponential and the delay is fixed, the delay station is an M/D/$\infty$ station if its input
-is Poisson; it is not M/M/$\infty$.
-\item \textbf{Mechanism 1:} $c = 1$. After the I/O wait the request returns to the same queue
-(stage 2) because the reply needs the event loop. Its stage-2 service time is a parameter
-(\texttt{overhead\_post\_s}), zero by default.
-\item \textbf{Mechanism 3:} $c = 4$ with the same return to the queue after the I/O wait,
-because the virtual thread must remount on a carrier.
-\end{itemize}
-These mappings are assumptions. They are checked by validation (Section~\ref{sec:validation}).
-The real services also spend CPU on HTTP parsing; the model represents it with the
-parameters \texttt{overhead\_pre\_s} and \texttt{overhead\_post\_s}, which must be estimated
-from the measurements.
+\subsection{Three concurrency models for validation}
+For empirical validation, LP2 is enabled with a deterministic delay (io\_dist = "deterministic"). Because every request sleeps for a fixed duration $D$ (plus measured timer bias io\_timer\_bias\_s) without competing for an I/O queue, the I/O tier behaves as a fixed delay with infinite server station rather than an exponential ones.
+
+Mechanism 1 is parameterized with a single CPU server (servers\_c = 1) and I/O CPU feedback enabled (post\_io\_returns\_to\_cpu = True), as shown in Figure~\ref{fig:mech1}. Incoming requests enter a shared FIFO queue for Stage 1 execution and then enter the infinite server I/O delay station, experiencing delay $D + \text{io\_timer\_bias\_s}$. Because CPU execution blocks the single event loop, a request completing I/O cannot finish immediately so it enters the tail of the same FIFO queue at second stage and waits for the sole CPU server to execute overhead\_post\_s before emitting REQ\_DONE to the sink.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\linewidth]{figures/10-mech1.png}
+    \caption{model of Mechanism 1 (single thread event loop, $c = 1$, with I/O feedback)}
+    \label{fig:mech1}
+\end{figure}
+
+Mechanism 2 is parameterized with $c$ parallel CPU servers (servers\_c = c) and I/O CPU feedback disabled (post\_io\_returns\_to\_cpu = False). Requests share a single FIFO queue in front of the $c$ CPU servers for Stage 1 processing, then move to the infinite server deterministic I/O delay station ($D + \text{io\_timer\_bias\_s}$). Upon IO\_DONE, requests bypass the CPU station entirely and transition directly to MetricsSinkCoLP via REQ\_DONE (adding overhead\_post\_s as a post I/O delay).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\linewidth]{figures/10-mech2.png}
+    \caption{model of Mechanism 2 (multithread worker pool, $c$ servers, no I/O return)}
+    \label{fig:mech2}
+\end{figure}
+
+Mechanism 3 shares the feedback topology of Mechanism 1 but scales the CPU station to $c$ carrier servers (servers\_c = c, post\_io\_returns\_to\_cpu = True). A request first acquires one of the $c$ carriers from the shared FIFO queue for Stage 1, then unmounts into the infinite server I/O delay station ($D + \text{io\_timer\_bias\_s}$). Once I/O completes, the virtual thread must remount onto an available carrier; it therefore joins the tail of the CPU FIFO queue again at second stage, executes overhead\_post\_s on any free carrier, and departs via REQ\_DONE.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\linewidth]{figures/10-mech3.png}
+    \caption{model of Mechanism 3 (virtual threads, $c$ carrier servers, with I/O remount feedback)}
+    \label{fig:mech3}
+\end{figure}
+
+\subsection{Modeling Assumptions}
+
+To keep the discrete event model tractable and reusable across all verification and validation runs, several runtime behaviors are simplified in the simulation engine. Table \ref{tab:assumptions} summarizes the key modeling assumptions currently encoded in the engine.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\linewidth}{l >{\raggedright\arraybackslash}X}
+\toprule
+Aspect & Assumption in simulation model \\
+\midrule
+Queue discipline & Single non-preemptive FIFO queue shared by tage=1 arrivals and stage=2 post I/O returns (Mech 1 and 3). \\
+Mech 2 post I/O cost & With post\_io\_returns\_to\_cpu = False, IoDelayCoLP adds overhead\_post\_s directly to REQ\_DONE without acquiring a CPU server. \\
+Mech 1 and\ Mech 3 parity & Both mechanisms follow the identical feedback code path, differing only in servers\_c ($1$ vs\ $c$) and configured constants.  \\
+I/O capacity and timer bias & Unbounded infinite server I/O delay with a fixed additive io\_timer\_bias\_s, ignoring OS socket limits, kernel contention, and sleep jitter. \\
+Constant overheads & overhead\_pre\_s and overhead\_post\_s remain load independent constants across all arrival rates $\lambda$. \\
+\bottomrule
+\end{tabularx}
+\caption{Modeling assumptions and unverified simplifications relative to real runtime.}
+\label{tab:assumptions}
+\end{table}

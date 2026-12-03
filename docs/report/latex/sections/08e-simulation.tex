@@ -2,50 +2,54 @@
 % 08e-simulation.tex  |  Owner: Part 5 (Phu)
 % Edit only this file for this part. Compile main.tex to see the result.
 
-\subsection{Simulation model (Part 5)}
+\subsection{Simulation model}
 \label{sec:simarch}
-The model is built on BkiTevSim with coroutine logical processes
-(\texttt{BkSysCoLogicalProcess}) and the coroutine event loop \texttt{BkSysCoEventLoop}. It
-has four logical processes (LPs) that exchange time-stamped events
-(Figure~\ref{fig:lps}). The source LP waits for the next arrival time with
-\texttt{wait\_until} (virtual time); the other LPs react to events in
-\texttt{handle\_event}. Table~\ref{tab:refdesign} maps them to the reference design of
-Figure 2 of the assignment.
 
-\begin{figure}[H]
-\centering
-\begin{tikzpicture}[
-  lp/.style={draw,rounded corners,minimum height=0.9cm,minimum width=2.3cm,align=center,font=\small},
-  arr/.style={-{Stealth[length=2mm]},thick},lab/.style={font=\scriptsize\ttfamily}]
-\node[lp] (src) {LP 0\\Source};
-\node[lp,right=2.2cm of src] (cpu) {LP 1\\CPU ($c$ servers,\\FIFO queue)};
-\node[lp,right=2.2cm of cpu] (io) {LP 2\\I/O delay $D$};
-\node[lp,below=1.6cm of cpu] (sink) {LP 3\\Sink (metrics)};
-\draw[arr] (src) -- node[above,lab]{REQ\_ARRIVE} (cpu);
-\draw[arr] (cpu) -- node[above,lab]{IO\_START} (io);
-\draw[arr] (cpu) -- node[right,lab]{REQ\_DONE / REQ\_DROP} (sink);
-\draw[arr] (io) |- node[pos=0.25,right,lab]{REQ\_DONE (mech.~2)} (sink);
-\draw[arr,dashed] (io.north) -- ++(0,0.6) -| node[pos=0.25,above,lab]{REQ\_ARRIVE stage 2 (mech.~1 and 3)} (cpu.north);
-\draw[arr] (cpu.south west) ++(0.2,0) arc[start angle=200,end angle=340,radius=0.35] node[midway,below,lab]{CPU\_DONE};
-\end{tikzpicture}
-\caption{Logical processes and events of the simulation model.}
-\label{fig:lps}
+The model is built on BkiTevSim with BkSysCoLogicalProcess and BkSysCoEventLoop (a coroutine event loop). The model has divided into 4 logical processes that exchange time stamp events
+(Figure~\ref{fig:lps}). The first process should wait for the next arrival time with
+wait\_until (virtual time), the other one interact to events in
+handle\_event. Table~\ref{tab:refdesign} maps them to the reference design that has in the assignment.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.6\linewidth]{figures/8e-1.png}
+    \caption{Logical processes transition}
+    \label{fig:lps}
 \end{figure}
+
+Notes: "N" represents the instantaneous number of requests inside the CPU station, "K" is the maximum system capacity. "post\_io\_returns\_to\_cpu" is a structural feedback flag distinguishing mech 1,3 to mech 2. "io\_mean\_s" is a configured mean I/O delay duration. "Stage" is used to track the processing phase of an individual request (1 for initial request entry and main CPU computation and 2 for post-I/O phase indicating the request has completed peripheral I/O and is returning to the CPU).
+
+
 
 \begin{table}[H]
 \centering
 \small
 \begin{tabularx}{\linewidth}{lX}
 \toprule
-Assignment Figure 2 & Our model \\
+Given model in Assignment & Our model \\
 \midrule
-Arrival Event (\texttt{mean\_interarrivaltime}) & LP 0 draws exponential gaps with mean $1/\lambda$ and sends \texttt{REQ\_ARRIVE}. \\
-Server (\texttt{mean\_servicetime}, \texttt{maxServer}) & LP 1: $c$ servers with mean service time $S$, optional capacity $K$; \texttt{beginService} and \texttt{endService} correspond to scheduling and handling \texttt{CPU\_DONE}. LP 2 is a server with unlimited servers and fixed service time $D$. \\
-Processing Event (\texttt{create()}) & LP 3 records the outcome and time stamps of every request and computes the metrics. \\
+Arrival Event (mean\_interarrivaltime) & ArrivalSourceCoLP (LP0) draws inter-arrival gaps, advances virtual time via await wait\_until(), creates each RequestRecord, and sends REQ\_ARRIVE. \\
+Server (mean\_servicetime, maxServer) & CpuServerCoLP (LP1) models $c$ parallel servers, FIFO queue, and optional capacity $K$. IoDelayCoLP (LP2) models an infinite-server I/O delay station using self-scheduled IO\_DONE events. \\
+Processing Event (create()) & MetricsSinkCoLP (LP3) records t\_done and status for measure phase requests, while build\_summary\_row() combines LP0 to LP3 statistics into the final metrics.  \\
 \bottomrule
 \end{tabularx}
 \caption{Mapping to the reference design of the assignment.}
 \label{tab:refdesign}
 \end{table}
 
-\todo{Class diagram of the simulation (pyreverse on simulation/co\_engine.py).}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{figures/8e-2.png}
+    \caption{Class diagram of our model}
+\end{figure}
+
+This class diagram illustrates the static class structure of our model, showing the clean separation between execution logic, process state, and configuration. The architecture builds on two core BkiTevSim base classes: BkCoLogicalProcess for event coroutine scheduling and BkSysLogicalProcessState for state snapshot tracking. The four operational logical processes—ArrivalSourceCoLP, CpuServerCoLP, IoDelayCoLP, and MetricsSinkCoLP—each hold a dedicated reference to their corresponding state container (SourceState, CpuState, IoState, and SinkState), ensuring mutable queue data and area counters remain completely isolated from event handling logic. All four processes aggregate a single shared ModelConfig and RequestRecord models individual transactions, instantiated at the arrival source and passed across the CPU queue and metrics sink to record timestamped stage latencies and termination outcomes.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\linewidth]{figures/8e-3.png}
+    \caption{Event loop of our model}
+    \label{fig:eventloop}
+\end{figure}
+
+Figure~\ref{fig:eventloop} traces one request through the BkiTevSim event loop. In each iteration, the dispatcher (BkSysCoEventLoop) pops the earliest event from LadderQueue, advances virtual time, and dispatches the event to the target LP. A request starts as REQ\_ARRIVE from LP0, enters service at LP1 scheduled CPU\_DONE by itself, moves to LP2 via IO\_START and scheduled IO\_DONE by itself, and then either loops back to LP1 at stage=2 (Mech 1 and 3) or goes directly to LP3 via REQ\_DONE (Mech 2). After the event loop terminates, the runner calls finalize() on all LP to flush the remaining.
