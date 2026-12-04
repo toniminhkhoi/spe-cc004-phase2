@@ -54,3 +54,6 @@ hs_err_pid*
 # ===== File nén (đề bài, mã nguồn BkiTevSim gốc...) =====
 *.zip
 .venv-analysis/
+
+# Reproduction output of analysis/README Option B (compare with part7-validation-calibrated/)
+data/processed/part7-repro/

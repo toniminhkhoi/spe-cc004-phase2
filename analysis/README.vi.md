@@ -74,8 +74,11 @@ python3 analysis/run_analysis.py \
   --measured-csv data/processed/mech3_io0_summary.csv \
   --measured-csv data/processed/mech3_io40_summary.csv \
   --sim-csv data/processed/part7-validation-calibrated/sim_matched_summary.csv \
-  --out-dir data/processed/part7-validation-calibrated
+  --sim-overrides analysis/configs/calibrated_overrides.json \
+  --out-dir data/processed/part7-repro
 ```
+
+Bắt buộc có `--sim-overrides`: tham số này thêm độ trễ cố định không thuộc CPU của mô hình đã hiệu chỉnh (Calibrated A+B). Thiếu nó thì kết quả là của Calibrated A (cơ chế 3 đạt 9/12 thay vì 7/12). Kết quả được ghi vào thư mục riêng để không ghi đè kết quả chính thức trong `part7-validation-calibrated/`; so sánh hai thư mục để kiểm tra việc tái lập. File summary CSV không có đủ mọi trường của log thô, nên cột `runs_with_any_flags` trong `aggregate_measured.csv` (các cờ nhẹ) có thể khác; tỉ lệ đạt và `validation_comparison.csv` thì khớp. Cách A tái lập chính xác mọi file.
 
 ---
 

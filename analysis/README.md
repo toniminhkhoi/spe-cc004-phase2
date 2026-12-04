@@ -75,8 +75,11 @@ python3 analysis/run_analysis.py \
   --measured-csv data/processed/mech3_io0_summary.csv \
   --measured-csv data/processed/mech3_io40_summary.csv \
   --sim-csv data/processed/part7-validation-calibrated/sim_matched_summary.csv \
-  --out-dir data/processed/part7-validation-calibrated
+  --sim-overrides analysis/configs/calibrated_overrides.json \
+  --out-dir data/processed/part7-repro
 ```
+
+`--sim-overrides` is required: it adds the fixed non-CPU delay of the calibrated model (Calibrated A+B). Without it the results are those of Calibrated A (mechanism 3 passes 9/12 instead of 7/12). The output goes to a separate folder so that the official results in `part7-validation-calibrated/` are not overwritten; compare the two folders to check the reproduction. The summary CSVs do not contain every field of the raw logs, so the column `runs_with_any_flags` of `aggregate_measured.csv` (non-severe flags) can differ; the pass rates and `validation_comparison.csv` match. Option A reproduces every file exactly.
 
 ---
 
