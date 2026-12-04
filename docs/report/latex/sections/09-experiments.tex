@@ -42,7 +42,8 @@ Earlier test runs (Table~\ref{tab:clock} and the first development checks) used 
 5600X; those results are labelled with the machine and are not mixed with the official data.
 
 \subsection{Procedure}
-Every mechanism ran the same sweep configuration: $n = 3$ repetitions per rate, warm-up
+Every mechanism ran the same sweep configuration with \texttt{run\_official\_sweep.py}:
+$n = 3$ repetitions per rate, warm-up
 $W = 3$ s, measurement window $\tau = 15$ s, client timeout $T_{\text{out}} = 10$ s, 2 s pause
 between runs, \texttt{base\_seed} $= 1000$, rates in shuffled order, \texttt{-{}-cpu-interval 0.5},
 \texttt{-{}-spin-ms 2} and \texttt{-{}-save-body}.
@@ -51,18 +52,37 @@ between runs, \texttt{base\_seed} $= 1000$, rates in shuffled order, \texttt{-{}
 that the open-file limit does not fail requests under overload.
 \item The service is restarted between workloads ($D = 0$ and $D = 40$ ms) and after every
 overload run ($\rho \ge 1$), so that the backlog of an overloaded run does not carry over.
+The restarts are logged in \texttt{bench\_logs/<mech>\_io<D>\_events.log}: 11 in each
+sweep of mechanism 1 and 3 in each sweep of mechanisms 2 and 3, matching the number of
+service PIDs recorded in the runs' \texttt{meta.json} files.
 Mechanism 3 receives a 3 s warm-up burst after every JVM start, for the JIT compiler.
 \item \texttt{-{}-spin-ms 2}: the generator sleeps until 2 ms before each send and then waits
 on the high-resolution clock (Section~\ref{sec:accuracy}).
+\item $T_{\text{out}}$ is a total timeout (\texttt{aiohttp.ClientTimeout(total=10)}): it
+covers connecting, sending and reading the whole reply, not only the wait between bytes.
+In the data, the 84,061 timed-out requests ended between 10.00 and 11.05 s after they
+were sent.
+\item After $W + \tau$ no new request is sent. The generator waits until every open
+request has finished or timed out, then writes its files; in the official runs this took
+at most 11.0 s after $W + \tau$ (\texttt{drain\_finished\_s} in \texttt{meta.json}).
+Replies that finish after $W + \tau$ are kept in \texttt{requests.csv} but do not count
+towards the throughput of the window.
 \end{itemize}
+The rates and repetitions are shuffled inside each sweep, but the six sweeps ran one after
+another: all 126 runs took place on 30 November 2026 between 17:53 and 18:42 UTC, in the
+order mechanism 1, 2, 3, each with $D = 0$ before $D = 40$ ms (\texttt{started\_at\_utc} in
+\texttt{meta.json}). A slow change of the machine during these 50 minutes, such as
+temperature, would appear as a difference between mechanisms; shuffling cannot remove it.
 
 \subsection{Accuracy of the load generator}
 \label{sec:accuracy}
 Over the 90 stable runs ($\rho < 1$) of the official dataset, the median $\ell_{p99}$ was
 0.356 ms, the largest $|\mathrm{CV}_{\text{sent}} - \mathrm{CV}_{\text{sched}}|$ was 0.0013, and
-the load generator used at most 0.41 cores of the 2 P cores it was given.
+the load generator used at most 0.41 cores of the 4 logical CPUs 8 to 11 (2 physical P
+cores) it was given.
 \texttt{check\_timer.py} (200 sleeps of 40 ms) measured a mean of 40.530 ms (p99 40.914 ms),
-so the timer adds $\delta_{\text{timer}} = 0.53$ ms to every I/O wait.
+so the timer adds $\delta_{\text{timer}} = 0.53$ ms on average to each I/O wait (0.91 ms
+at the 99th percentile).
 
 \begin{table}[H]
 \centering
@@ -93,9 +113,14 @@ A run is used for steady-state numbers only if:
 \item $|\mathrm{CV}_{\text{sent}} - \mathrm{CV}_{\text{sched}}| \le 0.1$;
 \item $\ell_{p99} \le 0.1\,S$ (1 ms) when $\rho < 1$, and $\ell_{p99} \le 0.01\,\bar R$ when
 $\rho \ge 1$, where $\bar R$ is the mean response time of the run;
-\item the load generator used less CPU than the cores it was given, and no request failed
-when $\rho < 1$.
+\item the load generator used less than 85\% of its 2 physical cores, i.e.\ 1.7 cores
+(\texttt{analysis/configs/analysis.json}), and no request failed when $\rho < 1$.
 \end{itemize}
+The load generator runs one event loop, so in practice it can use about one core; the most
+it used was 0.41 cores in a stable run and 0.54 cores in any run, below both limits. The CV
+limit of 0.1 is meant to catch runs whose arrival stream is clearly distorted, such as the
+overload run of mechanism 3 with $|\Delta\mathrm{CV}| = 0.13$ (Section~\ref{sec:overload});
+the stable runs stay at or below 0.0013.
 These thresholds are our own choice, not a statistical test: a send lag below one tenth of
 the CPU demand, or below one percent of the response time, cannot change the measured
 response time noticeably. Flagged runs are kept in \texttt{runs\_measured.csv}. Of the 90
@@ -106,6 +131,7 @@ that point's validation error only from $-1.4\%$ to $-0.4\%$ (official calibrati
 Section~\ref{sec:validation}) and does not change whether the point passes.
 
 \subsection{Limit of the load generator in deep overload}
+\label{sec:overload}
 The load generator is one process with one event loop. When a service has collapsed and
 thousands of requests are open at once, the loop also has to process replies that arrive in
 bursts, and sends start to leave late (Figure~\ref{fig:overload}). In the official dataset 9 of

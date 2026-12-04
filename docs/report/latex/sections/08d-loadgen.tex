@@ -6,10 +6,24 @@
 The load generator is a Python program built on asyncio and aiohttp
 (Figure~\ref{fig:loadgen}). \texttt{loadgen.py} runs one rate: it draws the schedule,
 sends each request at its scheduled time without waiting for earlier replies, samples the
-CPU use of the service and of itself, and writes three files per run. \texttt{sweep.py} runs
-\texttt{loadgen.py} for every rate and repetition of a JSON configuration, with seed
-\texttt{base\_seed}$+i$ for run $i$. \texttt{summarize.py} computes the metrics of
-Table~\ref{tab:metrics} and the checks of Section~\ref{sec:quality}.
+CPU use of the service and of itself, and writes three files per run.
+
+All requests go through one aiohttp session created with \texttt{TCPConnector(limit=0)}.
+By default aiohttp allows 100 open connections per session; a request over that limit would
+wait inside the client after $t_{\text{sent}}$ has been recorded, so the generator would
+partly become a closed loop and the wait would be counted as response time. With no limit,
+a request reuses an idle keep-alive connection when there is one (the aiohttp default; the
+code does not change it) and otherwise opens a new connection. In the official runs up to
+2,637 requests were open at the same time (Figure~\ref{fig:overload}).
+
+\texttt{sweep.py} runs \texttt{loadgen.py} for every rate and repetition of a JSON
+configuration, with seed \texttt{base\_seed}$+i$ for run $i$. The official measurements used
+\texttt{run\_official\_sweep.py}, which builds the same shuffled schedule and seeds, and in
+addition starts and restarts the service and passes its current PID to \texttt{loadgen.py}
+(Section~\ref{sec:experiments}). \texttt{summarize.py} computes the metrics of
+Table~\ref{tab:metrics} for each run, including send lag and the CVs of the gaps; the
+quality flags of Section~\ref{sec:quality} are set from these values by
+\texttt{analysis/ingest.py} (Part 7) and stored in \texttt{runs\_measured.csv}.
 
 \begin{figure}[H]
 \centering
@@ -17,7 +31,7 @@ Table~\ref{tab:metrics} and the checks of Section~\ref{sec:quality}.
   box/.style={draw,rounded corners,minimum height=0.8cm,align=center,font=\small},
   file/.style={draw,minimum height=0.6cm,font=\scriptsize\ttfamily,fill=gray!10},
   arr/.style={-{Stealth[length=2mm]},thick}]
-\node[box] (sw) {\texttt{sweep.py}\\JSON config};
+\node[box] (sw) {\texttt{run\_official\_sweep.py}\\or \texttt{sweep.py}};
 \node[box,right=1.7cm of sw,text width=5cm] (lg) {\texttt{loadgen.py}\\Poisson scheduler, HTTP client,\\CPU sampler};
 \node[box,right=1.3cm of lg] (svc) {Service\\under test};
 \node[file,below left=0.9cm and -1.2cm of lg] (f1) {\_requests.csv};

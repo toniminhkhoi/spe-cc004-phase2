@@ -27,3 +27,36 @@ measurement machine.
 \end{verbatim}
 }
 Keep the URL in double quotes: otherwise the shell treats \texttt{\&} as "run in background".
+
+\textbf{Service PID.} \texttt{-{}-service-pid} must be the process that does the work.
+Mechanism 1 reports it in the field \texttt{pid} of \texttt{/health}; mechanism 2 prints it
+when it starts; for mechanism 3 take the \texttt{java} process, not the \texttt{mvnw} wrapper:
+{\small
+\begin{verbatim}
+curl -s http://127.0.0.1:8081/health      # mechanism 1, field "pid"
+pgrep -f mech2-kernel/server.py           # mechanism 2
+pgrep -f "java.*mech3"                    # mechanism 3
+\end{verbatim}
+}
+A restarted service has a new PID, so a manual sweep that restarts the service must pass the
+new PID. The official protocol does this automatically: \texttt{run\_official\_sweep.py}
+starts each service itself (with \texttt{taskset} and the raised \texttt{ulimit}), uses the
+PID from \texttt{/health} when present and otherwise the PID of the process it started:
+{\small
+\begin{verbatim}
+python3 loadgen/run_official_sweep.py all --dry-run    # schedule and restart points
+python3 loadgen/run_official_sweep.py mech2            # both workloads of mechanism 2
+\end{verbatim}
+}
+\textbf{Output.} Each run writes three files to \texttt{data/raw/<mech>/io<D>/}:
+\texttt{<tag>\_requests.csv} (one row per request: scheduled, sent and done times, status,
+error), \texttt{<tag>\_cpu.csv} (CPU samples of the service, the generator and the system)
+and \texttt{<tag>\_meta.json} (all parameters, the seed, the PIDs and the software
+versions).
+
+\textbf{Checking a run.} \texttt{summarize.py} prints for each run \texttt{lag\_p99},
+\texttt{gap\_sched\_cv}, \texttt{gap\_sent\_cv}, \texttt{failed} and \texttt{cpu\_loadgen},
+which can be compared by hand with the limits of Section~\ref{sec:quality}. The flags
+themselves are computed in Part 7 (\texttt{analysis/run\_analysis.py}) and written to the
+columns \texttt{quality\_flags}, \texttt{has\_severe\_flag} and \texttt{usable\_for\_validation} of
+\texttt{runs\_measured.csv}.

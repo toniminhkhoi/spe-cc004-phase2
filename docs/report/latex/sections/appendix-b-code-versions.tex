@@ -16,7 +16,8 @@ Component & Original branch, commit & Note \\
 Mechanism 1 & \texttt{mech1} 2ec5439 & used for the measurements; 17372be only changes a test (reads mechanism 2 from the checkout) \\
 Mechanism 2 & \texttt{mech2} 6d48c0a & used for the measurements \\
 Mechanism 3 & \texttt{mech3} 896646c & used for the measurements; d480e00 adds \texttt{cpu\_work\_stats} to \texttt{/health} and computes $S$ from CPU time in \texttt{check\_mechanism.py}, without changing \texttt{/work}; d480e00 was used for the calibration in Table~\ref{tab:calib} \\
-Load generator & \texttt{loadgen} b91be35 & \\
+Load generator & \texttt{loadgen} b91be35 & Python 3.12.3, aiohttp 3.14.5, psutil 7.2.2 (recorded
+in all 126 \texttt{meta.json} files); official runs driven by \texttt{run\_official\_sweep.py} \\
 Simulation & \texttt{simulation} 122a01f & model engine a3342a4 (used by Parts 6 and 7); 122a01f adds the request conservation check and 10 verification seeds, no model change \\
 Verification & \texttt{verification} c58aeaf & Part 6 \\
 Validation and analysis & \texttt{validation} 7a874c3 & Part 7; mechanism 3 calibration re-run with d480e00, fixed-delay run added \\

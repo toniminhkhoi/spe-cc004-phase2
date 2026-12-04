@@ -56,8 +56,15 @@ The load generator is open loop: request $i$ is scheduled at
 $t_{\text{sched},i} = t_{\text{sched},i-1} + G_i$ with $G_i \sim \mathrm{Exp}$ of mean
 $1/\lambda$, and is sent at that time whether or not earlier requests have finished. A
 closed-loop generator (a fixed number of clients, each waiting for its reply) would slow
-down when the service slows down and would hide queueing. All mechanisms use the same
-random seed, so they receive exactly the same arrival times.
+down when the service slows down and would hide queueing.
+
+Each sweep lists every (rate, repetition) pair, shuffles the list with a generator seeded by
+\texttt{base\_seed}, and gives run $i$ of the shuffled list the seed $\texttt{base\_seed} + i$.
+All six sweeps use the same rates, $n = 3$ and $\texttt{base\_seed} = 1000$, so a given
+(rate, repetition) pair has the same seed for every mechanism and both workloads (42 of 42
+pairs in \texttt{runs\_measured.csv}). The three mechanisms therefore receive the same
+scheduled arrival times; the actual send times differ from them by the send lag
+(Section~\ref{sec:accuracy}).
 
 \subsection{Choice of $S$ and $D$}
 $S = 10$ ms is our choice. It must be large compared with the timing errors of the
