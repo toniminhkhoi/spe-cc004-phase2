@@ -9,7 +9,8 @@ Bộ tạo tải HTTP open-loop với luồng đến Poisson, lấy mẫu % CPU 
 | File | Dùng để |
 |---|---|
 | `loadgen.py` | Chạy **một** mức tải, ghi kết quả thô |
-| `sweep.py` | Chạy nhiều mức λ × số lần lặp theo file cấu hình JSON |
+| `sweep.py` | Chạy nhiều mức λ × số lần lặp theo file cấu hình JSON (giữ một PID cố định) |
+| `run_official_sweep.py` | Wrapper tái lập quy trình 126 lần đo chính thức: chạy `loadgen.py` từng run theo đúng lịch shuffle của `sweep.py`, tự restart service sau các run quá tải ($\rho \ge 1$) và chạy JIT warm-up cho Mech 3 (hỗ trợ `--dry-run`) |
 | `summarize.py` | Tóm tắt một hoặc nhiều lần chạy, kiểm tra luồng đến |
 | `check_timer.py` | Đo xem `asyncio.sleep` thật sự ngủ bao lâu trên máy này (chạy trên máy đo) |
 | `dev_server.py` | Server giả để thử script. **Không phải** service được đo |

@@ -47,7 +47,7 @@ thật. Báo cáo nằm ở [docs/report/latex](docs/report/latex).
 ├── verification/  so công thức hàng đợi với bộ mô phỏng                (Phần 6)
 ├── analysis/      validation với số đo, thống kê, biểu đồ              (Phần 7)
 └── data/
-    ├── raw/        số đo thô (không commit, xem data/README.vi.md)
+    ├── raw/        126 lần đo thô chính thức (xem data/README.vi.md)
     └── processed/  file tổng hợp, log hiệu chỉnh, kết quả validation
 ```
 

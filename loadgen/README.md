@@ -9,7 +9,8 @@ Open-loop HTTP load generator with Poisson arrivals, CPU sampling of the service
 | File | Purpose |
 |---|---|
 | `loadgen.py` | Runs **one** load level and writes the raw results |
-| `sweep.py` | Runs several λ levels × repetitions from a JSON config |
+| `sweep.py` | Runs several λ levels × repetitions from a JSON config (single fixed service PID) |
+| `run_official_sweep.py` | Wrapper for the official 126-run protocol: calls `loadgen.py` per run on the `sweep.py` shuffled schedule, restarts the service after overload ($\rho \ge 1$), and runs Mech 3 JIT warm-up (`--dry-run` supported) |
 | `summarize.py` | Prints a summary of one or more runs, checks the arrival process |
 | `check_timer.py` | Measures how long `asyncio.sleep` really takes on this machine (run it on the measurement machine) |
 | `dev_server.py` | Test server for checking the scripts. **Not** one of the measured services |

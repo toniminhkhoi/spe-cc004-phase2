@@ -47,7 +47,7 @@ the measurements. The report is in [docs/report/latex](docs/report/latex).
 ├── verification/  queueing formulas compared with the simulator        (Part 6)
 ├── analysis/      validation against measurements, statistics, charts  (Part 7)
 └── data/
-    ├── raw/        raw measurements (not committed, see data/README.md)
+    ├── raw/        126 official raw measurement runs (see data/README.md)
     └── processed/  summaries, calibration logs, validation outputs
 ```
 

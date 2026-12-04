@@ -1,0 +1,24 @@
+[mech3] Java 25.0.5.1 | carrier threads (THREADS) = 4 | http://127.0.0.1:8083 | pid = 480
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v4.2.0)
+
+2026-12-01T00:49:04.057+07:00  INFO 480 --- [           main] com.spe.mech3.Mech3Application           : Starting Mech3Application v0.0.1-SNAPSHOT using Java 25.0.5.1 with PID 480 (/home/anhquan/spe-bench/services/mech3-virtual/target/mech3-0.0.1-SNAPSHOT.jar started by anhquan in /mnt/c/Users/anhqu/Downloads/SPE)
+2026-12-01T00:49:04.059+07:00  INFO 480 --- [           main] com.spe.mech3.Mech3Application           : No active profile set, falling back to 1 default profile: "default"
+2026-12-01T00:49:04.629+07:00  INFO 480 --- [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat initialized with port 8083 (http)
+2026-12-01T00:49:04.639+07:00  INFO 480 --- [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-12-01T00:49:04.639+07:00  INFO 480 --- [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/11.0.27]
+2026-12-01T00:49:04.657+07:00  INFO 480 --- [           main] b.w.c.s.WebApplicationContextInitializer : Root WebApplicationContext: initialization completed in 567 ms
+2026-12-01T00:49:04.904+07:00  INFO 480 --- [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat started on port 8083 (http) with context path '/'
+2026-12-01T00:49:04.911+07:00  INFO 480 --- [           main] com.spe.mech3.Mech3Application           : Started Mech3Application in 1.163 seconds (process running for 1.521)
+2026-12-01T00:49:04.935+07:00  INFO 480 --- [omcat-handler-0] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-12-01T00:49:04.936+07:00  INFO 480 --- [omcat-handler-0] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
+2026-12-01T00:49:04.936+07:00  INFO 480 --- [omcat-handler-0] o.s.web.servlet.DispatcherServlet        : Completed initialization in 0 ms
+2026-12-01T00:49:12.120+07:00  INFO 480 --- [ionShutdownHook] o.s.boot.tomcat.GracefulShutdown         : Commencing graceful shutdown. Waiting for active requests to complete
+2026-12-01T00:49:12.125+07:00  INFO 480 --- [tomcat-shutdown] o.s.boot.tomcat.GracefulShutdown         : Graceful shutdown complete

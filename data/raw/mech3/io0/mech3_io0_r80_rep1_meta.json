@@ -1,0 +1,56 @@
+{
+  "tag": "mech3_io0_r80_rep1",
+  "params": {
+    "url": "http://127.0.0.1:8083/work?cpu_ms=10&io_ms=0",
+    "rate": 80.0,
+    "duration": 15.0,
+    "warmup": 3.0,
+    "timeout": 10.0,
+    "out_dir": "/home/anhquan/spe-bench/data/raw/mech3/io0",
+    "tag": "mech3_io0_r80_rep1",
+    "seed": 1012,
+    "arrivals": "poisson",
+    "service_pid": [
+      555
+    ],
+    "cpu_interval": 0.5,
+    "pin_cpus": "8,9,10,11",
+    "spin_ms": 2.0,
+    "save_body": true
+  },
+  "seed_used": 1012,
+  "pinned_cpus": [
+    8,
+    9,
+    10,
+    11
+  ],
+  "loadgen_fd_limit": [
+    1048576,
+    1048576
+  ],
+  "service_fd_limits": {
+    "555": [
+      1048576,
+      1048576
+    ]
+  },
+  "precheck": {
+    "status": 200,
+    "body": "{\"cpu_ms\":3.715026,\"io_ms\":0.0}"
+  },
+  "started_at_utc": "2026-11-30T18:31:46.941779+00:00",
+  "send_finished_s": 17.99196643299956,
+  "drain_finished_s": 17.997805289999633,
+  "requests_total": 1482,
+  "environment": {
+    "host": "Quann",
+    "platform": "Linux-5.15.167.4-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+    "python": "3.12.3 (main, Mar 23 2026, 19:04:32) [GCC 13.3.0]",
+    "aiohttp": "3.14.5",
+    "psutil": "7.2.2",
+    "logical_cpus": 16,
+    "physical_cpus": 8,
+    "total_memory_bytes": 8187625472
+  }
+}
