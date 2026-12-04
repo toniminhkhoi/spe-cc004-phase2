@@ -37,9 +37,10 @@ taskset -c 8,9,10,11 python3 services/mech1-single/check_mechanism.py \
 The checker reports \texttt{single\_worker\_observed} and the consumed CPU-time mean
 separately from the elapsed CPU-phase mean. It is a closed-loop diagnostic, not the
 open-loop benchmark of Section~\ref{sec:experiments}. Do not run it alongside a measurement.
-Stop the service with Ctrl+C before reusing the port. Tests and calibration commands are
-listed in the repository \texttt{README.md} (Section 3).
+Stop the service with Ctrl+C before reusing the port. Its unit tests are
+listed in the repository \texttt{README.md} (Section 3.6).
 
+\filbreak
 \paragraph{Mechanisms 2 and 3.}
 {\small
 \begin{verbatim}
@@ -62,7 +63,7 @@ taskset -c 8,9,10,11 python3 services/mech2-kernel/check_mechanism.py \
 \end{verbatim}
 }
 
-\subsection{Mechanism 3}
+\paragraph{Mechanism 3.}
 \begin{itemize}[nosep]
   \item \textbf{Install:} Java~25 (tested on OpenJDK~25.0.5.1); the Maven Wrapper (\texttt{services/\allowbreak mech3-virtual/\allowbreak mvnw}) is included, so no global \texttt{mvn} install is required.
   \item \textbf{Parameters} (precedence: CLI $>$ shell environment $>$ \texttt{.env}, template in \texttt{services/\allowbreak mech3-virtual/\allowbreak .env.example}): \texttt{-{}-port}/\allowbreak\texttt{PORT} (1--65535, required) and \texttt{-{}-threads}/\allowbreak\texttt{THREADS} ($\ge 1$, required; sets both \texttt{parallelism} and \texttt{maxPoolSize} of the Loom carrier pool, 4 in shared runs); optional \texttt{-{}-host}/\allowbreak\texttt{HOST} (default \texttt{127.0.0.1}), \texttt{-{}-backlog}/\allowbreak\texttt{BACKLOG} (default \texttt{511}), \texttt{-{}-seed}/\allowbreak\texttt{SEED}, \texttt{-{}-extra\_fields}/\allowbreak\texttt{EXTRA\_FIELDS=1} (off by default), and \texttt{-{}-env\_file}.

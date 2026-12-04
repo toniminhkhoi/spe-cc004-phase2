@@ -43,8 +43,8 @@ like mechanisms~1 and~2). Virtual threads are scheduled by the Loom
 Figure~\ref{fig:mech3-seq} traces one \texttt{/work} request. After mounting on a carrier
 thread, \texttt{WorkController} draws $T \sim \mathrm{Exp}(S)$ and busy-waits on the
 carrier thread's CPU time. Because \texttt{ThreadMXBean.\allowbreak getCurrentThreadCpuTime()} returns
-$-1$ on virtual threads in OpenJDK~25, \texttt{NativeThreadCpuClock} calls POSIX
-\texttt{clock\_gettime(CLOCK\_THREAD\_CPUTIME\_ID)} through the Java~25 Foreign Function
+$-1$ on virtual threads in OpenJDK~25, the service reads the carrier's CPU time through \texttt{NativeThreadCpuClock}, which calls POSIX
+\texttt{clock\_gettime(\allowbreak CLOCK\_THREAD\_CPUTIME\_ID)} through the Java~25 Foreign Function
 and Memory API (\texttt{java.lang.foreign}). The elapsed wall time of the CPU phase is
 measured with \texttt{System.nanoTime()} for the \texttt{cpu\_ms} reply field, while
 lock-free \texttt{LongAdder} and \texttt{DoubleAdder} counters record the target $T$ and

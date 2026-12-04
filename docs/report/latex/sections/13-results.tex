@@ -135,8 +135,9 @@ Mechanism~2 at $\lambda = 20$ retains borderline run \texttt{mech2\_io0\_r20\_re
         with $P_{\mathrm{fail}} = 0$ up to $\lambda = 320\text{ req/s}$ and scale
         $U_{\mathrm{cpu}}$ linearly to $4.00\text{ cores}$ at $\lambda = 440$
         (Figure~\ref{fig:res_cpu}). Both stay slightly above the $\lambda S$ busy-wait
-        line because HTTP handling shares the same four cores; mechanism~3 uses
-        $0.03\text{--}0.13\text{ cores}$ more than mechanism~2 at equal $\lambda$
+        line because HTTP handling shares the same four cores; at most rates mechanism~3 uses
+        up to $0.13\text{ cores}$ more than mechanism~2 at equal $\lambda$ (it uses
+        slightly less at $D = 0$, $\lambda = 200$ and at $D = 40$, $\lambda = 110$ and $440$),
         due to Spring Boot, Tomcat, and JVM runtime work ($+0.59$ vs $+0.14\text{ ms/req}$
         measured in Table~\ref{tab:calib}).
   \item \textbf{Effect of non-blocking I/O ($D = 40\text{ ms}$ vs $D = 0\text{ ms}$,

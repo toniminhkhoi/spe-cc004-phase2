@@ -133,7 +133,8 @@ host ($S = 10\text{ ms}$, 4 service cores, $n = 3$ runs per point).}
   \item \textbf{Environment and workload scope:} Measurements ran on one WSL2
         Linux host (Intel Core i7-13620H) with timer-simulated I/O; real databases,
         network links, or native bare-metal Linux with C-states disabled can shift
-        absolute overheads. Deep-overload runs ($\lambda \ge 320$ for mechanism~1)
+        absolute overheads. Deep-overload runs ($\lambda \ge 320$ for mechanism~1, and one
+        mechanism~3 run at $D = 40$ ms, $\lambda = 440$)
         exceed the single-loop load generator's schedule accuracy and illustrate
         collapse rather than exact steady-state values.
 \end{itemize}

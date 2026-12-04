@@ -5,19 +5,19 @@
 \subsection{Simulation model}
 \label{sec:simarch}
 
-The model is built on BkiTevSim with BkSysCoLogicalProcess and BkSysCoEventLoop (a coroutine event loop). The model has divided into 4 logical processes that exchange time stamp events
-(Figure~\ref{fig:lps}). The first process should wait for the next arrival time with
-wait\_until (virtual time), the other one interact to events in
-handle\_event. Table~\ref{tab:refdesign} maps them to the reference design that has in the assignment.
+The model is built on BkiTevSim with BkSysCoLogicalProcess and BkSysCoEventLoop (a coroutine event loop). The model is divided into 4 logical processes that exchange time-stamped events
+(Figure~\ref{fig:lps}). The first process waits for the next arrival time with
+wait\_until (virtual time); the other three react to events in
+handle\_event. Table~\ref{tab:refdesign} maps them to the reference design of the assignment.
 
 \begin{figure}[h]
     \centering
-    \includegraphics[width=0.6\linewidth]{figures/8e-1.png}
-    \caption{Logical processes transition}
+    \includegraphics[width=0.9\linewidth]{figures/8e-1.png}
+    \caption{Events exchanged between the logical processes.}
     \label{fig:lps}
 \end{figure}
 
-Notes: "N" represents the instantaneous number of requests inside the CPU station, "K" is the maximum system capacity. "post\_io\_returns\_to\_cpu" is a structural feedback flag distinguishing mech 1,3 to mech 2. "io\_mean\_s" is a configured mean I/O delay duration. "Stage" is used to track the processing phase of an individual request (1 for initial request entry and main CPU computation and 2 for post-I/O phase indicating the request has completed peripheral I/O and is returning to the CPU).
+Notes: "N" represents the instantaneous number of requests inside the CPU station, "K" is the maximum system capacity. "post\_io\_returns\_to\_cpu" is a structural feedback flag that distinguishes mechanisms 1 and 3 from mechanism 2. "io\_mean\_s" is a configured mean I/O delay duration. "Stage" is used to track the processing phase of an individual request (1 for initial request entry and main CPU computation and 2 for post-I/O phase indicating the request has completed peripheral I/O and is returning to the CPU).
 
 
 
@@ -39,17 +39,17 @@ Processing Event (create()) & MetricsSinkCoLP (LP3) records t\_done and status f
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.8\linewidth]{figures/8e-2.png}
-    \caption{Class diagram of our model}
+    \includegraphics[width=\linewidth]{figures/8e-2.png}
+    \caption{Class diagram of our model.}
 \end{figure}
 
-This class diagram illustrates the static class structure of our model, showing the clean separation between execution logic, process state, and configuration. The architecture builds on two core BkiTevSim base classes: BkSysCoLogicalProcess for event coroutine scheduling and BkSysLogicalProcessState for state snapshot tracking. The four operational logical processes: ArrivalSourceCoLP, CpuServerCoLP, IoDelayCoLP, and MetricsSinkCoLP each hold a dedicated reference to their corresponding state container (SourceState, CpuState, IoState, and SinkState), ensuring mutable queue data and area counters remain completely isolated from event handling logic. All four processes aggregate a single shared ModelConfig and RequestRecord models individual transactions, instantiated at the arrival source and passed across the CPU queue and metrics sink to record timestamped stage latencies and termination outcomes.
+This class diagram illustrates the static class structure of our model, showing the clean separation between execution logic, process state, and configuration. The architecture builds on two core BkiTevSim base classes: BkSysCoLogicalProcess for event coroutine scheduling and BkSysLogicalProcessState for state snapshot tracking. The four operational logical processes: ArrivalSourceCoLP, CpuServerCoLP, IoDelayCoLP, and MetricsSinkCoLP each hold a dedicated reference to their corresponding state container (SourceState, CpuState, IoState, and SinkState), ensuring mutable queue data and area counters remain completely isolated from event handling logic. All four processes share one ModelConfig. A RequestRecord represents one request: it is created at the arrival source and passed through the CPU queue to the metrics sink, recording the time stamps of each stage and the final outcome.
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.7\linewidth]{figures/8e-3.png}
-    \caption{Event loop of our model}
+    \caption{Event loop of our model.}
     \label{fig:eventloop}
 \end{figure}
 
-Figure~\ref{fig:eventloop} traces one request through the BkiTevSim event loop. In each iteration, the dispatcher (BkSysCoEventLoop) pops the earliest event from LadderQueue, advances virtual time, and dispatches the event to the target LP. A request starts as REQ\_ARRIVE from LP0, enters service at LP1 scheduled CPU\_DONE by itself, moves to LP2 via IO\_START and scheduled IO\_DONE by itself, and then either loops back to LP1 at stage=2 (Mech 1 and 3) or goes directly to LP3 via REQ\_DONE (Mech 2). After the event loop terminates, the runner calls finalize() on all LP to flush the remaining.
+Figure~\ref{fig:eventloop} traces one request through the BkiTevSim event loop. In each iteration, the dispatcher (BkSysCoEventLoop) pops the earliest event from LadderQueue, advances virtual time, and dispatches the event to the target LP. A request starts as REQ\_ARRIVE from LP0, enters service at LP1, which schedules CPU\_DONE for itself, moves to LP2 via IO\_START, where LP2 schedules IO\_DONE for itself, and then either loops back to LP1 at stage=2 (Mech 1 and 3) or goes directly to LP3 via REQ\_DONE (Mech 2). After the event loop terminates, the runner calls finalize() on every LP to flush the remaining statistics.

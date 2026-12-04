@@ -11,7 +11,7 @@
 \subsection{Method and Parameter Estimation}
 
 Validation compares the verified Part~5 BkiTevSim model (Sections~10 and~11,
-\texttt{origin/simulation} \texttt{122a01f}) against the 126 real measurements
+branch \texttt{simulation}, commit \texttt{122a01f}) against the 126 real measurements
 collected across all three mechanisms, both workloads ($D = 0\text{ ms}$ and
 $D = 40\text{ ms}$), and all seven arrival rates
 ($\lambda \in \{20,\allowbreak 50,\allowbreak 80,\allowbreak 110,\allowbreak 200,\allowbreak 320,\allowbreak 440\}\text{ req/s}$, $n = 3$
@@ -71,7 +71,7 @@ with zero tuning to the 126 sweep residuals:
         $p99 = 40.914\text{ ms}$), and the true per-request server CPU overhead
         $\Delta S_{\mathrm{cpu}} = U_{\mathrm{cpu}} / X - \bar{S}_{\mathrm{consumed}}$
         from each mechanism's closed-loop saturation check (\texttt{check\_mechanism.py}).
-        For mechanism~3, the saturation check was re-run after \texttt{origin/mech3}
+        For mechanism~3, the saturation check was re-run after commit
         \texttt{d480e00} exposed true thread CPU time via \texttt{cpu\_work\_stats}
         in \texttt{/health} ($15\text{ s}$, $5{,}509$ requests, zero errors;
         \texttt{data/\allowbreak processed/\allowbreak bench\_logs/\allowbreak mech3\_check.txt}), separating true
@@ -122,8 +122,8 @@ Mechanism 3 ($c = 4$) & 366.4 & 3.930 & 10.131 & 0.41 / 0.18 & 0.53 & 1.62 \\
 \bottomrule
 \end{tabular}}
 \caption{Independent calibration inputs measured on the Intel Core i7-13620H WSL2 host
-from \texttt{check\_mechanism.py} ($D = 0$: 5~s for mechs.~1--2, 15~s on
-\texttt{origin/mech3} \texttt{d480e00} for mech.~3, where wall-clock CPU phase was
+from \texttt{check\_mechanism.py} ($D = 0$: 5~s for mechs.~1--2, 15~s at
+commit \texttt{d480e00} for mech.~3, where wall-clock CPU phase was
 $10.543\text{ ms}$ vs true CPU time $10.131\text{ ms}$), \texttt{check\_timer.py}
 (200 samples at 40~ms), and the separate low-load fixed-delay run at $\lambda = 5\text{ req/s}$
 (\texttt{fixed\_delay\_check\_intel.csv}, strictly isolated $W_q = 0$ requests minus
@@ -298,9 +298,8 @@ contained the reference value. We measured CPU overhead and non-CPU delay
 separately to investigate the gaps between simulation and measurement.
 
 \begin{itemize}
-  \item \textbf{True mechanism~3 CPU overhead (Experiment A):} Switching
-        \texttt{check\_mechanism.py} to \texttt{origin/mech3} \texttt{d480e00}
-        revealed that wall-clock CPU phase ($10.543\text{ ms}$) exceeded true
+  \item \textbf{True mechanism~3 CPU overhead (Experiment A):} With mechanism~3 at commit \texttt{d480e00}, re-running
+        \texttt{check\_mechanism.py} revealed that wall-clock CPU phase ($10.543\text{ ms}$) exceeded true
         thread CPU time ($10.131\text{ ms}$) by $0.412\text{ ms}$ of carrier
         core-wait, raising measured server CPU overhead from $0.42$ to
         $0.59\text{ ms/req}$. In Calibrated A alone, this resolves mechanism~3's
