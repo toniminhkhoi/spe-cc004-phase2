@@ -2,15 +2,15 @@
 % 11-verification-table.tex  |  Owner: Part 6 (Kiet)
 % Edit only this file for this part. Compile main.tex to see the result.
 
-% Generated from data of: python3 simulation/run_sim.py --config simulation/configs/verify_6models.example.json
-% simulation commit 7deacd4, 10 seeds (101..110), 550 s per run, first 50 s discarded. Run on 01/12/2026.
+% Reproduced with simulation commit 122a01f and verify_6models.example.json.
+% Each model used seeds 101 through 110, 50 s of warm-up and 500 s of measurement.
 \begin{table}[H]
 \centering
 \small
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{lcccc|ccc|ccc}
 \toprule
- & & & & & \multicolumn{3}{c|}{$\bar R$ (ms)} & \multicolumn{3}{c}{$\bar L$ (requests)} \\
+ & & & & & \multicolumn{3}{c|}{$\bar R$ (ms)} & \multicolumn{3}{c}{$L$ (requests)} \\
 Model & $\lambda$ & $c$ & $K$ & $\rho$ & theory & simulation & in & theory & simulation & in \\
 \midrule
 M/M/1       & 50  & 1        & $\infty$ & 0.50 & 20.000 & $20.004 \pm 0.310$ & yes & 1.000 & $1.002 \pm 0.018$ & yes \\
@@ -21,9 +21,10 @@ M/M/c       & 320 & 4        & $\infty$ & 0.80 & 17.455 & $17.389 \pm 0.154$ & y
 M/M/c/K     & 320 & 4        & 12       & 0.80 & 14.671 & $14.702 \pm 0.053$ & yes & 4.592 & $4.598 \pm 0.020$ & yes \\
 \bottomrule
 \end{tabular}
-\caption{Verification of the six models, $S = 10$ ms. Simulation values are the mean of 10
-runs $\pm$ the half-width of the 95\% confidence interval. ``in'': the analytical value lies
-inside the interval. $\rho = \lambda S / c$ is the offered load per server.}
+\caption{Verification of the six models with $S = 10$ ms. Simulation values are the mean
+of 10 runs $\pm$ the half-width of the 95\% confidence interval. The column \emph{in} shows
+whether the analytical value lies in the interval. The arrival rate $\lambda$ is in
+req/s, and $\rho = \lambda S/c$ is the offered load per server.}
 \label{tab:verification}
 \end{table}
 
@@ -58,12 +59,12 @@ M/M/c/K & 0.0218 & $0.0218 \pm 0.0007$ & yes \\
  (M/M/n/n,1.0001) +- (0,0.0010) (M/M/c,0.9962) +- (0,0.0088) (M/M/c/K,1.0021) +- (0,0.0036)};
 \addlegendentry{$\bar R$}
 \addplot[fill=mThree!60,draw=mThree,error bars/.cd,y dir=both,y explicit] coordinates {
- (M/M/1,1.0020) +- (0,0.0180) (M/M/1/K,1.0108) +- (0,0.0169) (M/M/inf,1.0038) +- (0,0.0063)
- (M/M/n/n,0.9996) +- (0,0.0013) (M/M/c,0.9952) +- (0,0.0095) (M/M/c/K,1.0013) +- (0,0.0044)};
-\addlegendentry{$\bar L$}
+ (M/M/1,1.0023) +- (0,0.0181) (M/M/1/K,1.0108) +- (0,0.0169) (M/M/inf,1.0038) +- (0,0.0067)
+ (M/M/n/n,0.9997) +- (0,0.0012) (M/M/c,0.9953) +- (0,0.0095) (M/M/c/K,1.0012) +- (0,0.0043)};
+\addlegendentry{$L$}
 \end{axis}
 \end{tikzpicture}
-\caption{Simulation mean divided by the analytical value, with the 95\% confidence interval
-divided by the same value. Every bar crosses the dashed line at 1.}
+\caption{Simulated means and 95\% confidence intervals divided by their analytical
+values. Every error bar intersects the dashed line at 1.}
 \label{fig:verification}
 \end{figure}

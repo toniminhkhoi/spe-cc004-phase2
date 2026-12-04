@@ -291,12 +291,11 @@ under Calibrated A+B (or $-16.8\%$ to $-16.1\%$ under Calibrated A), leaving all
 \subsection{Discussion of Validation Discrepancies}
 \label{sec:val_disc}
 
-Because Part~6 verification (\texttt{origin/verification} \texttt{c58aeaf}) verified
-the exact Part~5 engine (\texttt{origin/simulation} \texttt{a3342a4}/\texttt{122a01f})
-across 220 runs (127/129 interval checks and 49/49 exact checks passing, explicitly
-including both the \texttt{tandem} structure at $D = 40\text{ ms}$ for mechanism~2 and
-the \texttt{feedback} structure at $D = 40\text{ ms}$ for mechanisms~1 and~3), the gaps
-below reflect unmodeled physical/runtime effects rather than simulator defects:
+The Part~6 suite tested the Part~5 simulation core in 22 scenarios, including
+tandem and feedback at $D = 40\text{ ms}$ (Section~\ref{sec:verification}). Across
+the 220 runs, all 49 exact checks passed and 127 of 129 confidence intervals
+contained the reference value. We measured CPU overhead and non-CPU delay
+separately to investigate the gaps between simulation and measurement.
 
 \begin{itemize}
   \item \textbf{True mechanism~3 CPU overhead (Experiment A):} Switching
