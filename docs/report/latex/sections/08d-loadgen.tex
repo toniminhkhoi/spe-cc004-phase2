@@ -23,7 +23,8 @@ addition starts and restarts the service and passes its current PID to \texttt{l
 (Section~\ref{sec:experiments}). \texttt{summarize.py} computes the metrics of
 Table~\ref{tab:metrics} for each run, including send lag and the CVs of the gaps; the
 quality flags of Section~\ref{sec:quality} are set from these values by
-\texttt{analysis/ingest.py} (Part 7) and stored in \texttt{runs\_measured.csv}.
+\texttt{analysis/ingest.py} (Part 7, run through \texttt{analysis/run\_analysis.py}) and
+stored in \texttt{runs\_measured.csv}.
 
 \begin{figure}[H]
 \centering

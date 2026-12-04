@@ -52,16 +52,27 @@ between runs, \texttt{base\_seed} $= 1000$, rates in shuffled order, \texttt{-{}
 that the open-file limit does not fail requests under overload.
 \item The service is restarted between workloads ($D = 0$ and $D = 40$ ms) and after every
 overload run ($\rho \ge 1$), so that the backlog of an overloaded run does not carry over.
-The restarts are logged in \texttt{bench\_logs/<mech>\_io<D>\_events.log}: 11 in each
-sweep of mechanism 1 and 3 in each sweep of mechanisms 2 and 3, matching the number of
-service PIDs recorded in the runs' \texttt{meta.json} files.
+The restarts are logged in \texttt{bench\_logs/<mech>\_io<D>\_events.log}. Each sweep
+starts the service once and restarts it after every overload run except the last run of
+the sweep, after which the service is stopped instead. The last run of the shuffled
+schedule is $\lambda = 200$, repetition 2: an overload run for mechanism 1 but not for
+mechanisms 2 and 3. Each sweep of mechanism 1 therefore has 12 overload runs and 11
+restarts, and each sweep of mechanisms 2 and 3 has 3 overload runs ($\lambda = 440$) and 3
+restarts. Counting the first start, this gives 12 and 4 service PIDs per sweep, the numbers
+recorded in the runs' \texttt{meta.json} files.
 Mechanism 3 receives a 3 s warm-up burst after every JVM start, for the JIT compiler.
 \item \texttt{-{}-spin-ms 2}: the generator sleeps until 2 ms before each send and then waits
 on the high-resolution clock (Section~\ref{sec:accuracy}).
 \item $T_{\text{out}}$ is a total timeout (\texttt{aiohttp.ClientTimeout(total=10)}): it
 covers connecting, sending and reading the whole reply, not only the wait between bytes.
 In the data, the 84,061 timed-out requests ended between 10.00 and 11.05 s after they
-were sent.
+were sent. The reason is in aiohttp 3.14.5: a timeout longer than \texttt{ceil\_threshold}
+(5 s by default) has its deadline rounded up to the next whole second of the event-loop
+clock, so a request times out between 10 and 11 s after it is sent. The data agree: within
+each run all timeouts ended at the same fraction of a second (typically within 4 ms), and
+the excess over 10 s was spread evenly between 0 and 1 s (median 0.50 s). The 0.5\% that
+exceeded 11 s did so by at most 49 ms, the delay of an event loop busy with thousands of
+open requests. The same rounding lets a successful reply arrive slightly after 10 s.
 \item After $W + \tau$ no new request is sent. The generator waits until every open
 request has finished or timed out, then writes its files; in the official runs this took
 at most 11.0 s after $W + \tau$ (\texttt{drain\_finished\_s} in \texttt{meta.json}).
@@ -77,7 +88,7 @@ temperature, would appear as a difference between mechanisms; shuffling cannot r
 \subsection{Accuracy of the load generator}
 \label{sec:accuracy}
 Over the 90 stable runs ($\rho < 1$) of the official dataset, the median $\ell_{p99}$ was
-0.356 ms, the largest $|\mathrm{CV}_{\text{sent}} - \mathrm{CV}_{\text{sched}}|$ was 0.0013, and
+0.35 ms, the largest $|\mathrm{CV}_{\text{sent}} - \mathrm{CV}_{\text{sched}}|$ was 0.0013, and
 the load generator used at most 0.41 cores of the 4 logical CPUs 8 to 11 (2 physical P
 cores) it was given.
 \texttt{check\_timer.py} (200 sleeps of 40 ms) measured a mean of 40.530 ms (p99 40.914 ms),
@@ -96,7 +107,7 @@ Windows 11 (Ryzen, test server), $\lambda = 100$ & 0 & 0.960 & 1.185 & 22.0 ms \
 Windows 11 (Ryzen, test server), $\lambda = 100$ & 20 & 0.960 & 0.961 & 3.4 ms \\
 WSL2 i7-13620H, mechanism 2, $\lambda = 320$ & 0 & 0.992 & 1.012 & 1.26 ms \\
 WSL2 i7-13620H, mechanism 2, $\lambda = 320$ & 2 & 0.992 & 0.992 & 0.13 ms \\
-WSL2 i7-13620H, 90 stable runs & 2 & & $|\Delta\mathrm{CV}| \le 0.0013$ & 0.356 ms (median) \\
+WSL2 i7-13620H, 90 stable runs & 2 & & $|\Delta\mathrm{CV}| \le 0.0013$ & 0.35 ms (median) \\
 \bottomrule
 \end{tabular}
 \caption{Send accuracy. CV is the coefficient of variation (standard deviation divided by

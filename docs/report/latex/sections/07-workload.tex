@@ -67,10 +67,12 @@ scheduled arrival times; the actual send times differ from them by the send lag
 (Section~\ref{sec:accuracy}).
 
 \subsection{Choice of $S$ and $D$}
-$S = 10$ ms is our choice. It must be large compared with the timing errors of the
-test bed: the sleep overshoot $\delta_{\text{timer}} = 0.53$ ms (Section~\ref{sec:accuracy})
-is about 5\% of 10 ms, and the send-lag limit $0.1\,S = 1$ ms of
-Section~\ref{sec:quality} stays above the measured median $\ell_{p99}$ of 0.356 ms. A
-smaller $S$ would make these errors a larger share of the demand. $D = 40$ ms makes the I/O wait four times the
+$S = 10$ ms is our choice. $S$ sets the scale against which the send accuracy of the
+generator is judged: the send-lag limit of Section~\ref{sec:quality} is $0.1\,S$, 1 ms
+for $S = 10$ ms. Over the 90 stable runs the median $\ell_{p99}$ was 0.35 ms and one run
+exceeded 1 ms; with $S = 5$ ms the limit would be 0.5 ms and 18 of the 90 runs would exceed
+it. The sleep overshoot $\delta_{\text{timer}} = 0.53$ ms (Section~\ref{sec:accuracy}) does
+not affect the CPU demand, which stops on thread CPU time; it lengthens the I/O wait, where it
+is $0.53/40 \approx 1.3\%$ of $D$. $D = 40$ ms makes the I/O wait four times the
 CPU demand, so that the I/O wait dominates the response time at low load while CPU contention
 still decides where each mechanism saturates.
