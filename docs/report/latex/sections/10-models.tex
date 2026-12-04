@@ -30,7 +30,7 @@ $M/M/c/K$    & $c$          & $K$                      & $0$ & $c$ parallel serv
 \subsection{Three concurrency models for validation}
 For empirical validation, LP2 is enabled with a deterministic delay (io\_dist = "deterministic"). Because every request sleeps for a fixed duration $D$ (plus measured timer bias io\_timer\_bias\_s) without competing for an I/O queue, the I/O tier behaves as a fixed delay with infinite server station rather than an exponential ones.
 
-Mechanism 1 is parameterized with a single CPU server (servers\_c = 1) and I/O CPU feedback enabled (post\_io\_returns\_to\_cpu = True), as shown in Figure~\ref{fig:mech1}. Incoming requests enter a shared FIFO queue for Stage 1 execution and then enter the infinite server I/O delay station, experiencing delay $D + \text{io\_timer\_bias\_s}$. Because CPU execution blocks the single event loop, a request completing I/O cannot finish immediately so it enters the tail of the same FIFO queue at second stage and waits for the sole CPU server to execute overhead\_post\_s before emitting REQ\_DONE to the sink.
+Mechanism 1 is parameterized with a single CPU server (servers\_c = 1) and I/O CPU feedback enabled (post\_io\_returns\_to\_cpu = True), as shown in Figure~\ref{fig:mech1}. Incoming requests enter a shared FIFO queue for Stage~1 execution (consuming sampled CPU time $S$ plus overhead\_pre\_s) and then enter the infinite-server I/O delay station, experiencing delay $D + \text{io\_timer\_bias\_s}$.. Because CPU execution blocks the single event loop, a request completing I/O cannot finish immediately so it enters the tail of the same FIFO queue at second stage and waits for the sole CPU server to execute overhead\_post\_s before emitting REQ\_DONE to the sink.
 
 \begin{figure}[H]
     \centering
@@ -39,7 +39,7 @@ Mechanism 1 is parameterized with a single CPU server (servers\_c = 1) and I/O C
     \label{fig:mech1}
 \end{figure}
 
-Mechanism 2 is parameterized with $c$ parallel CPU servers (servers\_c = c) and I/O CPU feedback disabled (post\_io\_returns\_to\_cpu = False). Requests share a single FIFO queue in front of the $c$ CPU servers for Stage 1 processing, then move to the infinite server deterministic I/O delay station ($D + \text{io\_timer\_bias\_s}$). Upon IO\_DONE, requests bypass the CPU station entirely and transition directly to MetricsSinkCoLP via REQ\_DONE (adding overhead\_post\_s as a post I/O delay).
+Mechanism 2 is parameterized with $c$ parallel CPU servers (servers\_c = c) and I/O CPU feedback disabled (post\_io\_returns\_to\_cpu = False). Requests share a single FIFO queue in front of the $c$ CPU servers for Stage 1 processing ($S + \text{overhead\_pre\_s}$), then move to the infinite server deterministic I/O delay station ($D + \text{io\_timer\_bias\_s}$). Upon IO\_DONE, requests bypass the CPU station entirely and transition directly to MetricsSinkCoLP via REQ\_DONE (adding overhead\_post\_s as a post I/O delay).
 
 \begin{figure}[H]
     \centering
@@ -48,7 +48,7 @@ Mechanism 2 is parameterized with $c$ parallel CPU servers (servers\_c = c) and 
     \label{fig:mech2}
 \end{figure}
 
-Mechanism 3 shares the feedback topology of Mechanism 1 but scales the CPU station to $c$ carrier servers (servers\_c = c, post\_io\_returns\_to\_cpu = True). A request first acquires one of the $c$ carriers from the shared FIFO queue for Stage 1, then unmounts into the infinite server I/O delay station ($D + \text{io\_timer\_bias\_s}$). Once I/O completes, the virtual thread must remount onto an available carrier; it therefore joins the tail of the CPU FIFO queue again at second stage, executes overhead\_post\_s on any free carrier, and departs via REQ\_DONE.
+Mechanism 3 shares the feedback topology of Mechanism 1 but scales the CPU station to $c$ carrier servers (servers\_c = c, post\_io\_returns\_to\_cpu = True). A request first acquires one of the $c$ carriers from the shared FIFO queue for Stage 1 ($S + \text{overhead\_pre\_s}$), then unmounts into the infinite server I/O delay station ($D + \text{io\_timer\_bias\_s}$). Once I/O completes, the virtual thread must remount onto an available carrier; it therefore joins the tail of the CPU FIFO queue again at second stage, executes overhead\_post\_s on any free carrier, and departs via REQ\_DONE.
 
 \begin{figure}[H]
     \centering
@@ -68,9 +68,9 @@ To keep the discrete event model tractable and reusable across all verification 
 \toprule
 Aspect & Assumption in simulation model \\
 \midrule
-Queue discipline & Single non-preemptive FIFO queue shared by tage=1 arrivals and stage=2 post I/O returns (Mech 1 and 3). \\
+Queue discipline & Single non-preemptive FIFO queue shared by stage=1 arrivals and stage=2 post I/O returns (Mech 1 and 3). \\
 Mech 2 post I/O cost & With post\_io\_returns\_to\_cpu = False, IoDelayCoLP adds overhead\_post\_s directly to REQ\_DONE without acquiring a CPU server. \\
-Mech 1 and\ Mech 3 parity & Both mechanisms follow the identical feedback code path, differing only in servers\_c ($1$ vs\ $c$) and configured constants.  \\
+Mech 1 and Mech 3 parity & Both mechanisms follow the identical feedback code path, differing only in servers\_c ($1$ vs\ $c$) and configured constants.  \\
 I/O capacity and timer bias & Unbounded infinite server I/O delay with a fixed additive io\_timer\_bias\_s, ignoring OS socket limits, kernel contention, and sleep jitter. \\
 Constant overheads & overhead\_pre\_s and overhead\_post\_s remain load independent constants across all arrival rates $\lambda$. \\
 \bottomrule
