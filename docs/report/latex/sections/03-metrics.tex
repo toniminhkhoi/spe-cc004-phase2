@@ -8,6 +8,10 @@
 Each run has a warm-up phase of length $W$ and a measurement window of length $\tau$
 (Figure~\ref{fig:timeline}). $R$ and $P_{\text{fail}}$ use the requests scheduled inside the window; $X$ counts those of
 them that succeed and finish inside the window.
+In overload, requests scheduled during the warm-up that finish inside the window are not
+counted, so $X$ is lower than the rate at which the service completes requests (for
+mechanism 1 at $D = 0$, $\lambda = 200$: 68.8 against 89.3 req/s in repetition 1). $X$ is
+computed the same way in the simulation.
 
 \begin{table}[H]
 \centering
