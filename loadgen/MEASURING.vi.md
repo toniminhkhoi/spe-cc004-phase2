@@ -2,7 +2,7 @@
 
 **English:** [MEASURING.md](MEASURING.md)
 
-Cả 3 cơ chế phải được đo **theo cùng một cách**. Làm đúng các bước dưới đây, chỉ đổi những gì bước 4 cho phép đổi. Chi tiết công cụ: [README.vi.md](README.vi.md).
+Cả 3 cơ chế phải được đo **theo cùng một cách**. Làm đúng các bước dưới đây, chỉ đổi những gì bước 4 cho phép đổi. Chi tiết công cụ: [README.vi.md](../README.vi.md#13-bộ-sinh-tải-và-đo-loadgen).
 
 Các giá trị ghi dạng `<...>` do buổi họp thiết kế chốt và ghi trong `docs/design/`. Không tự chọn.
 
@@ -16,7 +16,7 @@ Các giá trị ghi dạng `<...>` do buổi họp thiết kế chốt và ghi t
 
 ## 1. Chuẩn bị máy
 
-- Chạy trên Linux hoặc WSL2, không chạy trên Windows. Cách cài: [README.vi.md, Chạy trên WSL2](README.vi.md#chạy-trên-wsl2-ubuntu).
+- Chạy trên Linux hoặc WSL2, không chạy trên Windows. Cách cài: [README.vi.md, Hướng dẫn sử dụng](../README.vi.md#3-hướng-dẫn-sử-dụng).
 - Dùng đúng máy đo đã chốt. Tắt các chương trình nặng (trình duyệt, IDE đang index, cập nhật hệ thống).
 - Laptop: cắm sạc và dùng cùng một chế độ nguồn cho mọi lần đo.
 - Chốt cách chia lõi một lần và dùng cho cả 3 cơ chế:
@@ -93,12 +93,12 @@ Một lần chạy chỉ dùng được khi:
 - `cpu_loadgen` không vượt quá số lõi đã gắn, và bộ tạo tải không chạy trên lõi của service;
 - `failed` = 0 khi chưa bão hòa (khi đã bão hòa thì có lỗi là bình thường, đó là kết quả chứ không phải bug).
 
-Khi quá tải sâu (hàng nghìn request đang mở cùng lúc), chính bộ tạo tải bị trễ lịch và lần chạy không qua kiểm tra lag. Không dùng lần chạy đó để lấy số liệu; chỉ dùng để minh chứng service đã sụp. Xem [README.vi.md, Giới hạn khi quá tải sâu](README.vi.md#giới-hạn-khi-quá-tải-sâu).
+Khi quá tải sâu (hàng nghìn request đang mở cùng lúc), chính bộ tạo tải bị trễ lịch và lần chạy không qua kiểm tra lag. Không dùng lần chạy đó để lấy số liệu; chỉ dùng để minh chứng service đã sụp. Xem mục 9 của báo cáo.
 
-Ghi lại mọi điều bất thường (sập, chạy lại, có việc chạy nền) trong `data/README.vi.md`, cạnh link dữ liệu.
+Ghi lại mọi điều bất thường (sập, chạy lại, có việc chạy nền) trong ghi chú của lần sweep.
 
 ## 7. Bàn giao
 
-- Dữ liệu thô: tải `data/raw/<mech>/` lên drive chung, ghi link vào `data/README.vi.md`.
+- Dữ liệu thô: tải `data/raw/<mech>/` lên drive chung, gửi link vào kênh chung của nhóm.
 - Commit: file cấu hình sweep, `data/processed/<mech>_<ratio>_summary.csv`, và bằng chứng cơ chế đã bật (log khởi động, hoặc kết quả `/health` nếu service có).
-- Trong README của service, ghi: phiên bản runtime, lệnh chạy, mặt nạ lõi, và kết quả hiệu chỉnh phần CPU.
+- Trong mục báo cáo của service, ghi: phiên bản runtime, lệnh chạy, mặt nạ lõi, và kết quả hiệu chỉnh phần CPU.

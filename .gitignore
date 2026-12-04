@@ -55,5 +55,5 @@ hs_err_pid*
 *.zip
 .venv-analysis/
 
-# Reproduction output of analysis/README Option B (compare with part7-validation-calibrated/)
+# Reproduction output of README Section 3.5 (compare with part7-validation-calibrated/)
 data/processed/part7-repro/

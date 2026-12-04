@@ -204,7 +204,7 @@ def evaluate_mechanism_verdicts(
 ) -> Dict[str, Dict[str, Any]]:
     """Compute per-mechanism validation verdicts strictly over stable (rho < 1) points.
 
-    Enforces the rule from analysis/README.md:
+    Enforces the validation rule (report Section 12):
       If a mechanism cannot be validated, do NOT use the simulation to draw
       conclusions about it; record explicit limitations instead.
     """

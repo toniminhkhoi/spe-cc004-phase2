@@ -20,7 +20,7 @@
 ## Tự soát trước khi xin review
 
 - [ ] Không có số viết cứng trong code: thời gian CPU, chờ I/O, λ, số luồng... đều là tham số
-- [ ] Mọi ký hiệu / thuật ngữ mới đều đã định nghĩa (trong README hoặc tài liệu)
+- [ ] Mọi ký hiệu / thuật ngữ mới đều đã định nghĩa (trong README gốc hoặc báo cáo)
 - [ ] Mọi con số đều ghi nguồn: đo được, tính được, hoặc tự chọn có lý do
 - [ ] Không commit dữ liệu thô, file build, `node_modules`, `.venv`, `target`
-- [ ] README của thư mục đã cập nhật cách chạy
+- [ ] README gốc đã cập nhật cách chạy

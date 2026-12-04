@@ -71,8 +71,8 @@ with a lock. Each pool thread has its own random number generator.
 
 At start-up the service prints the GIL state and measures the step of
 \texttt{thread\_time()}. It warns when the step is 1 ms or more, because the CPU demand would
-then be rounded up to whole steps. On our Windows development machine the step was about 15.6 ms
-(\texttt{services/mech2-kernel/README.md}), so the measurements are made in Linux (WSL2).
+then be rounded up to whole steps. On our Windows development machine the step was about 15.6 ms,
+so the measurements are made in Linux (WSL2).
 
 \subsubsection{Evidence that the mechanism is active}
 The service reports that the GIL is disabled. Under saturation, four distinct kernel threads

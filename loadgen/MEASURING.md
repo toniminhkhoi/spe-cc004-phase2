@@ -2,7 +2,7 @@
 
 **Tiếng Việt:** [MEASURING.vi.md](MEASURING.vi.md)
 
-All three mechanisms must be measured **the same way**. Follow these steps exactly and change only what step 4 says to change. Tool details: [README.md](README.md).
+All three mechanisms must be measured **the same way**. Follow these steps exactly and change only what step 4 says to change. Tool details: [README.md](../README.md#13-load-generator-and-measurement-loadgen).
 
 Values written as `<...>` are decided in the design meeting and recorded in `docs/design/`. Do not pick your own.
 
@@ -16,7 +16,7 @@ Everything in the shared contract [docs/design/service-spec.md](../docs/design/s
 
 ## 1. Prepare the machine
 
-- Run on Linux or WSL2, not on Windows. Setup: [README.md, Running on WSL2](README.md#running-on-wsl2-ubuntu).
+- Run on Linux or WSL2, not on Windows. Setup: [README.md, User manual](../README.md#3-user-manual).
 - Use the agreed measurement machine. Close other heavy programs (browser, IDE indexing, updates).
 - Laptop: plug in the charger and use the same power mode for every run.
 - Decide the core split once and use it for all 3 mechanisms:
@@ -93,12 +93,12 @@ A run is usable only if:
 - `cpu_loadgen` stays below one full core per pinned core, and the generator did not run on service cores;
 - `failed` is 0 below saturation (failures above saturation are expected and are a result, not a bug).
 
-In deep overload (thousands of requests open at once) the generator itself falls behind and the run fails the lag check. Do not use it for numbers; it may only back the statement that the service collapsed. See [README.md, Limit in deep overload](README.md#limit-in-deep-overload).
+In deep overload (thousands of requests open at once) the generator itself falls behind and the run fails the lag check. Do not use it for numbers; it may only back the statement that the service collapsed. See report Section 9.
 
-Write down anything unusual (crash, rerun, background activity) in `data/README.md` next to the data link.
+Write down anything unusual (crash, rerun, background activity) in the notes of the sweep.
 
 ## 7. Hand over
 
-- Raw data: upload `data/raw/<mech>/` to the shared drive, put the link in `data/README.md`.
+- Raw data: upload `data/raw/<mech>/` to the shared drive, put the link in the group channel.
 - Commit: the sweep config, `data/processed/<mech>_<ratio>_summary.csv`, and proof that the mechanism was on (startup log, or the `/health` output where the service has it).
-- In your service README, record: runtime version, start command, core mask, and the CPU calibration result.
+- In the report section of your service, record: runtime version, start command, core mask, and the CPU calibration result.
