@@ -3,16 +3,66 @@
 % Edit only this file for this part. Compile main.tex to see the result.
 
 \subsection{Simulation and verification (Parts 5 and 6)}
+\label{sec:manual-simulation}
+
+Run the commands from the root of the project checkout on the \texttt{main}
+branch with Parts~5 and~6 merged. Use Python~3.10 or later. Both parts use
+the Python standard library and run without starting the HTTP services.
+
+\paragraph{Simulation and the six-model comparison.}
 {\small
 \begin{verbatim}
 python3 -m unittest simulation/test_sim.py -v
-python3 simulation/run_sim.py --config simulation/configs/verify_6models.example.json \
+python3 simulation/run_sim.py \
+    --config simulation/configs/verify_6models.example.json \
     --csv data/processed/sim_verify_6models.csv
-python3 simulation/run_sim.py --sweep simulation/configs/validate_sweep.example.json \
+python3 simulation/run_sim.py \
+    --sweep simulation/configs/validate_sweep.example.json \
     --csv data/processed/sim_validate_summary.csv
-# Part 6 verification suite
+\end{verbatim}
+}
+The simulator test command should show 9 tests and end with \texttt{OK}.
+The six-model command writes 60 data rows to \path{sim_verify_6models.csv},
+one for each run in Tables~\ref{tab:verification} and~\ref{tab:drop}.
+Use \path{lat_mean} for mean response time in seconds, \path{mean_L_cpu}
+for the mean number of requests at the CPU station and \path{drop_prob}
+for the drop probability.
+
+\paragraph{Full verification suite.}
+{\small
+\begin{verbatim}
 python3 -m unittest verification/test_theory.py -v
-python3 verification/run_verify.py --config verification/configs/verify.json \
+python3 verification/run_verify.py \
+    --config verification/configs/verify.json \
     --out data/processed/verification --jobs 8
 \end{verbatim}
 }
+The theory test command should show 11 tests and end with \texttt{OK}.
+The full suite runs 22 scenarios with 10 replications each. The
+\texttt{-{}-jobs} option sets the number of parallel worker processes.
+The \texttt{-{}-out} option sets the directory for these files.
+
+\begin{itemize}[nosep]
+\item \path{verify_runs.csv} contains one row per run (220 rows for the full suite).
+\item \path{verify_checks.csv} lists the reference value, simulated mean, interval
+bounds and result of each check.
+\item \path{verify_report.md} shows the totals and marks the checks that missed.
+\end{itemize}
+
+Read \path{verify_report.md} to check the result. A failed exact check returns
+exit code 1. An interval can miss the reference value even when the command
+returns 0.
+
+\paragraph{Quick check.}
+To try one scenario, give its exact name from \path{verification/configs/verify.json}
+to \texttt{-{}-only} and choose a separate output directory.
+{\small
+\begin{verbatim}
+python3 verification/run_verify.py \
+    --config verification/configs/verify.json \
+    --out data/processed/verification-smoke \
+    --jobs 2 --only mm1_rho0.3
+\end{verbatim}
+}
+This example runs 10 replications. With the supplied seeds, the report shows
+7 of 7 interval checks matched and 2 of 2 exact checks passed.

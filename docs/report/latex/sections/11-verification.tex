@@ -6,64 +6,119 @@
 \label{sec:verification}
 
 \subsection{Method}
-For each of the six models we ran the simulator with 10 independent seeds. Each run lasts
-550 s of virtual time; the first 50 s are discarded as warm-up. For each run we take the mean
-response time $\bar R$ of the requests that arrived in the window and the time-average
-number of requests at the CPU station $\bar L$. Over the 10 runs we compute the mean and a
-95\% confidence interval with the Student $t$ distribution ($t_{0.975,9} = 2.262$):
-$\text{mean} \pm 2.262 \, s/\sqrt{10}$, where $s$ is the sample standard deviation of the 10 run
-values.
 
-\textbf{Match criterion:} the analytical value lies inside the 95\% confidence interval. We
-use this criterion because the simulation result is random: a fixed percentage tolerance
-would depend on the run length, while the confidence interval measures the actual
-uncertainty of these runs.
+We verified the simulator by comparing its results with the analytical
+values for six standard queueing models. All six models use Poisson arrivals
+and exponential CPU service times with a mean of $S = 10$ ms. We ran each
+model with 10 seeds, for 60 runs in total. Each run had a warm-up of $W = 50$ s
+and a measurement window of $\tau = 500$ s. After the window closed, the simulator
+finished the requests still in the system.
 
-The analytical values use $\mu = 1/S$ and $a = \lambda / \mu$:
+For each run we measured the mean response time $\bar R$ of successful requests
+that arrived during the window and the time-average number of requests at the
+CPU station $L$. For finite-capacity models we also measured the fraction of
+arrivals that were dropped. We calculated a two-sided 95\% Student-$t$ confidence
+interval from the 10 run values. The half-width is $2.262$ times their sample
+standard deviation divided by $\sqrt{10}$.
+
+An analytical value matches the simulation if it lies within this interval.
+The interval reflects how much the result varies across seeds. We checked
+zero drops in the three models with unlimited capacity in every run.
+
+We used $S$ in seconds to calculate the service rate $\mu = 1/S$ and the
+offered load $a = \lambda/\mu$.
 \begin{itemize}[nosep]
-\item M/M/1: $R = 1/(\mu - \lambda)$, $L = \lambda R$ (Little's law: mean number in the
-system equals arrival rate times mean time in the system).
-\item M/M/$\infty$: $R = 1/\mu$, $L = a$.
-\item M/M/c: $R = S + C(c,a) / (c\mu - \lambda)$, where $C(c,a)$ is the Erlang C
-probability that an arriving request has to wait.
-\item Finite models (M/M/1/K, M/M/n/n, M/M/c/K): with $p_n$ the probability of $n$ requests
-at the station,
-\[ p_n = p_{n-1}\,\frac{\lambda}{\min(n,c)\,\mu},\quad n = 1,\dots,K,\qquad \sum_{n=0}^{K} p_n = 1, \]
-the drop probability is $p_K$, $L = \sum_n n\,p_n$, and $R = L / (\lambda(1-p_K))$ by Little's
-law applied to the accepted requests (their rate is $\lambda(1-p_K)$).
+\item For M/M/1, $\bar R = 1/(\mu - \lambda)$ and $L = \lambda\bar R$ by Little's law.
+\item For M/M/$\infty$, $\bar R = 1/\mu$ and $L = a$.
+\item For M/M/c, $\bar R = S + C(c,a)/(c\mu - \lambda)$ and $L = \lambda\bar R$.
+Here $C(c,a)$ is the Erlang C probability that an arriving request has to wait.
+\item For M/M/1/K, M/M/n/n and M/M/c/K, let $p_n$ be the probability of $n$ requests
+at the CPU station.
+\[ p_n = p_{n-1}\,\frac{\lambda}{\min(n,c)\,\mu},\quad n = 1,\dots,K,
+   \qquad \sum_{n=0}^{K} p_n = 1. \]
+The drop probability is $p_K$ and $L = \sum_{n=0}^K n\,p_n$. The accepted arrival
+rate is $\lambda(1-p_K)$, so Little's law gives $\bar R = L/[\lambda(1-p_K)]$.
 \end{itemize}
 
 \subsection{Results}
-Table~\ref{tab:verification} and Figure~\ref{fig:verification} show the results of the
-configuration \texttt{verify\_6models.example.json} in \texttt{simulation/configs} (simulation commit 122a01f). All
-18 analytical values (mean response time, mean number at the station and drop
-probability) lie inside the 95\% confidence intervals of the simulation.
+
+Tables~\ref{tab:verification} and~\ref{tab:drop} report the results from
+\path{simulation/configs/verify_6models.example.json} (simulation commit
+\texttt{122a01f}). All 15 analytical values shown in the tables lie within
+their simulation intervals. M/M/1, M/M/$\infty$ and M/M/c each had zero
+drops in all 10 runs. Figure~\ref{fig:verification} shows the ratios of the
+simulated means to the analytical values for $\bar R$ and $L$.
 
 \input{sections/11-verification-table}
 
-\subsection{Other checks}
-\begin{itemize}[nosep]
-\item \textbf{Event order:} in a separate check of 8 configurations with 5 seeds each
-(13.2 million events), we recorded the time stamp of every event delivered by
-\texttt{BkSysCoEventLoop}. No event was delivered with a time stamp earlier than a previous
-one.
-\item \textbf{Request conservation:} after every run the simulator checks that every
-request sent in the window ended as success, timeout or drop
-($\text{sent} = \text{ok} + \text{failed}$). BkiTevSim logs and ignores exceptions raised
-inside \texttt{handle\_event}; with this check such an error stops the run instead of
-silently losing requests. We tested it by injecting an error into the sink LP: the run
-stopped with \texttt{sent=478 != ok=469 + failed=0}.
-\item \textbf{Extended suite (Part 6, \texttt{origin/verification} c58aeaf):}
-the script \texttt{run\_verify.py} in \texttt{verification/} ran 22 scenarios $\times$ 10
-replications (220 runs,
-$W = 100$ s, $\tau = 1000$ s, $S = 10$ ms): the six models at three loads each, plus the
-tandem structure (CPU station then delay $D = 40$ ms, mechanism 2) and the feedback structure
-(return to the CPU queue after $D = 40$ ms, mechanisms 1 and 3). All 49 exact checks passed
-and 127 of 129 interval checks contained the theoretical value. With 129 independent 95\%
-intervals about 6.5 misses are expected, and $P(\ge 2 \text{ misses}) = 0.990$, so 2 misses
-are not a sign of a defect; both were below 0.4\% relative error. For the feedback structure
-no closed form exists for $\bar R$; the suite checks only the utilization law, flow balance
-and Little's law there.
-\item \textbf{Library integrity:} the BkiTevSim source in the repository is identical to the
-version distributed with the assignment.
-\end{itemize}
+\subsection{Additional Verification}
+
+The extended suite in \path{verification/run_verify.py} (verification commit
+\texttt{c58aeaf}) ran 22 scenarios with 10 replications each. Each replication
+used $W = 100$ s, $\tau = 1000$ s and $S = 10$ ms. We tested the six models at
+three loads each and added four I/O scenarios with $D = 40$ ms. Two used the
+tandem structure, where a request leaves after the I/O delay, as in mechanism~2.
+Two used the feedback structure, where a request returns to the CPU queue
+after I/O, as in mechanisms~1 and~3. We compared mean response time with theory
+for the six queueing models and the tandem cases. For feedback, we checked
+CPU utilization, flow balance and Little's law at the CPU station.
+
+All 49 exact checks passed and 127 of the 129 confidence intervals contained
+the reference value. The two values outside their intervals were CPU utilization
+for M/M/1 at $\rho = 0.9$ ($0.9000$ in theory, $0.8965 \pm 0.0029$ in simulation)
+and throughput for M/M/n/n at $a = 1$ ($98.46$ in theory, $98.24 \pm 0.14$ req/s
+in simulation). In both cases the mean differed from theory by less than
+0.4\%. Sampling variation can put a reference value outside a 95\% confidence
+interval. The full results are in \path{data/processed/verification/verify_checks.csv}.
+
+Figure~\ref{fig:verification-load} uses six response-time estimates from the
+extended suite. As $\rho$ increases from 0.3 to 0.9, mean response time rises in
+both models. At $\rho = 0.9$, the simulated mean reaches $99.30$ ms for M/M/1
+and $29.46$ ms for M/M/c with $c = 4$.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.88\linewidth,height=6.3cm,
+  xlabel={Offered load per server $\rho$},ylabel={Mean response time $\bar R$ (ms)},
+  xmin=0.08,xmax=0.94,ymin=0,ymax=110,
+  xtick={0.1,0.3,0.6,0.9},ytick={0,20,40,60,80,100},
+  tick label style={font=\small},
+  grid=major,grid style={gray!20},
+  legend columns=2,legend cell align=left,
+  legend style={font=\small,at={(0.03,0.97)},anchor=north west}
+]
+\addplot[mOne,thick,domain=0.1:0.9,samples=81] {10/(1-x)};
+\addlegendentry{M/M/1 theory}
+\addplot[mOne,only marks,mark=*,error bars/.cd,y dir=both,y explicit] coordinates {
+  (0.3,14.29394) +- (0,0.13216)
+  (0.6,24.71754) +- (0,0.39509)
+  (0.9,99.30198) +- (0,2.61854)
+};
+\addlegendentry{M/M/1 simulation}
+% Erlang C for c = 4 with offered load a = 4x and S = 10 ms.
+\addplot[mTwo,thick,domain=0.1:0.9,samples=81]
+  {10 + 10/(4*(1-x)) * (4*x)^4 /
+    ((1-x)*(24 + 24*(4*x) + 12*(4*x)^2 + 4*(4*x)^3) + (4*x)^4)};
+\addlegendentry{M/M/c theory}
+\addplot[mTwo,only marks,mark=square*,error bars/.cd,y dir=both,y explicit] coordinates {
+  (0.3,10.13070) +- (0,0.02605)
+  (0.6,11.80815) +- (0,0.02735)
+  (0.9,29.46304) +- (0,0.58525)
+};
+\addlegendentry{M/M/c simulation}
+\end{axis}
+\end{tikzpicture}
+\caption{Mean response time by offered load for M/M/1 and M/M/c with $c = 4$.
+Lines show the analytical values. Points and error bars show the simulated means
+and 95\% confidence intervals from the extended suite.}
+\label{fig:verification-load}
+\end{figure}
+
+\paragraph{Automated checks.}
+The theory tests check reference values from hand calculations and compare
+formulas where two models should agree. The simulator tests check repeatability
+with the same seeds and verify that inconsistent request counts raise an error.
+With draining enabled, the simulator checks that each request sent in the
+measurement window ends in a success, a timeout or a drop.
