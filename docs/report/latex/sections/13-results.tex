@@ -12,7 +12,7 @@ Because the models of mechanisms~1 and~3 miss 2 of 6 and 5 of 12 stable points
 (pass rates 66.7\% and 58.3\%, Section~\ref{sec:validation}), all cross-mechanism comparisons below are based directly on
 the 126 shared-machine measurements (mean $\pm$ 95\% Student-$t$ CI over
 $n = 3$ replications). Across all 90 stable runs (nominal $\rho < 1$), 89/90
-(98.9\%) passed every check of Section~9.4 (median $\ell_{p99} = 0.356\text{ ms}$,
+(98.9\%) passed every check of Section~9.4 (median $\ell_{p99} = 0.35\text{ ms}$,
 $\max |\mathrm{CV}_{\mathrm{sent}} - \mathrm{CV}_{\mathrm{sched}}| = 0.0013$,
 $\max$ load-generator CPU $= 0.41\text{ cores}$, zero failed requests).
 
@@ -45,8 +45,8 @@ $P_{\mathrm{fail}} = 0$. Overload failure ratios for mechanism~1: $^a P_{\mathrm
 $^b 0.992$ (only 1 run had successful requests), $^c 1.000$; mechanism~3 at $\lambda = 440$: $P_{\mathrm{fail}} = 0.002$.
 $^*$Contains run(s) flagged in deep overload (retained transparently; used only to illustrate overload).
 Under high $P_{\mathrm{fail}}$, $\bar{R}$ is right-censored at $T_{\mathrm{out}} = 10\text{ s}$
-(surviving completions only); $R_{p99}$ slightly exceeds $10{,}000\text{ ms}$ when read timeouts
-fire per I/O operation after headers arrive. Symmetric Student-$t$ intervals on overload rows are
+(surviving completions only); $R_{p99}$ can slightly exceed $10{,}000\text{ ms}$ because aiohttp rounds the
+10 s total timeout up to the next whole second (Section~\ref{sec:experiments}). Symmetric Student-$t$ intervals on overload rows are
 physically clamped at $X \ge 0$ and $P_{\mathrm{fail}} \in [0, 1]$ in Figure~\ref{fig:res_thr}.}
 \label{tab:res_io40}
 \end{table}

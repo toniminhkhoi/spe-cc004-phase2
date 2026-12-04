@@ -6,7 +6,8 @@
 \label{sec:metrics}
 
 Each run has a warm-up phase of length $W$ and a measurement window of length $\tau$
-(Figure~\ref{fig:timeline}). Only requests scheduled inside the window are used.
+(Figure~\ref{fig:timeline}). $R$ and $P_{\text{fail}}$ use the requests scheduled inside the window; $X$ counts those of
+them that succeed and finish inside the window.
 
 \begin{table}[H]
 \centering
@@ -16,9 +17,9 @@ Each run has a warm-up phase of length $W$ and a measurement window of length $\
 Metric & Symbol & Definition and source \\
 \midrule
 Response time & $R$ & $t_{\text{done}} - t_{\text{sent}}$ of one successful request, in ms. We report the mean and the 50th, 90th and 99th percentiles (\texttt{lat\_*} in \texttt{summarize.py}). \\
-Throughput & $X$ & Number of successful requests whose $t_{\text{done}}$ falls inside the window, divided by $\tau$, in requests per second (req/s). \\
+Throughput & $X$ & Number of successful requests scheduled inside the window whose $t_{\text{done}}$ also falls inside it, divided by $\tau$, in requests per second (req/s). \\
 CPU use & $U_{\text{cpu}}$ & Average number of cores the service process uses during the window, sampled every 0.5 s with \texttt{psutil} (column \texttt{cpu\_pid<PID>} divided by 100). \\
-Failure ratio & $P_{\text{fail}}$ & Failed requests (timeout or connection error) divided by requests sent in the window. \\
+Failure ratio & $P_{\text{fail}}$ & Failed requests (timeout or connection error) divided by requests scheduled in the window. \\
 Send lag & $\ell$ & $t_{\text{sent}} - t_{\text{sched}}$: how late the load generator sent a request compared with its schedule. Used only to check the load generator. \\
 \bottomrule
 \end{tabularx}
