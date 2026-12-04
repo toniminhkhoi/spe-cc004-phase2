@@ -40,6 +40,7 @@ hs_err_pid*
 
 # ===== Log =====
 *.log
+!data/processed/bench_logs/*.log
 
 # ===== Biến môi trường / bí mật =====
 .env
@@ -47,10 +48,9 @@ hs_err_pid*
 !.env.example
 
 # ===== Dữ liệu đo =====
-# Số đo thô không commit (dung lượng lớn). Chỉ giữ .gitkeep.
-data/raw/*
-!data/raw/.gitkeep
+# 126 lần chạy chính thức trong data/raw/ được commit cùng repo.
 *.tmp
 
 # ===== File nén (đề bài, mã nguồn BkiTevSim gốc...) =====
 *.zip
+.venv-analysis/

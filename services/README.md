@@ -2,25 +2,19 @@
 
 **Tiếng Việt:** [README.vi.md](README.vi.md)
 
-The **same service**, written for 3 mechanisms. Measured differences must come from the **mechanism**, not from the code.
+The same service in three mechanisms. The full contract is in
+[docs/design/service-spec.md](../docs/design/service-spec.md); each folder's README is the
+user manual of that service.
 
-## Common interface (proposal, to be decided in the meeting)
+| Item | Value |
+|---|---|
+| Work request | `GET /work?cpu_ms=<S>&io_ms=<D>`: CPU phase $T \sim$ Exp(mean S ms), busy-wait until the thread has used T of CPU time, then wait D ms without holding a CPU thread, then reply `{"cpu_ms": ..., "io_ms": ...}` |
+| Health | `GET /health`: mechanism state (threads, GIL or virtual threads, CPU clock, `cpu_work_stats`) |
+| Configuration | `PORT` and `THREADS` from the environment or `.env` (mechanism 1 accepts only `THREADS=1`) |
+| Errors | 400 for missing or invalid parameters, 404 / 405 for other paths or methods |
 
-- One endpoint, for example `GET /work`.
-- Each request does: a CPU part, then an I/O wait part (asynchronous sleep), then returns a short JSON.
-- Parameters (CPU time, I/O wait time, port, number of threads...) are passed via **environment variables or query string**, never hard-coded.
-- Parameter names and the JSON response format: agree on them across the 3 parts before writing code, and record them in the table below.
-
-| Parameter | Meaning | Unit | Passed via |
-|---|---|---|---|
-| _(to be decided)_ | | | |
-
-## Calibrating the CPU part
-
-The CPU part is normalized by **time**: each language tunes its own loop count so that the time without load is the same. Each folder must contain a calibration script and record the calibration results.
-
-## Each folder must contain
-
-- The service code.
-- Installation and run instructions (README).
-- Evidence that the mechanism is enabled correctly (log or check output).
+| Mechanism | Folder | Check that the mechanism is on |
+|---|---|---|
+| 1 Single thread (Python asyncio) | [mech1-single](mech1-single) | `check_mechanism.py` |
+| 2 Kernel threads (Python 3.14t, GIL off) | [mech2-kernel](mech2-kernel) | `check_mechanism.py` |
+| 3 Virtual threads (Java 25, Loom) | [mech3-virtual](mech3-virtual) | `check_mechanism.py` |

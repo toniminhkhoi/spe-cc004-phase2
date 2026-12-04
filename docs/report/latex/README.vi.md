@@ -2,7 +2,7 @@
 
 **English:** [README.md](README.md)
 
-Báo cáo Phase 2 viết bằng LaTeX trong thư mục này. Mỗi người sửa phần mình phụ trách, biên dịch trên máy, rồi push lên nhánh `report`. Dàn ý các mục và danh sách hình ở [../OUTLINE.vi.md](../OUTLINE.vi.md).
+Báo cáo Phase 2 viết bằng LaTeX trong thư mục này. Mỗi người sửa phần mình phụ trách, biên dịch trên máy, rồi push lên nhánh `main`.
 
 ## Các file
 
@@ -37,7 +37,7 @@ Các file khác: `main.tex` (trang bìa, thành viên, tóm tắt; ai sửa thì
 1. Lấy nhánh:
    ```bash
    git fetch origin
-   git switch report
+   git switch main
    ```
 2. Cài LaTeX:
    - **Windows:** [MiKTeX](https://miktex.org/download). Lúc cài chọn "install missing packages on the fly: Yes" để tự tải gói còn thiếu.
@@ -56,7 +56,7 @@ Dùng **pdfLaTeX**, không dùng XeLaTeX: tên tiếng Việt cần bảng mã f
 ## Mỗi lần sửa
 
 ```bash
-git switch report
+git switch main
 git pull --rebase            # lấy phần các bạn khác đã sửa trước
 # sửa mục của mình, biên dịch, xem PDF
 git add docs/report/latex

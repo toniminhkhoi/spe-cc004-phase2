@@ -1,0 +1,156 @@
+{
+  "experiment_name": "shared_benchmark",
+  "is_synthetic_demo": false,
+  "generated_at_utc": "2026-12-02T07:10:11.422698+00:00",
+  "confidence": 0.95,
+  "measured_runs_count": 126,
+  "simulated_runs_count": 126,
+  "comparison_points_count": 42,
+  "matched_sim_config": "data/processed/part7-validation-calibrated/matched_sim_config.json",
+  "calibration": {
+    "mech1_single_cpu10_io0": {
+      "mechanism": "mech1_single",
+      "requested_cpu_ms": 10.0,
+      "requested_io_ms": 0.0,
+      "empirical_cpu_mean_ms": 9.73125916729724,
+      "empirical_cpu_cv": 1.0176218485288364,
+      "calibration_source": "response_body_cpu_ms",
+      "calibration_runs_used": 3
+    },
+    "mech1_single_cpu10_io40": {
+      "mechanism": "mech1_single",
+      "requested_cpu_ms": 10.0,
+      "requested_io_ms": 40.0,
+      "empirical_cpu_mean_ms": 9.569549421090613,
+      "empirical_cpu_cv": 1.0612427972667808,
+      "calibration_source": "response_body_cpu_ms",
+      "calibration_runs_used": 3
+    },
+    "mech2_kernel_cpu10_io0": {
+      "mechanism": "mech2_kernel",
+      "requested_cpu_ms": 10.0,
+      "requested_io_ms": 0.0,
+      "empirical_cpu_mean_ms": 10.099069043787528,
+      "empirical_cpu_cv": 0.9979830135056741,
+      "calibration_source": "response_body_cpu_ms",
+      "calibration_runs_used": 12
+    },
+    "mech2_kernel_cpu10_io40": {
+      "mechanism": "mech2_kernel",
+      "requested_cpu_ms": 10.0,
+      "requested_io_ms": 40.0,
+      "empirical_cpu_mean_ms": 10.023307675335603,
+      "empirical_cpu_cv": 0.9852278838954592,
+      "calibration_source": "response_body_cpu_ms",
+      "calibration_runs_used": 12
+    },
+    "mech3_virtual_cpu10_io0": {
+      "mechanism": "mech3_virtual",
+      "requested_cpu_ms": 10.0,
+      "requested_io_ms": 0.0,
+      "empirical_cpu_mean_ms": 10.13285885747812,
+      "empirical_cpu_cv": 1.0044112201701016,
+      "calibration_source": "response_body_cpu_ms",
+      "calibration_runs_used": 12
+    },
+    "mech3_virtual_cpu10_io40": {
+      "mechanism": "mech3_virtual",
+      "requested_cpu_ms": 10.0,
+      "requested_io_ms": 40.0,
+      "empirical_cpu_mean_ms": 9.85543609285399,
+      "empirical_cpu_cv": 0.9971367622922115,
+      "calibration_source": "response_body_cpu_ms",
+      "calibration_runs_used": 12
+    }
+  },
+  "verdicts": {
+    "mech1_single": {
+      "mechanism": "mech1_single",
+      "label": "Mech 1: Single-thread (asyncio)",
+      "verdict": "PARTIAL",
+      "allow_simulation_conclusions": false,
+      "stable_points_evaluated": 6,
+      "stable_points_passed": 4,
+      "stable_pass_fraction": 0.6666666666666666,
+      "stable_points_without_severe_flags": 6,
+      "overload_points_observed": 8,
+      "lat_mean_rel_err_avg_pct": 10.020499306618158,
+      "lat_mean_rel_err_max_pct": 18.21500371812722,
+      "lat_p99_rel_err_avg_pct": 15.068973402660944,
+      "lat_p99_rel_err_max_pct": 38.013574048837434,
+      "throughput_rel_err_avg_pct": 0.23704473578152804,
+      "throughput_rel_err_max_pct": 0.6717044500419971,
+      "cpu_rel_err_avg_pct": 3.1730133230311566,
+      "cpu_rel_err_max_pct": 5.147732186207701,
+      "lat_mean_diff_ci_zero_fraction": 1.0,
+      "limitations": [
+        "Only 4/6 stable points (66.7%) met engineering validation tolerances; restrict simulation commentary strictly to validated points.",
+        "8 overload point(s) (nominal rho >= 1) describe finite-horizon transient episodes only and are excluded from steady-state validation.",
+        "Largest stable latency mismatch: 18.2% at cpu10_io0, lambda=50 req/s (meas=23.53 ms vs sim=19.24 ms)."
+      ]
+    },
+    "mech2_kernel": {
+      "mechanism": "mech2_kernel",
+      "label": "Mech 2: Kernel threads (Python 3.14t)",
+      "verdict": "VALIDATED",
+      "allow_simulation_conclusions": true,
+      "stable_points_evaluated": 12,
+      "stable_points_passed": 11,
+      "stable_pass_fraction": 0.9166666666666666,
+      "stable_points_without_severe_flags": 11,
+      "overload_points_observed": 2,
+      "lat_mean_rel_err_avg_pct": 5.344318792335964,
+      "lat_mean_rel_err_max_pct": 17.464223512409855,
+      "lat_p99_rel_err_avg_pct": 6.372793251449052,
+      "lat_p99_rel_err_max_pct": 17.325529414642663,
+      "throughput_rel_err_avg_pct": 0.042217428406857015,
+      "throughput_rel_err_max_pct": 0.10604453870625626,
+      "cpu_rel_err_avg_pct": 3.5856245167011953,
+      "cpu_rel_err_max_pct": 12.352456282918865,
+      "lat_mean_diff_ci_zero_fraction": 0.6666666666666666,
+      "limitations": [
+        "1/12 stable operating point(s) contain runs with severe quality flags (e.g., send lag or CV distortion); inspect run-level flags.",
+        "2 overload point(s) (nominal rho >= 1) describe finite-horizon transient episodes only and are excluded from steady-state validation.",
+        "Largest stable latency mismatch: 17.5% at cpu10_io0, lambda=320 req/s (meas=18.17 ms vs sim=21.34 ms)."
+      ]
+    },
+    "mech3_virtual": {
+      "mechanism": "mech3_virtual",
+      "label": "Mech 3: Virtual threads (Java Loom)",
+      "verdict": "PARTIAL",
+      "allow_simulation_conclusions": false,
+      "stable_points_evaluated": 12,
+      "stable_points_passed": 7,
+      "stable_pass_fraction": 0.5833333333333334,
+      "stable_points_without_severe_flags": 12,
+      "overload_points_observed": 2,
+      "lat_mean_rel_err_avg_pct": 7.643808390800967,
+      "lat_mean_rel_err_max_pct": 23.07135504533488,
+      "lat_p99_rel_err_avg_pct": 10.811813174644316,
+      "lat_p99_rel_err_max_pct": 62.83379880534929,
+      "throughput_rel_err_avg_pct": 0.046198773065929205,
+      "throughput_rel_err_max_pct": 0.21119324181626112,
+      "cpu_rel_err_avg_pct": 5.839376098804632,
+      "cpu_rel_err_max_pct": 16.357810579823255,
+      "lat_mean_diff_ci_zero_fraction": 0.75,
+      "limitations": [
+        "Only 7/12 stable points (58.3%) met engineering validation tolerances; restrict simulation commentary strictly to validated points.",
+        "2 overload point(s) (nominal rho >= 1) describe finite-horizon transient episodes only and are excluded from steady-state validation.",
+        "Largest stable latency mismatch: 23.1% at cpu10_io40, lambda=320 req/s (meas=101.75 ms vs sim=78.28 ms)."
+      ]
+    }
+  },
+  "charts": [
+    "data/processed/part7-validation-calibrated/charts/01_compare_latency_cpu10_io0.png",
+    "data/processed/part7-validation-calibrated/charts/02_compare_throughput_failures_cpu10_io0.png",
+    "data/processed/part7-validation-calibrated/charts/03_compare_cpu_cpu10_io0.png",
+    "data/processed/part7-validation-calibrated/charts/04_validation_sim_vs_measured_cpu10_io0.png",
+    "data/processed/part7-validation-calibrated/charts/05_validation_rel_error_cpu10_io0.png",
+    "data/processed/part7-validation-calibrated/charts/01_compare_latency_cpu10_io40.png",
+    "data/processed/part7-validation-calibrated/charts/02_compare_throughput_failures_cpu10_io40.png",
+    "data/processed/part7-validation-calibrated/charts/03_compare_cpu_cpu10_io40.png",
+    "data/processed/part7-validation-calibrated/charts/04_validation_sim_vs_measured_cpu10_io40.png",
+    "data/processed/part7-validation-calibrated/charts/05_validation_rel_error_cpu10_io40.png",
+    "data/processed/part7-validation-calibrated/charts/06_workload_effect_cpu_vs_io.png"
+  ]
+}

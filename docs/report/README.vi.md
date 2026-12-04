@@ -2,15 +2,16 @@
 
 **English:** [README.md](README.md)
 
-Hồ sơ nộp: `Spe-Ass-final-<GroupName>.zip`.
+Mã nguồn báo cáo nằm ở [latex/](latex/) (cách biên dịch: [latex/README.vi.md](latex/README.vi.md)).
+Tên file nộp: `Spe-Ass-final-SPE-CC-004.zip`.
 
-Các phần cần có (theo Mục 6.2 đề gốc):
+Mỗi mục bắt buộc của Mục 6.2 đề bài nằm ở đâu:
 
-- [ ] Bài Phase 1
-- [ ] Sơ đồ kiến trúc và class diagram
-- [ ] Mô tả workload
-- [ ] Mô tả thí nghiệm
-- [ ] Validation và evaluation
-- [ ] User manual
-
-Ai làm phần nào tự viết phần đó. Người ghép bài chỉ ghép, không viết thay.
+| Mục bắt buộc | Nằm ở |
+|---|---|
+| Bài Phase 1 | đính kèm `Spe-Ass-Spec-CC-004.pdf` vào file zip |
+| Sơ đồ kiến trúc và class diagram | báo cáo Mục 8 |
+| Mô tả workload | báo cáo Mục 7 |
+| Mô tả thí nghiệm | báo cáo Mục 9 |
+| Validation và evaluation | báo cáo Mục 11 đến 14 |
+| User manual | báo cáo Mục 15 và README của từng thư mục code |

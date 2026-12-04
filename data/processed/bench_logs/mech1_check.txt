@@ -1,0 +1,84 @@
+{
+  "health_before": {
+    "status": "ok",
+    "mechanism": "mech1_python",
+    "python": "3.12.3 (main, Mar 23 2026, 19:04:32) [GCC 13.3.0]",
+    "free_threaded_build": false,
+    "gil_enabled": true,
+    "threads": 1,
+    "pid": 432,
+    "seed": null,
+    "cpu_distribution": "exponential",
+    "cpu_clock": "thread_time",
+    "cpu_ms_response_clock": "perf_counter",
+    "cpu_work_stats": {
+      "count": 0,
+      "target_ms_sum": 0.0,
+      "target_ms_sq_sum": 0.0,
+      "cpu_ms_sum": 0.0,
+      "cpu_ms_sq_sum": 0.0
+    },
+    "cpu_clock_resolution_s": 1e-09,
+    "io_distribution": "deterministic",
+    "active_python_threads": 1,
+    "process_cpu_s": 0.0472736,
+    "wall_s": 97.412412886,
+    "requests_per_thread": {}
+  },
+  "health_after": {
+    "status": "ok",
+    "mechanism": "mech1_python",
+    "python": "3.12.3 (main, Mar 23 2026, 19:04:32) [GCC 13.3.0]",
+    "free_threaded_build": false,
+    "gil_enabled": true,
+    "threads": 1,
+    "pid": 432,
+    "seed": null,
+    "cpu_distribution": "exponential",
+    "cpu_clock": "thread_time",
+    "cpu_ms_response_clock": "perf_counter",
+    "cpu_work_stats": {
+      "count": 504,
+      "target_ms_sum": 4951.663709028876,
+      "target_ms_sq_sum": 90407.34166381862,
+      "cpu_ms_sum": 4952.337299999998,
+      "cpu_ms_sq_sum": 90423.66291652979
+    },
+    "cpu_clock_resolution_s": 1e-09,
+    "io_distribution": "deterministic",
+    "active_python_threads": 1,
+    "process_cpu_s": 5.0504165,
+    "wall_s": 102.440700067,
+    "requests_per_thread": {
+      "432": 504
+    }
+  },
+  "parameters": {
+    "cpu_ms": 10.0,
+    "duration_s": 5.0,
+    "concurrency": 8
+  },
+  "requests_ok": 504,
+  "errors": [],
+  "elapsed_s": 5.027754803000008,
+  "mean_cpu_phase_wall_ms": 9.87682410119078,
+  "cpu_phase_wall_cv": 0.9271400302233634,
+  "cpu_service_ms": {
+    "count": 504,
+    "mean": 9.826066071428569,
+    "cv": 0.9273106613681611,
+    "target_mean": 9.8247295814065,
+    "target_cv": 0.9274025540650042
+  },
+  "nominal_single_worker_limit_rps": 100.0,
+  "throughput_rps": 100.24355199248551,
+  "nominal_workload_utilization": 1.0024355199248551,
+  "measured_cpu_work_utilization": 0.9849997651128475,
+  "average_cores": 0.9949994341820796,
+  "requests_per_worker": {
+    "432": 504
+  },
+  "io_batch_elapsed_s": 0.10509791799999846,
+  "io_serial_reference_s": 0.8,
+  "single_worker_observed": true
+}

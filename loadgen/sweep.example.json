@@ -1,0 +1,20 @@
+{
+  "_note": "SMOKE TEST ONLY, for checking that the scripts run against dev_server.py. These values are not experiment decisions; the real values come from the design meeting.",
+  "name": "smoke",
+  "url": "http://127.0.0.1:18080/work",
+  "rates": [50, 100],
+  "repetitions": 2,
+  "duration": 5,
+  "warmup": 1,
+  "timeout": 5,
+  "pause": 1,
+  "base_seed": 1000,
+  "shuffle": true,
+  "arrivals": "poisson",
+  "cpu_interval": 0.5,
+  "service_pid": [],
+  "pin_cpus": null,
+  "spin_ms": 0,
+  "save_body": false,
+  "out_dir": "../data/raw/smoke"
+}

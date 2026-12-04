@@ -1,0 +1,26 @@
+Server: mech2_python, python 3.14.10, free-threaded build = True
+  sys._is_gil_enabled() = False   (must be False for mechanism 2)
+  THREADS (C) = 4
+
+Saturation test: 8 client threads, cpu_ms = 10.0, io_ms = 0, 5.0 s ...
+
+Requests OK: 1944, errors: 0
+  thread_time() tick on server   = 0.000200 ms
+  mean sampled S (target)        = 10.144 ms
+  mean CPU consumed (S)          = 10.144 ms   CV = 1.024 (exponential => ~1)
+  mean cpu_ms returned (wall)    = 10.235 ms   (> S means threads waited for a core)
+  throughput X                   = 387.0 req/s
+  single-thread limit 1/S        = 98.6 req/s
+  C-thread limit C/S             = 394.3 req/s
+  core limit min(C,cores)/S      = 394.3 req/s
+  X / (1/S)  (speed-up vs 1 thr) = 3.93
+  avg cores used by the process  = 3.98
+  distinct kernel threads used   = 4
+    native id 469: 461 requests
+    native id 475: 489 requests
+    native id 476: 479 requests
+    native id 477: 515 requests
+
+Reading: parallel => speed-up and cores close to min(C, cores given to the server);
+         GIL on   => speed-up and cores close to 1.
+         X must never exceed min(C, cores)/S.

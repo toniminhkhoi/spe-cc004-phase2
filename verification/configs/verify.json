@@ -1,0 +1,42 @@
+{
+  "common": {
+    "cpu_mean_s": 0.010,
+    "warmup_s": 100.0,
+    "duration_s": 1000.0,
+    "replications": 10,
+    "base_seed": 5000,
+    "service_seed_offset": 100000,
+    "level": 0.95
+  },
+  "scenarios": [
+    {"name": "mm1_rho0.3",   "model": "mm1",   "rate": 30,  "c": 1},
+    {"name": "mm1_rho0.6",   "model": "mm1",   "rate": 60,  "c": 1},
+    {"name": "mm1_rho0.9",   "model": "mm1",   "rate": 90,  "c": 1},
+
+    {"name": "mm1k_rho0.5",  "model": "mm1k",  "rate": 50,  "c": 1, "K": 10},
+    {"name": "mm1k_rho0.9",  "model": "mm1k",  "rate": 90,  "c": 1, "K": 10},
+    {"name": "mm1k_rho1.2",  "model": "mm1k",  "rate": 120, "c": 1, "K": 10},
+
+    {"name": "mminf_a0.5",   "model": "mminf", "rate": 50,  "c": null},
+    {"name": "mminf_a2",     "model": "mminf", "rate": 200, "c": null},
+    {"name": "mminf_a8",     "model": "mminf", "rate": 800, "c": null},
+
+    {"name": "mmnn_a1",      "model": "mmnn",  "rate": 100, "c": 4, "K": 4},
+    {"name": "mmnn_a3",      "model": "mmnn",  "rate": 300, "c": 4, "K": 4},
+    {"name": "mmnn_a5",      "model": "mmnn",  "rate": 500, "c": 4, "K": 4},
+
+    {"name": "mmc_rho0.3",   "model": "mmc",   "rate": 120, "c": 4},
+    {"name": "mmc_rho0.6",   "model": "mmc",   "rate": 240, "c": 4},
+    {"name": "mmc_rho0.9",   "model": "mmc",   "rate": 360, "c": 4},
+
+    {"name": "mmck_rho0.5",  "model": "mmck",  "rate": 200, "c": 4, "K": 12},
+    {"name": "mmck_rho0.9",  "model": "mmck",  "rate": 360, "c": 4, "K": 12},
+    {"name": "mmck_rho1.2",  "model": "mmck",  "rate": 480, "c": 4, "K": 12},
+
+    {"name": "tandem_c1_io40", "model": "tandem", "rate": 60,  "c": 1, "io_mean_s": 0.040},
+    {"name": "tandem_c4_io40", "model": "tandem", "rate": 320, "c": 4, "io_mean_s": 0.040},
+
+    {"name": "feedback_c1_io40", "model": "feedback", "rate": 60,  "c": 1, "io_mean_s": 0.040},
+    {"name": "feedback_c4_io40", "model": "feedback", "rate": 320, "c": 4, "io_mean_s": 0.040}
+  ]
+}

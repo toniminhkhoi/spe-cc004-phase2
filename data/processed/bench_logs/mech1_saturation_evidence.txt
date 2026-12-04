@@ -1,0 +1,74 @@
+=== COMMAND ===
+taskset -c 0,2,4,6 python3 services/mech1-single/server.py --port 8081 --threads 1
+
+=== STARTUP LOG ===
+{"status": "ok", "mechanism": "mech1_python", "python": "3.12.3 (main, Mar 23 2026, 19:04:32) [GCC 13.3.0]", "free_threaded_build": false, "gil_enabled": true, "threads": 1, "pid": 391, "seed": null, "cpu_distribution": "exponential", "cpu_clock": "thread_time", "cpu_ms_response_clock": "perf_counter", "cpu_work_stats": {"count": 0, "target_ms_sum": 0.0, "target_ms_sq_sum": 0.0, "cpu_ms_sum": 0.0, "cpu_ms_sq_sum": 0.0}, "cpu_clock_resolution_s": 1e-09, "io_distribution": "deterministic", "active_python_threads": 1, "process_cpu_s": 0.050977, "wall_s": 6.192458068, "requests_per_thread": {}}
+[mech1] listening on http://127.0.0.1:8081  (Ctrl+C to stop)
+
+
+=== SATURATION BURST ===
+closed-loop: 957 ok in 9s (106.3 req/s)
+
+=== PER-CPU UTILIZATION (2.0 s /proc/stat) ===
+CPU  0:   8.2%
+CPU  1:   0.0%
+CPU  2: 100.0%
+CPU  3:   0.0%
+CPU  4:   0.0%
+CPU  5:   0.0%
+CPU  6:   0.0%
+CPU  7:   0.0%
+CPU  8:   0.5%
+CPU  9:   0.0%
+CPU 10:   0.0%
+CPU 11:   0.0%
+CPU 12:   0.0%
+CPU 13:   0.0%
+CPU 14:   0.0%
+CPU 15:   1.0%
+
+=== TOP -b -H -o %CPU (2nd frame) ===
+top - 15:40:02 up 0 min,  1 user,  load average: 0.45, 0.10, 0.03
+Threads:   1 total,   1 running,   0 sleeping,   0 stopped,   0 zombie
+%Cpu(s):  2.4 us,  3.9 sy,  0.0 ni, 93.0 id,  0.0 wa,  0.0 hi,  0.7 si,  0.0 st 
+MiB Mem :   7808.3 total,   6899.4 free,    735.6 used,    403.5 buff/cache     
+MiB Swap:   2048.0 total,   2048.0 free,      0.0 used.   7072.7 avail Mem 
+
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+    391 anhquan   20   0   30032  22624  10316 R  99.9   0.3   0:04.23 python3
+
+
+=== PS -L ===
+    PID     TID PSR %CPU STAT COMMAND
+    391     391   2 96.8 R+   python3
+
+
+=== GET /health ===
+{
+  "status": "ok",
+  "mechanism": "mech1_python",
+  "python": "3.12.3 (main, Mar 23 2026, 19:04:32) [GCC 13.3.0]",
+  "free_threaded_build": false,
+  "gil_enabled": true,
+  "threads": 1,
+  "pid": 391,
+  "seed": null,
+  "cpu_distribution": "exponential",
+  "cpu_clock": "thread_time",
+  "cpu_ms_response_clock": "perf_counter",
+  "cpu_work_stats": {
+    "count": 957,
+    "target_ms_sum": 9160.916110548469,
+    "target_ms_sq_sum": 172220.39468718588,
+    "cpu_ms_sum": 9161.790600000002,
+    "cpu_ms_sq_sum": 172239.48709349986
+  },
+  "cpu_clock_resolution_s": 1e-09,
+  "io_distribution": "deterministic",
+  "active_python_threads": 1,
+  "process_cpu_s": 9.3002425,
+  "wall_s": 15.53066219,
+  "requests_per_thread": {
+    "391": 957
+  }
+}

@@ -20,7 +20,7 @@ Goal: compare latency, throughput and CPU when the same kind of work runs under 
 | Health check | `GET /health` returns HTTP 200; the JSON may differ by runtime |
 | HTTP | HTTP/1.1, keep-alive, GET without a request body |
 | Input | Two finite non-negative numbers; same names and units |
-| CPU | Sample T_ms ~ Exponential(mean=S_ms), busy-wait on a high-resolution monotonic clock |
+| CPU | Sample T_ms ~ Exponential(mean=S_ms), then busy-wait until the **thread running the request has used T_ms of CPU time**. Python: `time.thread_time()`. Java: `clock_gettime(CLOCK_THREAD_CPUTIME_ID)` called through FFM on the carrier thread (`ThreadMXBean.getCurrentThreadCpuTime()` returns -1 on a virtual thread, so it cannot be used). Do not stop on wall time (`perf_counter`, `System.nanoTime`) |
 | CPU equal to 0 | Do not sample the exponential distribution |
 | Order | CPU first, then the I/O wait, then send the JSON |
 | I/O | The wait does not hold a CPU worker; fixed requested duration D_ms |
@@ -30,7 +30,7 @@ Goal: compare latency, throughput and CPU when the same kind of work runs under 
 | Required configuration | `PORT`, `THREADS` via environment or `.env`; the equivalent CLI options are supported as in mechanism 2. Part 1 requires `THREADS=1` and has no default when it is missing |
 | Diagnostics | `worker` and `cpu_wait_ms` are off in the shared measurements; `/work` returns only the two agreed fields |
 
-`cpu_ms` in the response is the elapsed time of the CPU phase, not pure CPU time and not the HTTP response time. This unit and meaning must be used consistently to keep the current workload. A sample T can be shorter or longer than S. I/O is only simulated with a timer; there is no real database, disk or external network operation.
+`cpu_ms` in the response is the elapsed (wall) time of the CPU phase, not pure CPU time and not the HTTP response time. The CPU time actually used is reported separately in `/health` (`cpu_work_stats` in Python). Why the stop condition must be thread CPU time: when a thread is paused by the OS (more threads than cores) or by the GIL, wall time keeps running while no work is done, so a request would finish with less than T_ms of real CPU work. With 8 threads on 4 cores, stopping on wall time gave 506.5 req/s, above the physical limit of 400; stopping on CPU time gave 395.1 req/s (mechanism 2, AMD Ryzen 5 5600X, 24/11 and 28/11). This unit and meaning must be used consistently to keep the current workload. A sample T can be shorter or longer than S. I/O is only simulated with a timer; there is no real database, disk or external network operation.
 
 `cpu_wait_ms` is not a shared field yet: mechanism 2 measures it from submission to the executor, while mechanism 1 cannot observe the whole event-loop wait with a timestamp at the start of the handler. A missing field means "not measured" and must not be filled with 0. Part 1 rejects repeated parameters and invalid framing more strictly than mechanism 2; valid benchmark requests are not affected. The compatibility test only checks the work path and the core schema. It does not prove the HTTP stacks are fully equivalent.
 
@@ -103,27 +103,38 @@ The current pilot screening thresholds are lag p99 ≤ 0.1·S and |CV_sent − C
 
 ## Shared measurement machine
 
-The Part 1 test machine reports only two physical cores in its WSL topology. With one core reserved for the load generator, the service has one core left, which cannot demonstrate CPU parallelism with c > 1. The final comparison needs a machine with at least c + 1 physical cores.
-
-Proposal: measure **all three mechanisms on the same machine**:
+All three mechanisms are measured on **one machine**, the Intel laptop that ran the official 126-run sweep (owner: Part 7). Decided on 01/12/2026: the data, the calibration (`check_mechanism.py`, `check_timer.py`) and the validation were all produced on it, and measuring again on another machine before the deadline is not possible.
 
 | Item | Value |
 |---|---|
-| CPU | AMD Ryzen 5 5600X, 6 physical cores / 12 threads (`lscpu`) |
-| OS | WSL2 Ubuntu 24.04 on Windows 11 |
-| Load generator | Tested on this machine: λ = 100, lag p99 0.11 ms, sent CV = scheduled CV = 0.96 |
+| CPU | 13th Gen Intel Core i7-13620H: 6 performance cores (P, 2 threads each) + 4 efficiency cores (E, 1 thread each) = 10 physical cores, 16 logical CPUs |
+| OS | WSL2 Ubuntu 24.04.2 LTS on Windows 11, kernel 5.15.167.4-microsoft-standard-WSL2, 7.8 GiB memory in WSL |
+| Evidence | `data/processed/bench_logs/` on branch `validation`: `lscpu_topology.txt`, `windows_cpu_topology.txt`, `evidence_*.png`, `mech*_saturation_evidence.txt`, `spin_ms_check_intel.csv` |
 
-In WSL on this machine, logical CPUs 2k and 2k+1 are the same physical core k (`lscpu -e=CPU,CORE`). Core split:
+Topology. Windows reports logical CPUs 0 to 11 as the six P cores (2k and 2k+1 on P core k) and 12 to 15 as four separate E cores (`windows_cpu_topology.txt`). Inside WSL, `lscpu -e=CPU,CORE` shows 8 cores with 2 threads each, so it pairs 12/13 and 14/15 although they are separate E cores. Use the Windows view for the physical layout. Core split:
 
 | Used for | Logical CPUs | Physical cores |
 |---|---|---|
-| Service (every mechanism) | `taskset -c 0,2,4,6` | 0, 1, 2, 3 (4 cores = c) |
-| Left idle | 1, 3, 5, 7 | SMT siblings of the service cores, so no other thread shares those cores |
-| Load generator | `--pin-cpus 8,9,10,11` | 4, 5 |
+| Service (every mechanism) | `taskset -c 0,2,4,6` | P cores 0, 1, 2, 3 (4 cores = c) |
+| Left idle | 1, 3, 5, 7 | second thread of the service P cores, so no other thread shares those cores |
+| Load generator | `--pin-cpus 8,9,10,11` | P cores 4, 5 |
+| Not used | 12, 13, 14, 15 | E cores 6 to 9 |
 
-The service is limited to exactly 4 CPUs, so its maximum capacity is 4 cores, matching c = 4. Mechanism 1 still has one worker even with 4 cores.
+Checks on this machine (01/12/2026):
 
-Before each measurement session, check `lscpu -e=CPU,CORE` again and record it in the metadata; if the numbering differs, update the table above.
+| Check | Result |
+|---|---|
+| Closed-loop saturation, $D = 0$, `check_mechanism.py` | CPUs 0, 2, 4, 6 at 99 to 100%, CPUs 1, 3, 5, 7 and 12 to 15 at about 0% for every mechanism; mech2 four pool threads at 99.3 to 99.9% CPU |
+| `--spin-ms` at mech2, λ = 320, 15 s | spin 0: lag p99 1.26 ms (above the 1 ms limit), sent CV 1.012 vs scheduled 0.992; spin 2: lag p99 0.13 ms, CV 0.992 vs 0.992. Keep `"spin_ms": 2` |
+| `check_timer.py`, 200 sleeps of 40 ms | mean 40.53 ms, p99 40.91 ms (timer overshoot 0.53 ms) |
+
+The service is limited to 4 CPUs, so its maximum capacity is 4 cores, matching c = 4. Mechanism 1 still has one worker even with 4 cores.
+
+Limitation: `taskset` pins threads to WSL virtual CPUs. Which host core runs a virtual CPU is decided by the Windows hypervisor, so the mapping above is what Windows reports for the logical CPU numbers, not a guarantee for every moment of a run. The per-CPU loads above are the evidence that the split held during the checks.
+
+Earlier test runs (pilot runs, the wall-clock busy-wait bug check, the first `--spin-ms` check) used an AMD Ryzen 5 5600X (6 cores, 12 threads) with the same logical core numbers. Results from that machine may only be cited with the machine named, and never mixed with the official data.
+
+Before each measurement session, check the topology again and record it in the metadata; if the numbering differs, update the tables above.
 
 ## Changing the contract
 

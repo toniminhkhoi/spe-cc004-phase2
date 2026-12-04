@@ -1,0 +1,14 @@
+Dedicated Low-Load Fixed Non-CPU Delay Measurement (Intel Core i7-13620H WSL2)
+Settings: rate = 5 req/s, warmup = 3 s, duration = 30 s, --spin-ms 2, --save-body, --pin-cpus 8,9,10,11
+Independent seeds 9000..9002 (disjoint from official sweep seeds 1000..1020).
+Isolated requests = strictly zero other requests in flight (sent_i > max prev done AND done_i < next sent) => Wq = 0.
+
+mech1 | cpu0_io0   | n_all=140, n_iso=132 | all (R-T-D): mean=1.447 ms, med=1.298 ms | isolated (R-T-D): mean=1.396 ms, med=1.284 ms, sd=0.651 ms
+mech1 | cpu10_io0  | n_all=153, n_iso=129 | all (R-T-D): mean=1.657 ms, med=1.053 ms | isolated (R-T-D): mean=0.995 ms, med=1.014 ms, sd=0.310 ms
+mech1 | cpu10_io40 | n_all=147, n_iso= 86 | all (R-T-D): mean=5.157 ms, med=4.771 ms | isolated (R-T-D): mean=4.545 ms, med=4.871 ms, sd=1.016 ms
+mech2 | cpu0_io0   | n_all=140, n_iso=130 | all (R-T-D): mean=2.184 ms, med=2.012 ms | isolated (R-T-D): mean=2.142 ms, med=2.000 ms, sd=0.729 ms
+mech2 | cpu10_io0  | n_all=153, n_iso=126 | all (R-T-D): mean=1.862 ms, med=1.848 ms | isolated (R-T-D): mean=1.927 ms, med=1.950 ms, sd=0.493 ms
+mech2 | cpu10_io40 | n_all=147, n_iso= 82 | all (R-T-D): mean=5.123 ms, med=5.555 ms | isolated (R-T-D): mean=5.789 ms, med=5.985 ms, sd=1.060 ms
+mech3 | cpu0_io0   | n_all=140, n_iso=128 | all (R-T-D): mean=2.783 ms, med=2.773 ms | isolated (R-T-D): mean=2.772 ms, med=2.763 ms, sd=0.659 ms
+mech3 | cpu10_io0  | n_all=153, n_iso=122 | all (R-T-D): mean=2.087 ms, med=1.993 ms | isolated (R-T-D): mean=2.211 ms, med=2.126 ms, sd=0.608 ms
+mech3 | cpu10_io40 | n_all=147, n_iso= 87 | all (R-T-D): mean=4.832 ms, med=4.852 ms | isolated (R-T-D): mean=5.429 ms, med=5.291 ms, sd=1.207 ms

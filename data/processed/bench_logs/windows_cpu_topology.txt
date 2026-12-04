@@ -1,0 +1,11 @@
+﻿Total physical cores: 10, total logical CPUs: 16
+Physical Core  0: EfficiencyClass=1, Flags=1, Logical CPUs=[0, 1] -> P-core (SMT)
+Physical Core  1: EfficiencyClass=1, Flags=1, Logical CPUs=[2, 3] -> P-core (SMT)
+Physical Core  2: EfficiencyClass=1, Flags=1, Logical CPUs=[4, 5] -> P-core (SMT)
+Physical Core  3: EfficiencyClass=1, Flags=1, Logical CPUs=[6, 7] -> P-core (SMT)
+Physical Core  4: EfficiencyClass=1, Flags=1, Logical CPUs=[8, 9] -> P-core (SMT)
+Physical Core  5: EfficiencyClass=1, Flags=1, Logical CPUs=[10, 11] -> P-core (SMT)
+Physical Core  6: EfficiencyClass=0, Flags=0, Logical CPUs=[12] -> E-core
+Physical Core  7: EfficiencyClass=0, Flags=0, Logical CPUs=[13] -> E-core
+Physical Core  8: EfficiencyClass=0, Flags=0, Logical CPUs=[14] -> E-core
+Physical Core  9: EfficiencyClass=0, Flags=0, Logical CPUs=[15] -> E-core
