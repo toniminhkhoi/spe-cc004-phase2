@@ -76,7 +76,7 @@ Mechanism & Strengths (measured) & Weaknesses (measured) \\
   at $D = 0$; $60.8 \pm 4.2$ vs $101.8 \pm 58.5\text{ ms}$ at $D = 40$), but the 95\%
   intervals overlap at $n = 3$.
   \item Decoupled event loop keeps $\bar{R}_{D=40} - \bar{R}_{D=0}$ flat at $40.7\text{--}42.6\text{ ms}$ across all stable rates.
-  \item Only model to reach \textbf{VALIDATED} across every calibration (11/12 stable points, mean $|\Delta\bar{R}| = 1.00\text{ ms}$).
+  \item Highest model pass rate under every calibration (11/12 stable points, 91.7\%, mean $|\Delta\bar{R}| = 1.00\text{ ms}$).
 \end{itemize}
 &
 \begin{itemize}[nosep,leftmargin=*]
@@ -118,8 +118,8 @@ host ($S = 10\text{ ms}$, 4 service cores, $n = 3$ runs per point).}
         than virtual threads alone, and carrier-thread remounting was not directly
         profiled.
   \item \textbf{Model validation scope and load-dependent host RTT:} Only mechanism~2
-        reached \textbf{VALIDATED} across every parameterization; mechanism~3 reached
-        \textbf{VALIDATED} (9/12) under Calibrated A but \textbf{PARTIAL} (7/12) under
+        passed more than 90\% of its stable points under every parameterization; mechanism~3
+        passed 75.0\% (9/12) under Calibrated A but 58.3\% (7/12) under
         Calibrated A+B because idle-measured loopback RTT ($1.62\text{--}1.79\text{ ms}$
         at $\lambda = 5$) shrinks $4\text{--}5\times$ under steady load (measured; the
         cause is likely CPU power saving but was not measured), and background JVM CPU
