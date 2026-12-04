@@ -21,8 +21,9 @@
         with statistically clear separation from mechanism~3 at $D = 0, \lambda = 320$
         and in overload at $D = 40, \lambda = 440$, while matching mechanism~3 closely
         for $\lambda \le 200$). Decoupling the event loop from the four CPU workers
-        prevents post-I/O reply contention and allowed the BkiTevSim model to pass full
-        validation across every parameterization (11/12 stable points, mean $|\epsilon_{\bar{R}}| = 5.3\%$,
+        prevents post-I/O reply contention, and the BkiTevSim model achieved the
+        highest validation pass rate under every parameterization (91.7\%, 11/12
+        stable points, mean $|\epsilon_{\bar{R}}| = 5.3\%$,
         mean $|\Delta\bar{R}| = 1.00\text{ ms}$ in Calibrated A+B).
   \item \textbf{Mechanism~3 (Java 25 + Project Loom virtual threads)} matches
         mechanism~2 up to $\lambda = 200\text{ req/s}$ (nominal $\rho = 0.5$) with
